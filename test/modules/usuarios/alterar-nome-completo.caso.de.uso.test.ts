@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from 'vitest'
-import Erros from '@/modules/error/constants-erros'
+import Erros from '@/modules/shared/erros/constants-erros'
 import { Usuario } from '@/modules/usuarios/model/usuario.entidade'
 import AlterarNomeCompletoCasoDeUso from '@/modules/usuarios/usecase/alterar-nome-completo.caso.de.uso'
 
@@ -41,7 +41,7 @@ describe('AlterarNomeCompletoCasoDeUso', () => {
     test('Deve rejeitar um nome vazio sem alterar o usuário', async () => {
         const { repo, caso } = preparar()
         await expect(caso.executar({ novoNomeCompleto: '' }, usuario.id.valor))
-            .rejects.toMatchObject({ erros: [{ campo: 'nomeCompleto', codigo: Erros.NOME_VAZIO }] })
+            .rejects.toMatchObject({ codigo: Erros.NOME_VAZIO })
         expect(repo.alterarProps).not.toHaveBeenCalled()
     })
 

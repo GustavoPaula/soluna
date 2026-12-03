@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from 'vitest'
-import Erros from '@/modules/error/constants-erros'
+import Erros from '@/modules/shared/erros/constants-erros'
 import { Usuario } from '@/modules/usuarios/model/usuario.entidade'
 import AlterarSenhaCasoDeUso from '@/modules/usuarios/usecase/alterar-senha.caso.de.uso'
 
@@ -40,7 +40,7 @@ describe('AlterarSenhaCasoDeUso', () => {
 
     test('Deve rejeitar senha inválida sem gerar hash ou alterar o usuário', async () => {
         const { repo, crypto, caso } = preparar()
-        await expect(caso.executar({ novaSenha: '' }, usuario.id.valor)).rejects.toThrow(Erros.SENHA_VAZIA)
+        await expect(caso.executar({ novaSenha: '' }, usuario.id.valor)).rejects.toThrow(expect.objectContaining({ codigo: Erros.SENHA_VAZIA }))
         expect(crypto.criptografar).not.toHaveBeenCalled()
         expect(repo.alterarProps).not.toHaveBeenCalled()
     })
@@ -49,7 +49,7 @@ describe('AlterarSenhaCasoDeUso', () => {
         const { repo, crypto, caso } = preparar()
         crypto.criptografar.mockResolvedValue('hash inválido')
         await expect(caso.executar({ novaSenha: 'novaSenha123' }, usuario.id.valor))
-            .rejects.toMatchObject({ erros: [{ campo: 'senha', codigo: Erros.SENHA_HASH_INVALIDA }] })
+            .rejects.toMatchObject({ codigo: Erros.SENHA_HASH_INVALIDA })
         expect(repo.alterarProps).not.toHaveBeenCalled()
     })
 

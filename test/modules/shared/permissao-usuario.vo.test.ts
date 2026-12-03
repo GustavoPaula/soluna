@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { PermissaoUsuario } from '@/modules/shared/permissao-usuario.vo'
-import Erros from '@/modules/error/constants-erros'
+import Erros from '@/modules/shared/erros/constants-erros'
 
 describe('PermissaoUsuario', () => {
     test('Deve aceitar as permissões ADMIN e MEMBRO', () => {
@@ -9,24 +9,14 @@ describe('PermissaoUsuario', () => {
     })
 
     test('Deve rejeitar uma permissão vazia', () => {
-        expect(() => PermissaoUsuario.criar('')).toThrowError(
-            Erros.PERMISSAO_USUARIO_VAZIA
-        )
-        expect(() => PermissaoUsuario.criar('   ')).toThrowError(
-            Erros.PERMISSAO_USUARIO_VAZIA
-        )
+        expect(() => PermissaoUsuario.criar('')).toThrow(expect.objectContaining({ codigo: Erros.PERMISSAO_USUARIO_VAZIA }))
+        expect(() => PermissaoUsuario.criar('   ')).toThrow(expect.objectContaining({ codigo: Erros.PERMISSAO_USUARIO_VAZIA }))
     })
 
     test('Deve rejeitar valores diferentes de ADMIN e MEMBRO', () => {
-        expect(() => PermissaoUsuario.criar('visitante')).toThrowError(
-            Erros.PERMISSAO_USUARIO_INVALIDA
-        )
-        expect(() => PermissaoUsuario.criar('Admin')).toThrowError(
-            Erros.PERMISSAO_USUARIO_INVALIDA
-        )
-        expect(() => PermissaoUsuario.criar(' ADMIN ')).toThrowError(
-            Erros.PERMISSAO_USUARIO_INVALIDA
-        )
+        expect(() => PermissaoUsuario.criar('visitante')).toThrow(expect.objectContaining({ codigo: Erros.PERMISSAO_USUARIO_INVALIDA }))
+        expect(() => PermissaoUsuario.criar('Admin')).toThrow(expect.objectContaining({ codigo: Erros.PERMISSAO_USUARIO_INVALIDA }))
+        expect(() => PermissaoUsuario.criar(' ADMIN ')).toThrow(expect.objectContaining({ codigo: Erros.PERMISSAO_USUARIO_INVALIDA }))
     })
 
     test('Deve comparar permissões pelo valor', () => {

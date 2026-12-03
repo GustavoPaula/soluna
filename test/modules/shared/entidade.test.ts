@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { validate } from 'uuid'
 import Entidade, { type EntidadeProps } from '@/modules/shared/entidade'
-import ErroValidacao from '@/modules/error/erro-validacao'
+import { ErroValidacao } from '@/modules/shared/erros/erro-validacao'
 
 interface PessoaProps extends EntidadeProps {
     nome: string

@@ -5,7 +5,8 @@ import DesativarUsuarioCasoDeUso from '@/modules/usuarios/usecase/desativar-usua
 import SolicitarVerificacaoEmailCasoDeUso from '@/modules/usuarios/usecase/solicitar-verificacao-email.caso.de.uso'
 import VerificarEmailCasoDeUso from '@/modules/usuarios/usecase/verificar-email.caso.de.uso'
 import AutenticacaoUsuarioCasoDeUso from '@/modules/usuarios/usecase/autenticacao-usuario.caso.de.uso'
-import Erros from '@/modules/error/constants-erros'
+import Erros from '@/modules/shared/erros/constants-erros'
+import { ErroNaoAutorizado } from '@/modules/shared/erros/erro-nao-autorizado'
 
 describe('DesativarUsuarioCasoDeUso', () => {
     const usuario = Usuario.criar({ nomeCompleto: 'Maria Silva', email: 'maria@example.com', permissao: 'MEMBRO' })
@@ -56,7 +57,9 @@ describe('DesativarUsuarioCasoDeUso', () => {
         const { repo, caso } = preparar()
         repo.buscarPorId.mockResolvedValue(usuario.clone({ permissao: 'ADMIN', administradorSistema: true }))
 
-        await expect(caso.executar({ idUsuario: usuario.id.valor })).rejects.toMatchObject({ codigo: Erros.ADMINISTRADOR_SISTEMA_PROTEGIDO })
+        const resultado = caso.executar({ idUsuario: usuario.id.valor })
+        await expect(resultado).rejects.toBeInstanceOf(ErroNaoAutorizado)
+        await expect(resultado).rejects.toMatchObject({ codigo: Erros.ADMINISTRADOR_SISTEMA_PROTEGIDO, message: 'O administrador do sistema está protegido' })
         expect(repo.desativarUsuario).not.toHaveBeenCalled()
     })
 
@@ -162,6 +165,6 @@ describe('Regras de acesso e estado do usuário', () => {
         expect(copia.emailVerificadoEm).toEqual(data)
     })
     test('Deve rejeitar administrador de sistema sem permissão ADMIN', () => {
-        expect(() => usuario.clone({ administradorSistema: true, permissao: 'MEMBRO' })).toThrow(Erros.ADMINISTRADOR_SISTEMA_PERMISSAO_INVALIDA)
+        expect(() => usuario.clone({ administradorSistema: true, permissao: 'MEMBRO' })).toThrow(expect.objectContaining({ codigo: Erros.ADMINISTRADOR_SISTEMA_PERMISSAO_INVALIDA }))
     })
 })

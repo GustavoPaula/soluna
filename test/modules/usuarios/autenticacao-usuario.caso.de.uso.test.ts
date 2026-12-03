@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from 'vitest'
-import Erros from '@/modules/error/constants-erros'
-import ErroValidacao from '@/modules/error/erro-validacao'
+import Erros from '@/modules/shared/erros/constants-erros'
+import { ErroNaoAutenticado } from '@/modules/shared/erros/erro-nao-autenticado'
 import { Usuario } from '@/modules/usuarios/model/usuario.entidade'
 import AutenticacaoUsuarioCasoDeUso from '@/modules/usuarios/usecase/autenticacao-usuario.caso.de.uso'
 
@@ -34,7 +34,7 @@ describe('AutenticacaoUsuarioCasoDeUso', () => {
         const { repo, crypto, caso } = preparar()
         repo.buscarPorEmail.mockResolvedValue(null)
         const resultado = caso.executar(dados)
-        await expect(resultado).rejects.toBeInstanceOf(ErroValidacao)
+        await expect(resultado).rejects.toBeInstanceOf(ErroNaoAutenticado)
         await expect(resultado).rejects.toMatchObject({ codigo: Erros.CREDENCIAIS_INVALIDAS })
         expect(crypto.comparar).not.toHaveBeenCalled()
     })

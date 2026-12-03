@@ -1,6 +1,6 @@
 import { ObjetoValor } from '@/modules/shared/objeto-valor'
-import ErroValidacao from '@/modules/error/erro-validacao'
-import Erros from '@/modules/error/constants-erros'
+import { ErroValidacao } from '@/modules/shared/erros/erro-validacao'
+import Erros from '@/modules/shared/erros/constants-erros'
 
 export class NomeCompleto extends ObjetoValor<NomeCompleto, string> {
     private constructor(valor: string) {
@@ -16,15 +16,15 @@ export class NomeCompleto extends ObjetoValor<NomeCompleto, string> {
         const caracteresPermitidos = /^[\p{L}\p{M} ]+$/u
         const espacosConsecutivos = / {2}/
 
-        if (!nome.trim()) ErroValidacao.lancar(Erros.NOME_VAZIO)
+        if (!nome.trim()) throw new ErroValidacao(Erros.NOME_VAZIO, 'O nome não pode ser vazio')
         if (!caracteresPermitidos.test(nome)) {
-            ErroValidacao.lancar(Erros.NOME_CARACTERES_INVALIDOS)
+            throw new ErroValidacao(Erros.NOME_CARACTERES_INVALIDOS, 'O nome contém caracteres inválidos')
         }
-        if (espacosConsecutivos.test(nome)) ErroValidacao.lancar(Erros.NOME_ESPACOS_CONSECUTIVOS)
+        if (espacosConsecutivos.test(nome)) throw new ErroValidacao(Erros.NOME_ESPACOS_CONSECUTIVOS, 'O nome não pode conter espaços consecutivos')
         if (nome.trim().split(' ').length < 2) {
-            ErroValidacao.lancar(Erros.NOME_SEM_SOBRENOME)
+            throw new ErroValidacao(Erros.NOME_SEM_SOBRENOME, 'O nome deve conter sobrenome')
         }
-        if (nome.length < 10) ErroValidacao.lancar(Erros.NOME_PEQUENO)
-        if (nome.length > 100) ErroValidacao.lancar(Erros.NOME_GRANDE)
+        if (nome.length < 10) throw new ErroValidacao(Erros.NOME_PEQUENO, 'O nome deve ter pelo menos 10 caracteres')
+        if (nome.length > 100) throw new ErroValidacao(Erros.NOME_GRANDE, 'O nome não pode ter mais de 100 caracteres')
     }
 }

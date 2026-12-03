@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest'
-import Erros from '@/modules/error/constants-erros'
+import Erros from '@/modules/shared/erros/constants-erros'
 
 test('Deve corresponder os códigos de erro aos respectivos nomes', () => {
     expect(Object.keys(Erros).length).toBeGreaterThan(0)

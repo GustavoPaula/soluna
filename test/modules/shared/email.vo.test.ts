@@ -1,6 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { Email } from '@/modules/shared/email.vo'
-import Erros from '@/modules/error/constants-erros'
+import Erros from '@/modules/shared/erros/constants-erros'
+import { ErroValidacao } from '@/modules/shared/erros/erro-validacao'
 
 describe('Email', () => {
     test('Deve criar um email válido', () => {
@@ -23,30 +24,32 @@ describe('Email', () => {
     })
 
     test('Deve rejeitar um email vazio', () => {
-        expect(() => Email.criar('')).toThrowError(Erros.EMAIL_VAZIO)
-        expect(() => Email.criar('   ')).toThrowError(Erros.EMAIL_VAZIO)
+        expect(() => Email.criar('')).toThrow(ErroValidacao)
+        expect(() => Email.criar('')).toThrow('O e-mail não pode ser vazio')
+        expect(() => Email.criar('')).toThrow(expect.objectContaining({ codigo: Erros.EMAIL_VAZIO }))
+        expect(() => Email.criar('   ')).toThrow(expect.objectContaining({ codigo: Erros.EMAIL_VAZIO }))
     })
 
     test('Deve rejeitar um email com formato inválido', () => {
-        expect(() => Email.criar('usuario@@exemplo.com')).toThrowError(Erros.EMAIL_INVALIDO)
-        expect(() => Email.criar('usuario@exemplo')).toThrowError(Erros.EMAIL_INVALIDO)
-        expect(() => Email.criar('usuario@-exemplo.com')).toThrowError(Erros.EMAIL_INVALIDO)
-        expect(() => Email.criar('usuario@exemplo..com')).toThrowError(Erros.EMAIL_INVALIDO)
-        expect(() => Email.criar('usuario nome@exemplo.com')).toThrowError(Erros.EMAIL_INVALIDO)
-        expect(() => Email.criar('usuario@exemplo.com\n')).toThrowError(Erros.EMAIL_INVALIDO)
+        expect(() => Email.criar('usuario@@exemplo.com')).toThrow(expect.objectContaining({ codigo: Erros.EMAIL_INVALIDO }))
+        expect(() => Email.criar('usuario@exemplo')).toThrow(expect.objectContaining({ codigo: Erros.EMAIL_INVALIDO }))
+        expect(() => Email.criar('usuario@-exemplo.com')).toThrow(expect.objectContaining({ codigo: Erros.EMAIL_INVALIDO }))
+        expect(() => Email.criar('usuario@exemplo..com')).toThrow(expect.objectContaining({ codigo: Erros.EMAIL_INVALIDO }))
+        expect(() => Email.criar('usuario nome@exemplo.com')).toThrow(expect.objectContaining({ codigo: Erros.EMAIL_INVALIDO }))
+        expect(() => Email.criar('usuario@exemplo.com\n')).toThrow(expect.objectContaining({ codigo: Erros.EMAIL_INVALIDO }))
     })
 
     test('Deve rejeitar pontos consecutivos na parte local', () => {
-        expect(() => Email.criar('usuario..nome@exemplo.com')).toThrowError(Erros.EMAIL_INVALIDO)
+        expect(() => Email.criar('usuario..nome@exemplo.com')).toThrow(expect.objectContaining({ codigo: Erros.EMAIL_INVALIDO }))
     })
 
     test('Deve rejeitar a parte local iniciada ou terminada com ponto', () => {
-        expect(() => Email.criar('.usuario@exemplo.com')).toThrowError(Erros.EMAIL_INVALIDO)
-        expect(() => Email.criar('usuario.@exemplo.com')).toThrowError(Erros.EMAIL_INVALIDO)
+        expect(() => Email.criar('.usuario@exemplo.com')).toThrow(expect.objectContaining({ codigo: Erros.EMAIL_INVALIDO }))
+        expect(() => Email.criar('usuario.@exemplo.com')).toThrow(expect.objectContaining({ codigo: Erros.EMAIL_INVALIDO }))
     })
 
     test('Deve rejeitar a parte local com mais de 64 caracteres', () => {
-        expect(() => Email.criar(`${'a'.repeat(65)}@exemplo.com`)).toThrowError(Erros.EMAIL_INVALIDO)
+        expect(() => Email.criar(`${'a'.repeat(65)}@exemplo.com`)).toThrow(expect.objectContaining({ codigo: Erros.EMAIL_INVALIDO }))
     })
 
     test('Deve aceitar um email com exatamente 120 caracteres', () => {
@@ -57,6 +60,6 @@ describe('Email', () => {
 
     test('Deve rejeitar um email com mais de 120 caracteres', () => {
         const valor = `${'a'.repeat(60)}@${'b'.repeat(56)}.com`
-        expect(() => Email.criar(valor)).toThrowError(Erros.EMAIL_GRANDE)
+        expect(() => Email.criar(valor)).toThrow(expect.objectContaining({ codigo: Erros.EMAIL_GRANDE }))
     })
 })

@@ -3,8 +3,8 @@ import UsuarioRepositorio from '@/modules/usuarios/provider/usuario.repositorio'
 import CryptoRepositorio from '@/modules/usuarios/provider/crypto.repositorio'
 import { Senha } from '@/modules/shared/senha.vo'
 import { Usuario } from '@/modules/usuarios/model/usuario.entidade'
-import ErroValidacao from '@/modules/error/erro-validacao'
-import Erros from '@/modules/error/constants-erros'
+import { ErroDuplicidade } from '@/modules/shared/erros/erro-duplicidade'
+import Erros from '@/modules/shared/erros/constants-erros'
 
 export type DadosEntrada = {
     nomeCompleto: string
@@ -27,7 +27,7 @@ export default class AdicionarUsuarioCasoDeUso implements CasoDeUso<
 
         const usuarioExistente = await this.repo.buscarPorEmail(usuario.email)
         if (usuarioExistente) {
-            ErroValidacao.lancar(Erros.EMAIL_JA_CADASTRADO)
+            throw new ErroDuplicidade(Erros.EMAIL_JA_CADASTRADO, 'O e-mail já está cadastrado')
         }
 
         const senhaHash = await this.crypto.criptografar(senhaValida)

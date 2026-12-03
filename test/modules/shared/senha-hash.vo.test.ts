@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { SenhaHash } from '@/modules/shared/senha-hash.vo'
-import Erros from '@/modules/error/constants-erros'
+import Erros from '@/modules/shared/erros/constants-erros'
 
 describe('SenhaHash', () => {
     const dadosBcrypt = `${'a'.repeat(21)}.${'a'.repeat(30)}.`
@@ -27,30 +27,30 @@ describe('SenhaHash', () => {
     })
 
     test('Deve rejeitar um hash vazio', () => {
-        expect(() => SenhaHash.criar('')).toThrowError(Erros.SENHA_HASH_INVALIDA)
-        expect(() => SenhaHash.criar('   ')).toThrowError(Erros.SENHA_HASH_INVALIDA)
+        expect(() => SenhaHash.criar('')).toThrow(expect.objectContaining({ codigo: Erros.SENHA_HASH_INVALIDA }))
+        expect(() => SenhaHash.criar('   ')).toThrow(expect.objectContaining({ codigo: Erros.SENHA_HASH_INVALIDA }))
     })
 
     test('Deve rejeitar uma senha em texto puro', () => {
-        expect(() => SenhaHash.criar('senha-em-texto-puro')).toThrowError(Erros.SENHA_HASH_INVALIDA)
+        expect(() => SenhaHash.criar('senha-em-texto-puro')).toThrow(expect.objectContaining({ codigo: Erros.SENHA_HASH_INVALIDA }))
     })
 
     test('Deve rejeitar custos bcrypt fora do intervalo permitido', () => {
-        expect(() => SenhaHash.criar(`$2b$03$${dadosBcrypt}`)).toThrowError(Erros.SENHA_HASH_INVALIDA)
-        expect(() => SenhaHash.criar(`$2b$32$${dadosBcrypt}`)).toThrowError(Erros.SENHA_HASH_INVALIDA)
+        expect(() => SenhaHash.criar(`$2b$03$${dadosBcrypt}`)).toThrow(expect.objectContaining({ codigo: Erros.SENHA_HASH_INVALIDA }))
+        expect(() => SenhaHash.criar(`$2b$32$${dadosBcrypt}`)).toThrow(expect.objectContaining({ codigo: Erros.SENHA_HASH_INVALIDA }))
     })
 
     test('Deve rejeitar uma versão bcrypt não suportada', () => {
-        expect(() => SenhaHash.criar(`$2x$12$${dadosBcrypt}`)).toThrowError(Erros.SENHA_HASH_INVALIDA)
+        expect(() => SenhaHash.criar(`$2x$12$${dadosBcrypt}`)).toThrow(expect.objectContaining({ codigo: Erros.SENHA_HASH_INVALIDA }))
     })
 
     test('Deve rejeitar um hash com tamanho inválido', () => {
-        expect(() => SenhaHash.criar(`$2b$12$${'a'.repeat(52)}`)).toThrowError(Erros.SENHA_HASH_INVALIDA)
-        expect(() => SenhaHash.criar(`$2b$12$${'a'.repeat(54)}`)).toThrowError(Erros.SENHA_HASH_INVALIDA)
+        expect(() => SenhaHash.criar(`$2b$12$${'a'.repeat(52)}`)).toThrow(expect.objectContaining({ codigo: Erros.SENHA_HASH_INVALIDA }))
+        expect(() => SenhaHash.criar(`$2b$12$${'a'.repeat(54)}`)).toThrow(expect.objectContaining({ codigo: Erros.SENHA_HASH_INVALIDA }))
     })
 
     test('Deve rejeitar caracteres inválidos no hash', () => {
-        expect(() => SenhaHash.criar(`$2b$12$${'a'.repeat(52)}!`)).toThrowError(Erros.SENHA_HASH_INVALIDA)
-        expect(() => SenhaHash.criar(`$2b$12$${dadosBcrypt}\n`)).toThrowError(Erros.SENHA_HASH_INVALIDA)
+        expect(() => SenhaHash.criar(`$2b$12$${'a'.repeat(52)}!`)).toThrow(expect.objectContaining({ codigo: Erros.SENHA_HASH_INVALIDA }))
+        expect(() => SenhaHash.criar(`$2b$12$${dadosBcrypt}\n`)).toThrow(expect.objectContaining({ codigo: Erros.SENHA_HASH_INVALIDA }))
     })
 })

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import Erros from '@/modules/error/constants-erros'
+import Erros from '@/modules/shared/erros/constants-erros'
 import { Senha } from '@/modules/shared/senha.vo'
 
 describe('Senha', () => {
@@ -11,28 +11,28 @@ describe('Senha', () => {
     })
 
     test('Deve rejeitar uma senha vazia', () => {
-        expect(() => Senha.criar('')).toThrowError(Erros.SENHA_VAZIA)
+        expect(() => Senha.criar('')).toThrow(expect.objectContaining({ codigo: Erros.SENHA_VAZIA }))
     })
 
     test('Deve aceitar senha com 6 caracteres e rejeitar senha com 5', () => {
         expect(Senha.criar('123456').valor).toBe('123456')
-        expect(() => Senha.criar('12345')).toThrowError(Erros.SENHA_PEQUENA)
+        expect(() => Senha.criar('12345')).toThrow(expect.objectContaining({ codigo: Erros.SENHA_PEQUENA }))
     })
 
     test('Deve aceitar senha com 50 caracteres e rejeitar senha com 51', () => {
         expect(Senha.criar('a'.repeat(50)).valor).toBe('a'.repeat(50))
-        expect(() => Senha.criar('a'.repeat(51))).toThrowError(Erros.SENHA_GRANDE)
+        expect(() => Senha.criar('a'.repeat(51))).toThrow(expect.objectContaining({ codigo: Erros.SENHA_GRANDE }))
     })
 
     test('Deve contar caracteres Unicode suplementares como um caractere cada', () => {
-        expect(() => Senha.criar('😀'.repeat(5))).toThrowError(Erros.SENHA_PEQUENA)
+        expect(() => Senha.criar('😀'.repeat(5))).toThrow(expect.objectContaining({ codigo: Erros.SENHA_PEQUENA }))
         expect(Senha.criar('😀'.repeat(6)).valor).toBe('😀'.repeat(6))
-        expect(() => Senha.criar('😀'.repeat(51))).toThrowError(Erros.SENHA_GRANDE)
+        expect(() => Senha.criar('😀'.repeat(51))).toThrow(expect.objectContaining({ codigo: Erros.SENHA_GRANDE }))
     })
 
     test('Deve rejeitar espaços no início, no meio e no fim da senha', () => {
         for (const senha of [' abcdef', 'abc def', 'abcdef ', '      ']) {
-            expect(() => Senha.criar(senha)).toThrowError(Erros.SENHA_CONTEM_ESPACOS)
+            expect(() => Senha.criar(senha)).toThrow(expect.objectContaining({ codigo: Erros.SENHA_CONTEM_ESPACOS }))
         }
     })
 
@@ -43,6 +43,6 @@ describe('Senha', () => {
 
     test('Deve rejeitar senha com mais de 72 bytes em UTF-8', () => {
         expect(() => Senha.criar('😀'.repeat(19)))
-            .toThrowError(Erros.SENHA_EXCEDE_LIMITE_BCRYPT)
+            .toThrow(expect.objectContaining({ codigo: Erros.SENHA_EXCEDE_LIMITE_BCRYPT }))
     })
 })

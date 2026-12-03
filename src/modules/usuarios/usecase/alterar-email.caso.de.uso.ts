@@ -1,7 +1,8 @@
 import CasoDeUso from '@/modules/shared/caso-de-uso'
 import UsuarioRepositorio from '@/modules/usuarios/provider/usuario.repositorio'
-import ErroValidacao from '@/modules/error/erro-validacao'
-import Erros from '@/modules/error/constants-erros'
+import { ErroDuplicidade } from '@/modules/shared/erros/erro-duplicidade'
+import { ErroNaoEncontrado } from '@/modules/shared/erros/erro-nao-encontrado'
+import Erros from '@/modules/shared/erros/constants-erros'
 
 export type DadosEntrada = {
     novoEmail: string
@@ -19,7 +20,7 @@ export default class AlterarEmailCasoDeUso implements CasoDeUso<
     ): Promise<void> {
         const usuario = await this.repo.buscarPorId(idUsuarioLogado)
         if (!usuario) {
-            return ErroValidacao.lancar(Erros.USUARIO_NAO_ENCONTRADO)
+            throw new ErroNaoEncontrado(Erros.USUARIO_NAO_ENCONTRADO, 'Usuário não encontrado')
         }
 
         const atualizado = usuario.clone({ email: dados.novoEmail })
@@ -33,7 +34,7 @@ export default class AlterarEmailCasoDeUso implements CasoDeUso<
             usuarioExistente &&
             usuarioExistente.id.valor !== usuario.id.valor
         ) {
-            return ErroValidacao.lancar(Erros.EMAIL_JA_CADASTRADO)
+            throw new ErroDuplicidade(Erros.EMAIL_JA_CADASTRADO, 'O e-mail já está cadastrado')
         }
 
         await this.repo.alterarProps(usuario.id.valor, {

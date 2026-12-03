@@ -1,6 +1,6 @@
 import { ObjetoValor } from '@/modules/shared/objeto-valor'
-import ErroValidacao from '@/modules/error/erro-validacao'
-import Erros from '@/modules/error/constants-erros'
+import { ErroValidacao } from '@/modules/shared/erros/erro-validacao'
+import Erros from '@/modules/shared/erros/constants-erros'
 import { v4 as uuidv4, validate as isUuid } from 'uuid'
 
 export class Id extends ObjetoValor<Id, string> {
@@ -16,7 +16,7 @@ export class Id extends ObjetoValor<Id, string> {
 
     private static validar(id: string): void {
         if (!isUuid(id)) {
-            ErroValidacao.lancar(Erros.ID_INVALIDO)
+            throw new ErroValidacao(Erros.ID_INVALIDO, 'O identificador não é válido')
         }
     }
 }

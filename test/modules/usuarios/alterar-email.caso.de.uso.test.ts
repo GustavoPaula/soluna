@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from 'vitest'
-import Erros from '@/modules/error/constants-erros'
+import Erros from '@/modules/shared/erros/constants-erros'
 import { Usuario } from '@/modules/usuarios/model/usuario.entidade'
 import AlterarEmailCasoDeUso from '@/modules/usuarios/usecase/alterar-email.caso.de.uso'
 
@@ -88,7 +88,7 @@ describe('AlterarEmailCasoDeUso', () => {
     test('Deve rejeitar um e-mail inválido sem alterar o usuário', async () => {
         const { repo, caso } = preparar()
         await expect(caso.executar({ novoEmail: 'invalido' }, usuario.id.valor))
-            .rejects.toMatchObject({ erros: [{ campo: 'email', codigo: Erros.EMAIL_INVALIDO }] })
+            .rejects.toMatchObject({ codigo: Erros.EMAIL_INVALIDO })
         expect(repo.buscarPorEmail).not.toHaveBeenCalled()
         expect(repo.alterarProps).not.toHaveBeenCalled()
     })

@@ -1,7 +1,7 @@
 import { describe, expect, test } from 'vitest'
 import { validate } from 'uuid'
 import { Id } from '@/modules/shared/id.vo'
-import Erros from '@/modules/error/constants-erros'
+import Erros from '@/modules/shared/erros/constants-erros'
 
 describe('Id', () => {
     const valor = '550e8400-e29b-41d4-a716-446655440000'
@@ -28,8 +28,8 @@ describe('Id', () => {
     })
 
     test('Deve rejeitar um identificador inválido ou vazio', () => {
-        expect(() => Id.criar('inválido')).toThrowError(Erros.ID_INVALIDO)
-        expect(() => Id.criar('')).toThrowError(Erros.ID_INVALIDO)
-        expect(() => Id.criar('   ')).toThrowError(Erros.ID_INVALIDO)
+        expect(() => Id.criar('inválido')).toThrow(expect.objectContaining({ codigo: Erros.ID_INVALIDO }))
+        expect(() => Id.criar('')).toThrow(expect.objectContaining({ codigo: Erros.ID_INVALIDO }))
+        expect(() => Id.criar('   ')).toThrow(expect.objectContaining({ codigo: Erros.ID_INVALIDO }))
     })
 })

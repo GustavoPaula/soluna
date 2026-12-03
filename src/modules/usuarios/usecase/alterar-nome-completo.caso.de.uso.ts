@@ -1,7 +1,7 @@
 import CasoDeUso from '@/modules/shared/caso-de-uso'
 import UsuarioRepositorio from '@/modules/usuarios/provider/usuario.repositorio'
-import ErroValidacao from '@/modules/error/erro-validacao'
-import Erros from '@/modules/error/constants-erros'
+import { ErroNaoEncontrado } from '@/modules/shared/erros/erro-nao-encontrado'
+import Erros from '@/modules/shared/erros/constants-erros'
 
 export type DadosEntrada = {
     novoNomeCompleto: string
@@ -13,7 +13,7 @@ export default class AlterarNomeCompletoCasoDeUso implements CasoDeUso<DadosEntr
     async executar(dados: DadosEntrada, idUsuarioLogado: string): Promise<void> {
         const usuario = await this.repo.buscarPorId(idUsuarioLogado)
         if (!usuario) {
-            return ErroValidacao.lancar(Erros.USUARIO_NAO_ENCONTRADO)
+            throw new ErroNaoEncontrado(Erros.USUARIO_NAO_ENCONTRADO, 'Usuário não encontrado')
         }
 
         const atualizado = usuario.clone({ nomeCompleto: dados.novoNomeCompleto })

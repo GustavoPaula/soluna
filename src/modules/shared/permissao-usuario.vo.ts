@@ -1,6 +1,6 @@
 import { ObjetoValor } from '@/modules/shared/objeto-valor'
-import ErroValidacao from '@/modules/error/erro-validacao'
-import Erros from '@/modules/error/constants-erros'
+import { ErroValidacao } from '@/modules/shared/erros/erro-validacao'
+import Erros from '@/modules/shared/erros/constants-erros'
 
 export class PermissaoUsuario extends ObjetoValor<PermissaoUsuario, string> {
     private constructor(valor: string) {
@@ -14,9 +14,9 @@ export class PermissaoUsuario extends ObjetoValor<PermissaoUsuario, string> {
 
     private static validar(permissao: string): void {
         if (!permissao.trim())
-            ErroValidacao.lancar(Erros.PERMISSAO_USUARIO_VAZIA)
+            throw new ErroValidacao(Erros.PERMISSAO_USUARIO_VAZIA, 'A permissão não pode ser vazia')
         if (permissao !== 'ADMIN' && permissao !== 'MEMBRO') {
-            ErroValidacao.lancar(Erros.PERMISSAO_USUARIO_INVALIDA)
+            throw new ErroValidacao(Erros.PERMISSAO_USUARIO_INVALIDA, 'A permissão não é válida')
         }
     }
 }

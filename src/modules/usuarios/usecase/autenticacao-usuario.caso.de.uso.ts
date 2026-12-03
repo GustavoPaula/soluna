@@ -2,8 +2,8 @@ import CasoDeUso from '@/modules/shared/caso-de-uso'
 import UsuarioRepositorio from '@/modules/usuarios/provider/usuario.repositorio'
 import CryptoRepositorio from '@/modules/usuarios/provider/crypto.repositorio'
 import { Usuario } from '@/modules/usuarios/model/usuario.entidade'
-import ErroValidacao from '@/modules/error/erro-validacao'
-import Erros from '@/modules/error/constants-erros'
+import { ErroNaoAutenticado } from '@/modules/shared/erros/erro-nao-autenticado'
+import Erros from '@/modules/shared/erros/constants-erros'
 
 export type DadosEntrada = {
     email: string
@@ -22,7 +22,7 @@ export default class AutenticacaoUsuarioCasoDeUso implements CasoDeUso<
     async executar(dados: DadosEntrada): Promise<Usuario> {
         const usuario = await this.repo.buscarPorEmail(dados.email)
         if (!usuario?.senha || usuario.deletadoEm !== null) {
-            return ErroValidacao.lancar(Erros.CREDENCIAIS_INVALIDAS)
+            throw new ErroNaoAutenticado(Erros.CREDENCIAIS_INVALIDAS, 'Credenciais inválidas')
         }
 
         const senhaCorreta = await this.crypto.comparar(
@@ -30,7 +30,7 @@ export default class AutenticacaoUsuarioCasoDeUso implements CasoDeUso<
             usuario.senha
         )
         if (!senhaCorreta) {
-            return ErroValidacao.lancar(Erros.CREDENCIAIS_INVALIDAS)
+            throw new ErroNaoAutenticado(Erros.CREDENCIAIS_INVALIDAS, 'Credenciais inválidas')
         }
 
         return usuario.semSenha()

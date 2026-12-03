@@ -1,5 +1,5 @@
 import { describe, expect, test, vi } from 'vitest'
-import Erros from '@/modules/error/constants-erros'
+import Erros from '@/modules/shared/erros/constants-erros'
 import { Usuario } from '@/modules/usuarios/model/usuario.entidade'
 import AlterarPermissaoUsuarioCasoDeUso from '@/modules/usuarios/usecase/alterar-permissao-usuario.caso.de.uso'
 

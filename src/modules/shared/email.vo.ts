@@ -1,6 +1,6 @@
 import { ObjetoValor } from '@/modules/shared/objeto-valor'
-import ErroValidacao from '@/modules/error/erro-validacao'
-import Erros from '@/modules/error/constants-erros'
+import Erros from '@/modules/shared/erros/constants-erros'
+import { ErroValidacao } from './erros/erro-validacao'
 
 export class Email extends ObjetoValor<Email, string> {
     private constructor(valor: string) {
@@ -21,11 +21,28 @@ export class Email extends ObjetoValor<Email, string> {
     }
 
     private static validar(email: string): void {
-        const formatoEmail = /^[a-zA-Z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[a-zA-Z0-9!#$%&'*+/=?^_`{|}~-]+)*@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+(?![\s\S])/
+        const formatoEmail =
+            /^[a-zA-Z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[a-zA-Z0-9!#$%&'*+/=?^_`{|}~-]+)*@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+(?![\s\S])/
 
-        if (!email.trim()) ErroValidacao.lancar(Erros.EMAIL_VAZIO)
-        if (email.length > 120) ErroValidacao.lancar(Erros.EMAIL_GRANDE)
-        if (!formatoEmail.test(email)) ErroValidacao.lancar(Erros.EMAIL_INVALIDO)
-        if (email.indexOf('@') > 64) ErroValidacao.lancar(Erros.EMAIL_INVALIDO)
+        if (!email.trim())
+            throw new ErroValidacao(
+                Erros.EMAIL_VAZIO,
+                'O e-mail não pode ser vazio'
+            )
+        if (email.length > 120)
+            throw new ErroValidacao(
+                Erros.EMAIL_GRANDE,
+                'O e-mail não pode ter mais de 120 caracteres'
+            )
+        if (!formatoEmail.test(email))
+            throw new ErroValidacao(
+                Erros.EMAIL_INVALIDO,
+                'O e-mail não é válido'
+            )
+        if (email.indexOf('@') > 64)
+            throw new ErroValidacao(
+                Erros.EMAIL_INVALIDO,
+                'O e-mail não é válido'
+            )
     }
 }

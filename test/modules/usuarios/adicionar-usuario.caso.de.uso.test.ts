@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from 'vitest'
-import Erros from '@/modules/error/constants-erros'
-import ErroValidacao from '@/modules/error/erro-validacao'
+import Erros from '@/modules/shared/erros/constants-erros'
+import { ErroDuplicidade } from '@/modules/shared/erros/erro-duplicidade'
 import AdicionarUsuarioCasoDeUso, {
     type DadosEntrada
 } from '@/modules/usuarios/usecase/adicionar-usuario.caso.de.uso'
@@ -62,10 +62,9 @@ describe('AdicionarUsuarioCasoDeUso', () => {
         )
 
         const resultado = caso.executar(dados)
-        await expect(resultado).rejects.toBeInstanceOf(ErroValidacao)
+        await expect(resultado).rejects.toBeInstanceOf(ErroDuplicidade)
         await expect(resultado).rejects.toMatchObject({
-            codigo: Erros.EMAIL_JA_CADASTRADO,
-            erros: [{ codigo: Erros.EMAIL_JA_CADASTRADO }]
+            codigo: Erros.EMAIL_JA_CADASTRADO
         })
         expect(crypto.criptografar).not.toHaveBeenCalled()
         expect(repo.salvar).not.toHaveBeenCalled()
@@ -73,9 +72,7 @@ describe('AdicionarUsuarioCasoDeUso', () => {
 
     test('Deve rejeitar senha inválida antes de consultar o repositório ou gerar hash', async () => {
         const { repo, crypto, caso } = preparar()
-        await expect(caso.executar({ ...dados, senha: '' })).rejects.toThrow(
-            Erros.SENHA_VAZIA
-        )
+        await expect(caso.executar({ ...dados, senha: '' })).rejects.toThrow(expect.objectContaining({ codigo: Erros.SENHA_VAZIA }))
         expect(repo.buscarPorEmail).not.toHaveBeenCalled()
         expect(crypto.criptografar).not.toHaveBeenCalled()
         expect(repo.salvar).not.toHaveBeenCalled()
@@ -104,7 +101,7 @@ describe('AdicionarUsuarioCasoDeUso', () => {
         const { repo, crypto, caso } = preparar()
         await expect(
             caso.executar({ ...dados, senha: '😀'.repeat(19) })
-        ).rejects.toThrow(Erros.SENHA_EXCEDE_LIMITE_BCRYPT)
+        ).rejects.toThrow(expect.objectContaining({ codigo: Erros.SENHA_EXCEDE_LIMITE_BCRYPT }))
         expect(repo.buscarPorEmail).not.toHaveBeenCalled()
         expect(crypto.criptografar).not.toHaveBeenCalled()
         expect(repo.salvar).not.toHaveBeenCalled()
@@ -114,7 +111,7 @@ describe('AdicionarUsuarioCasoDeUso', () => {
         const { repo, crypto, caso } = preparar()
         crypto.criptografar.mockResolvedValue('hash inválido')
         await expect(caso.executar(dados)).rejects.toMatchObject({
-            erros: [{ campo: 'senha', codigo: Erros.SENHA_HASH_INVALIDA }]
+            codigo: Erros.SENHA_HASH_INVALIDA
         })
         expect(repo.salvar).not.toHaveBeenCalled()
     })

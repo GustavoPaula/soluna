@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
-import Erros from '@/modules/error/constants-erros'
-import ErroValidacao from '@/modules/error/erro-validacao'
+import Erros from '@/modules/shared/erros/constants-erros'
+import { ErroValidacao } from '@/modules/shared/erros/erro-validacao'
 import { Usuario, type UsuarioProps } from '@/modules/usuarios/model/usuario.entidade'
 
 describe('Usuario', () => {
@@ -21,20 +21,9 @@ describe('Usuario', () => {
         expect(usuario.$permissao.valor).toBe(dados.permissao)
     })
 
-    test('Deve reunir os erros de todos os atributos inválidos', () => {
-        try {
-            Usuario.criar({ nomeCompleto: '', email: '', senha: 'inválido', permissao: '' })
-            expect.fail('Era esperado um erro de validação')
-        } catch (erro: unknown) {
-            expect(erro).toBeInstanceOf(ErroValidacao)
-            if (!(erro instanceof ErroValidacao)) throw erro
-            expect(erro.erros).toEqual([
-                { campo: 'nomeCompleto', codigo: Erros.NOME_VAZIO },
-                { campo: 'email', codigo: Erros.EMAIL_VAZIO },
-                { campo: 'senha', codigo: Erros.SENHA_HASH_INVALIDA },
-                { campo: 'permissao', codigo: Erros.PERMISSAO_USUARIO_VAZIA }
-            ])
-        }
+    test('Deve retornar o primeiro erro de validação dos atributos', () => {
+        expect(() => Usuario.criar({ nomeCompleto: '', email: '', senha: 'inválido', permissao: '' }))
+            .toThrow(expect.objectContaining({ codigo: Erros.NOME_VAZIO }))
     })
 
     test('Deve rejeitar uma alteração inválida ao clonar', () => {

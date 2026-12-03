@@ -1,6 +1,6 @@
 import { describe, expect, test, vi } from 'vitest'
-import Erros from '@/modules/error/constants-erros'
-import ErroValidacao from '@/modules/error/erro-validacao'
+import Erros from '@/modules/shared/erros/constants-erros'
+import { ErroNaoEncontrado } from '@/modules/shared/erros/erro-nao-encontrado'
 import { Usuario } from '@/modules/usuarios/model/usuario.entidade'
 import BuscarPerfilUsuarioCasoDeUso from '@/modules/usuarios/usecase/buscar-perfil-usuario.caso.de.uso'
 
@@ -30,7 +30,7 @@ describe('BuscarPerfilUsuarioCasoDeUso', () => {
         const { repo, caso } = preparar()
         repo.buscarPorId.mockResolvedValue(null)
         const resultado = caso.executar(usuario.id.valor)
-        await expect(resultado).rejects.toBeInstanceOf(ErroValidacao)
+        await expect(resultado).rejects.toBeInstanceOf(ErroNaoEncontrado)
         await expect(resultado).rejects.toMatchObject({ codigo: Erros.USUARIO_NAO_ENCONTRADO })
     })
 
