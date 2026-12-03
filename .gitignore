@@ -4,4 +4,4 @@ node_modules
 .vitest
 .env
 bd
-/src/apps/backend/prisma/generated
+/src/apps/db/prisma/generated
