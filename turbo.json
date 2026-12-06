@@ -1,0 +1,48 @@
+{
+    "$schema": "https://turbo.build/schema.json",
+    "tasks": {
+        "generate": {
+            "cache": false
+        },
+        "build": {
+            "dependsOn": [
+                "^build"
+            ],
+            "cache": false,
+            "outputs": [
+                "dist/**"
+            ]
+        },
+        "test": {
+            "dependsOn": [
+                "^build"
+            ],
+            "cache": false
+        },
+        "dev": {
+            "dependsOn": [
+                "^build"
+            ],
+            "cache": false,
+            "persistent": true
+        },
+        "@soluna/backend#build": {
+            "dependsOn": [
+                "^build",
+                "@soluna/db#generate"
+            ],
+            "cache": false,
+            "outputs": [
+                "dist/**"
+            ]
+        },
+        "@soluna/backend#dev": {
+            "dependsOn": [
+                "^build",
+                "@soluna/db#generate"
+            ],
+            "cache": false,
+            "persistent": true
+        }
+    }
+}

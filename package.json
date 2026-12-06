@@ -1,41 +1,27 @@
 {
-    "name": "sell.io",
+    "name": "soluna",
     "version": "1.0.0",
-    "description": "",
-    "main": "index.js",
+    "private": true,
+    "packageManager": "npm@11.19.0",
+    "workspaces": [
+        "apps/*",
+        "modulos"
+    ],
     "scripts": {
-        "dev": "tsx watch src/apps/backend/main.ts",
-        "build": "tsc",
-        "test": "vitest run --coverage",
-        "prisma:generate": "prisma generate",
-        "prisma:migrate:up": "prisma migrate deploy --config prisma7.config.ts",
-        "prebuild": "npm run prisma:generate",
-        "predev": "npm run prisma:generate"
+        "dev": "turbo run dev",
+        "dev:backend": "turbo run dev --filter=./apps/backend",
+        "dev:web": "turbo run dev --filter=./apps/web",
+        "dev:mobile": "turbo run dev --filter=./apps/mobile",
+        "dev:db": "docker compose up soluna-bd",
+        "build": "turbo run build",
+        "test": "turbo run test",
+        "turbo:dev": "turbo run dev",
+        "turbo:build": "turbo run build",
+        "turbo:test": "turbo run test",
+        "prisma:generate": "npm run generate --workspace=@soluna/db",
+        "prisma:migrate:up": "npm run migrate:up --workspace=@soluna/db"
     },
-    "keywords": [],
-    "author": "",
-    "license": "ISC",
-    "type": "commonjs",
     "devDependencies": {
-        "@types/node": "^26.6.6",
-        "@types/uuid": "^10.0.0",
-        "@vitest/coverage-v8": "^5.1.0",
-        "prisma": "^7.10.1",
-        "ts-node-dev": "^2.0.0",
-        "tsconfig-paths": "^4.2.0",
-        "tsx": "^4.23.15",
-        "typescript": "^7.0.2",
-        "vitest": "^5.1.0"
-    },
-    "dependencies": {
-        "@fastify/jwt": "^10.2.9",
-        "@prisma/adapter-pg": "^7.10.1",
-        "@prisma/client": "^7.10.1",
-        "bcryptjs": "^3.0.3",
-        "dotenv": "^18.0.10",
-        "fastify": "^5.12.8",
-        "pg": "^8.23.1",
-        "uuid": "^14.0.3",
-        "zod": "^4.6.7"
+        "turbo": "^2.11.13"
     }
 }

@@ -1,0 +1,24 @@
+{
+    "name": "@soluna/backend",
+    "version": "1.0.0",
+    "private": true,
+    "type": "commonjs",
+    "scripts": {
+        "dev": "tsx watch src/main.ts",
+        "build": "tsc -p tsconfig.json && tsc-alias -p tsconfig.json"
+    },
+    "dependencies": {
+        "@fastify/jwt": "^10.2.9",
+        "bcryptjs": "^3.0.3",
+        "dotenv": "^18.0.10",
+        "fastify": "^5.12.8",
+        "zod": "^4.6.7",
+        "@soluna/modulos": "*"
+    },
+    "devDependencies": {
+        "@types/node": "^26.6.6",
+        "tsc-alias": "^1.9.12",
+        "tsx": "^4.23.15",
+        "typescript": "^7.0.2"
+    }
+}

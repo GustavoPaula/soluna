@@ -3,5 +3,7 @@ dist
 node_modules
 .vitest
 .env
-soluna-bd
-/src/apps/db/prisma/generated
+bd
+/apps/db/prisma/generated
+
+.turbo/

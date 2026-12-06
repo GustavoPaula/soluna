@@ -1,7 +1,7 @@
 services:
-    soluna-bd:
+    bd:
         image: postgres:16-alpine
-        container_name: soluna-bd
+        container_name: bd
         restart: always
         healthcheck:
             test: ['CMD-SHELL', 'pg_isready -U postgres']
@@ -15,4 +15,4 @@ services:
             - POSTGRES_PASSWORD=${BD_SENHA}
             - POSTGRES_DB=${BD_BANCO_DE_DADOS}
         volumes:
-            - './soluna-bd:/var/lib/postgresql/data'
+            - './bd:/var/lib/postgresql/data'

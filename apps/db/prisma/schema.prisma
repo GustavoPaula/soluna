@@ -1,0 +1,27 @@
+generator client {
+  provider     = "prisma-client"
+  output       = "./generated"
+  moduleFormat = "cjs"
+}
+
+datasource db {
+  provider = "postgresql"
+}
+
+enum PermissaoUsuario {
+  ADMIN  @map("ADMIN")
+  MEMBRO @map("MEMBRO")
+}
+
+model Usuario {
+  id        String   @id @default(uuid())
+  nomeCompleto      String @map("nome_completo")
+  email     String   @unique
+  senha  String   @map("senha_hash")
+  permissao      PermissaoUsuario @default(MEMBRO)
+  criadoEm DateTime @default(now()) @map("criado_em")
+  atualizadoEm DateTime? @updatedAt @map("atualizado_em")
+  deletadoEm DateTime? @map("deletado_em")
+
+  @@map("usuarios")
+}
