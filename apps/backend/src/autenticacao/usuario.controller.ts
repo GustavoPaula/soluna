@@ -1,0 +1,57 @@
+import type { FastifyReply, FastifyRequest } from 'fastify'
+import { z } from 'zod'
+import type UsuarioRepositorio from '@soluna/modulos/usuarios/provedores/usuario.repositorio'
+import type CriptografiaRepositorio from '@soluna/modulos/usuarios/provedores/criptografia.repositorio'
+import AdicionarUsuario from '@soluna/modulos/usuarios/casos-de-uso/adicionar-usuario.caso.de.uso'
+import BuscarPerfilUsuario from '@soluna/modulos/usuarios/casos-de-uso/buscar-perfil-usuario.caso.de.uso'
+import AlterarEmail from '@soluna/modulos/usuarios/casos-de-uso/alterar-email.caso.de.uso'
+import AlterarNomeCompleto from '@soluna/modulos/usuarios/casos-de-uso/alterar-nome-completo.caso.de.uso'
+import AlterarSenha from '@soluna/modulos/usuarios/casos-de-uso/alterar-senha.caso.de.uso'
+import AlterarPermissaoUsuario from '@soluna/modulos/usuarios/casos-de-uso/alterar-permissao-usuario.caso.de.uso'
+import DesativarUsuario from '@soluna/modulos/usuarios/casos-de-uso/desativar-usuario.caso.de.uso'
+
+export default class UsuarioController {
+    constructor(private readonly repositorio: UsuarioRepositorio, private readonly criptografia: CriptografiaRepositorio) {}
+
+    async cadastrar(request: FastifyRequest, reply: FastifyReply) {
+        const dados = z.object({ nomeCompleto: z.string(), email: z.string(), senha: z.string() }).strict().parse(request.body)
+        await new AdicionarUsuario(this.repositorio, this.criptografia).executar({ ...dados, permissao: 'MEMBRO' })
+        return reply.status(201).send()
+    }
+
+    async perfil(request: FastifyRequest) {
+        const usuario = await new BuscarPerfilUsuario(this.repositorio).executar(request.user.sub)
+        return usuario.paraJSON()
+    }
+
+    async alterarNome(request: FastifyRequest, reply: FastifyReply) {
+        const dados = z.object({ novoNomeCompleto: z.string() }).strict().parse(request.body)
+        await new AlterarNomeCompleto(this.repositorio).executar(dados, request.user.sub)
+        return reply.status(204).send()
+    }
+
+    async alterarEmail(request: FastifyRequest, reply: FastifyReply) {
+        const dados = z.object({ novoEmail: z.string() }).strict().parse(request.body)
+        await new AlterarEmail(this.repositorio).executar(dados, request.user.sub)
+        return reply.status(204).send()
+    }
+
+    async alterarSenha(request: FastifyRequest, reply: FastifyReply) {
+        const dados = z.object({ novaSenha: z.string() }).strict().parse(request.body)
+        await new AlterarSenha(this.repositorio, this.criptografia).executar(dados, request.user.sub)
+        return reply.status(204).send()
+    }
+
+    async alterarPermissao(request: FastifyRequest, reply: FastifyReply) {
+        const { id: idUsuario } = z.object({ id: z.uuid() }).parse(request.params)
+        const { novaPermissao } = z.object({ novaPermissao: z.enum(['ADMIN', 'MEMBRO']) }).strict().parse(request.body)
+        await new AlterarPermissaoUsuario(this.repositorio).executar({ idUsuario, novaPermissao })
+        return reply.status(204).send()
+    }
+
+    async desativar(request: FastifyRequest, reply: FastifyReply) {
+        const { id: idUsuario } = z.object({ id: z.uuid() }).parse(request.params)
+        await new DesativarUsuario(this.repositorio).executar({ idUsuario, idSolicitante: request.user.sub })
+        return reply.status(204).send()
+    }
+}

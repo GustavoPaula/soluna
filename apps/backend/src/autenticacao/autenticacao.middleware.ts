@@ -1,25 +1,19 @@
-import { FastifyReply, FastifyRequest } from 'fastify'
+import type { FastifyRequest } from 'fastify'
+import { ErroNaoAutenticado } from '@soluna/modulos/compartilhados/erros/erro-nao-autenticado'
+import { ErroNaoAutorizado } from '@soluna/modulos/compartilhados/erros/erro-nao-autorizado'
+import Erros from '@soluna/modulos/compartilhados/erros/constantes-erros'
 
-export async function verificarJwt(
-    request: FastifyRequest,
-    reply: FastifyReply
-) {
-    try {
-        await request.accessJwtVerify()
-    } catch (err) {
-        console.log(err)
-        return reply.status(401).send({ message: 'Unauthorized.' })
+export async function verificarJwt(request: FastifyRequest) {
+    await request.accessJwtVerify()
+    if (typeof request.user.sub !== 'string' || !request.user.sub) {
+        throw new ErroNaoAutenticado(Erros.CREDENCIAIS_INVALIDAS, 'Token inválido.')
     }
 }
 
-export function verificarPermissaoUsuario(
-    permissaoAVerificar: 'ADMIN' | 'MEMBRO'
-) {
-    return async (request: FastifyRequest, reply: FastifyReply) => {
-        const { permissao } = request.user
-
-        if (permissao !== permissaoAVerificar) {
-            return reply.status(401).send({ message: 'Unauthorized.' })
+export function verificarPermissaoUsuario(permissao: 'ADMIN' | 'MEMBRO') {
+    return async (request: FastifyRequest) => {
+        if (request.user.permissao !== permissao) {
+            throw new ErroNaoAutorizado(Erros.ACESSO_NEGADO, 'Permissão insuficiente.')
         }
     }
 }
