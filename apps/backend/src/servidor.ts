@@ -5,7 +5,7 @@ import { env } from '@/compartilhados/env'
 import { tratarErros } from '@/compartilhados/tratador-erros'
 import { rotasUsuario } from '@/autenticacao/usuario.rota'
 
-const app = Fastify({ logger: true })
+const app = Fastify()
 
 app.setErrorHandler(tratarErros)
 app.register(fastifyCookie)

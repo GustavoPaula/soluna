@@ -1,5 +1,6 @@
 import '@fastify/jwt'
 import type fastifyJwt from '@fastify/jwt'
+import type { Usuario } from '@soluna/modulos/usuarios/modelo/usuario.entidade'
 
 declare module '@fastify/jwt' {
     export interface FastifyJWT {
@@ -12,6 +13,7 @@ declare module '@fastify/jwt' {
 
 declare module 'fastify' {
     interface FastifyRequest {
+        usuarioAutenticado: Usuario | null
         accessJwtVerify<Decoded extends fastifyJwt.VerifyPayloadType>(
             options?:
                 | fastifyJwt.FastifyJwtVerifyOptions

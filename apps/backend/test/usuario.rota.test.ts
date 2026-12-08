@@ -3,7 +3,7 @@ import Fastify from 'fastify'
 import fastifyCookie from '@fastify/cookie'
 import fastifyJwt from '@fastify/jwt'
 import { Usuario } from '@soluna/modulos/usuarios/modelo/usuario.entidade'
-import { registrarRotasUsuario } from '../src/autenticacao/usuario.rota'
+import { rotasUsuario } from '../src/autenticacao/usuario.rota'
 import { tratarErros } from '../src/compartilhados/tratador-erros'
 
 const dependencias = vi.hoisted(() => ({ repositorio: {} as object, criptografia: {} as object }))
@@ -37,7 +37,7 @@ describe('Rotas de usuário', () => {
             secret: 'segredo-de-renovacao-para-testes-123', namespace: 'refresh',
             cookie: { cookieName: 'refreshToken', signed: false }
         })
-        await app.register(registrarRotasUsuario)
+        await app.register(rotasUsuario)
         return { app, repositorio }
     }
 
@@ -62,18 +62,22 @@ describe('Rotas de usuário', () => {
         await app.close()
     })
 
-    test('Deve impedir cadastro público com permissão de administrador', async () => {
+    test('Deve impedir cadastro de usuário sem autenticação', async () => {
         const { app, repositorio } = await preparar()
         const resposta = await app.inject({ method: 'POST', url: '/usuarios', payload: { nomeCompleto: 'Maria Silva', email: 'maria@example.com', senha: 'senha123', permissao: 'ADMIN' } })
-        expect(resposta.statusCode).toBe(400)
+        expect(resposta.statusCode).toBe(401)
         expect(repositorio.salvar).not.toHaveBeenCalled()
         await app.close()
     })
 
-    test('Deve cadastrar usuário público com permissão de membro', async () => {
+    test('Deve permitir cadastro de membro por administrador ativo', async () => {
         const { app, repositorio } = await preparar()
+        const administrador = usuario.clonar({ permissao: 'ADMIN' })
+        repositorio.buscarPorEmail.mockResolvedValueOnce(administrador)
+        repositorio.buscarPorId.mockResolvedValue(administrador)
+        const login = await app.inject({ method: 'POST', url: '/autenticacao/login', payload: { email: usuario.email, senha: 'senha123' } })
         repositorio.buscarPorEmail.mockResolvedValue(null)
-        const resposta = await app.inject({ method: 'POST', url: '/usuarios', payload: { nomeCompleto: 'Maria Silva', email: 'maria@example.com', senha: 'senha123' } })
+        const resposta = await app.inject({ method: 'POST', url: '/usuarios', headers: { authorization: `Bearer ${login.json().accessToken}` }, payload: { nomeCompleto: 'Maria Silva', email: 'maria@example.com', senha: 'senha123', permissao: 'MEMBRO' } })
         expect(resposta.statusCode).toBe(201)
         expect(repositorio.salvar).toHaveBeenCalledWith(expect.objectContaining({ email: usuario.email, permissao: 'MEMBRO' }))
         await app.close()
@@ -120,6 +124,34 @@ describe('Rotas de usuário', () => {
 
     test('Deve impedir que membro altere permissão de usuário', async () => {
         const { app, repositorio } = await preparar()
+        const login = await app.inject({ method: 'POST', url: '/autenticacao/login', payload: { email: usuario.email, senha: 'senha123' } })
+        const resposta = await app.inject({ method: 'PATCH', url: `/usuarios/${usuario.id.valor}/permissao`, headers: { authorization: `Bearer ${login.json().accessToken}` }, payload: { novaPermissao: 'ADMIN' } })
+        expect(resposta.statusCode).toBe(403)
+        expect(repositorio.alterarPropriedades).not.toHaveBeenCalled()
+        await app.close()
+    })
+
+    test('Deve rejeitar token válido quando o usuário tiver sido desativado', async () => {
+        const { app, repositorio } = await preparar()
+        const login = await app.inject({ method: 'POST', url: '/autenticacao/login', payload: { email: usuario.email, senha: 'senha123' } })
+        repositorio.buscarPorId.mockResolvedValue(usuario.clonar({ deletadoEm: new Date() }))
+        const resposta = await app.inject({ method: 'GET', url: '/usuarios/perfil', headers: { authorization: `Bearer ${login.json().accessToken}` } })
+        expect(resposta.statusCode).toBe(401)
+        await app.close()
+    })
+
+    test('Deve rejeitar token válido quando o usuário não existir mais', async () => {
+        const { app, repositorio } = await preparar()
+        const login = await app.inject({ method: 'POST', url: '/autenticacao/login', payload: { email: usuario.email, senha: 'senha123' } })
+        repositorio.buscarPorId.mockResolvedValue(null)
+        const resposta = await app.inject({ method: 'GET', url: '/usuarios/perfil', headers: { authorization: `Bearer ${login.json().accessToken}` } })
+        expect(resposta.statusCode).toBe(401)
+        await app.close()
+    })
+
+    test('Deve negar alteração de permissão após revogação de administrador', async () => {
+        const { app, repositorio } = await preparar()
+        repositorio.buscarPorEmail.mockResolvedValue(usuario.clonar({ permissao: 'ADMIN' }))
         const login = await app.inject({ method: 'POST', url: '/autenticacao/login', payload: { email: usuario.email, senha: 'senha123' } })
         const resposta = await app.inject({ method: 'PATCH', url: `/usuarios/${usuario.id.valor}/permissao`, headers: { authorization: `Bearer ${login.json().accessToken}` }, payload: { novaPermissao: 'ADMIN' } })
         expect(resposta.statusCode).toBe(403)
