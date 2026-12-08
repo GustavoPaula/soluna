@@ -1,7 +1,7 @@
 services:
-    bd:
+    postgres:
         image: postgres:16-alpine
-        container_name: bd
+        container_name: postgres
         restart: always
         healthcheck:
             test: ['CMD-SHELL', 'pg_isready -U postgres']
@@ -15,4 +15,4 @@ services:
             - POSTGRES_PASSWORD=${BD_SENHA}
             - POSTGRES_DB=${BD_BANCO_DE_DADOS}
         volumes:
-            - './bd:/var/lib/postgresql/data'
+            - './apps/bd/postgres:/var/lib/postgresql/data'

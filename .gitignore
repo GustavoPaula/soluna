@@ -3,7 +3,7 @@ dist
 node_modules
 .vitest
 .env
-bd
-/apps/db/prisma/generated
+apps/bd/postgres
+/apps/bd/prisma/generated
 
 .turbo/

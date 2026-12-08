@@ -18,8 +18,8 @@
         "turbo:dev": "turbo run dev",
         "turbo:build": "turbo run build",
         "turbo:test": "turbo run test",
-        "prisma:generate": "npm run generate --workspace=@soluna/db",
-        "prisma:migrate:up": "npm run migrate:up --workspace=@soluna/db"
+        "prisma:generate": "npm run generate --workspace=@soluna/bd",
+        "prisma:migrate:up": "npm run migrate:up --workspace=@soluna/bd"
     },
     "devDependencies": {
         "turbo": "^2.11.13"

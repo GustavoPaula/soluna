@@ -29,7 +29,7 @@
         "@soluna/backend#build": {
             "dependsOn": [
                 "^build",
-                "@soluna/db#generate"
+                "@soluna/bd#generate"
             ],
             "cache": false,
             "outputs": [
@@ -39,7 +39,7 @@
         "@soluna/backend#dev": {
             "dependsOn": [
                 "^build",
-                "@soluna/db#generate"
+                "@soluna/bd#generate"
             ],
             "cache": false,
             "persistent": true

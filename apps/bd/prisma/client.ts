@@ -3,7 +3,7 @@ import { resolve } from 'node:path'
 
 config({ path: resolve(__dirname, '../../../.env') })
 import { PrismaPg } from '@prisma/adapter-pg'
-import { PrismaClient } from '@soluna/db/prisma/generated/client'
+import { PrismaClient } from './generated/client'
 
 const connectionString = process.env.DATABASE_URL
 
