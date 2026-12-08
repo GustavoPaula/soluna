@@ -25,6 +25,7 @@ export class UsuarioPrisma implements UsuarioRepositorio {
                 email: usuario.email,
                 senha: usuario.senha,
                 permissao: permissaoPrisma(usuario.permissao),
+                atualizadoEm: null,
                 deletadoEm: usuario.deletadoEm
             }
         })

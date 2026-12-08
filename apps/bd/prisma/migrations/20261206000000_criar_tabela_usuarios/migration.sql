@@ -20,3 +20,13 @@ CREATE TABLE "usuarios" (
 
 -- CreateIndex
 CREATE UNIQUE INDEX "usuarios_email_key" ON "usuarios"("email");
+
+-- Criar o administrador inicial
+INSERT INTO "usuarios" ("id", "nome_completo", "email", "senha_hash", "permissao")
+VALUES (
+    gen_random_uuid()::text,
+    'administrador sistema',
+    'admin@admin.com',
+    '$2b$10$er5WacYHTBsrIRYvEQ3.oeP6OfyDwF0BwT0YOzf4.oSl3TMT7nChC',
+    'ADMIN'
+);
