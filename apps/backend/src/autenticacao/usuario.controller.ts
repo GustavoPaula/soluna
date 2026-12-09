@@ -9,6 +9,15 @@ import AlterarNomeCompleto from '@soluna/modulos/usuarios/casos-de-uso/alterar-n
 import AlterarSenha from '@soluna/modulos/usuarios/casos-de-uso/alterar-senha.caso.de.uso'
 import AlterarPermissaoUsuario from '@soluna/modulos/usuarios/casos-de-uso/alterar-permissao-usuario.caso.de.uso'
 import DesativarUsuario from '@soluna/modulos/usuarios/casos-de-uso/desativar-usuario.caso.de.uso'
+import ListarUsuarios from '@soluna/modulos/usuarios/casos-de-uso/listar-usuarios.caso.de.uso'
+import { codificarCursor, esquemaCursor } from '@/autenticacao/usuario.cursor'
+
+const esquemaListagemUsuarios = z
+    .object({
+        limite: z.string().regex(/^\d+$/).transform(Number).pipe(z.number().int().min(1).max(100)).default(20),
+        cursor: esquemaCursor.optional()
+    })
+    .strict()
 
 export default class UsuarioController {
     constructor(
@@ -25,6 +34,19 @@ export default class UsuarioController {
     async perfil(request: FastifyRequest) {
         const usuario = await new BuscarPerfilUsuario(this.repositorio).executar(request.user.sub)
         return usuario.paraJSON()
+    }
+
+    async listar(request: FastifyRequest) {
+        const dados = esquemaListagemUsuarios.parse(request.query)
+        const resultado = await new ListarUsuarios(this.repositorio).executar({
+            limite: dados.limite,
+            ...(dados.cursor && { cursor: dados.cursor })
+        })
+        return {
+            usuarios: resultado.usuarios.map((usuario) => usuario.paraJSON()),
+            proximoCursor: resultado.proximoCursor ? codificarCursor(resultado.proximoCursor) : null,
+            temProximaPagina: resultado.proximoCursor !== null
+        }
     }
 
     async alterarNome(request: FastifyRequest, reply: FastifyReply) {

@@ -1,0 +1,28 @@
+import { describe, expect, test, vi } from 'vitest'
+import { Usuario } from '@/usuarios/modelo/usuario.entidade'
+import ListarUsuariosCasoDeUso from '@/usuarios/casos-de-uso/listar-usuarios.caso.de.uso'
+
+describe('ListarUsuariosCasoDeUso', () => {
+    function preparar() {
+        const repositorio = { salvar: vi.fn(), alterarPropriedades: vi.fn(), buscarPorEmail: vi.fn(), buscarPorId: vi.fn(), desativarUsuario: vi.fn(), listar: vi.fn() }
+        return { repositorio, caso: new ListarUsuariosCasoDeUso(repositorio) }
+    }
+
+    test('Deve retornar lista vazia quando não houver usuários', async () => {
+        const { repositorio, caso } = preparar()
+        repositorio.listar.mockResolvedValue({ usuarios: [], proximoCursor: null })
+        await expect(caso.executar({ limite: 20 })).resolves.toEqual({ usuarios: [], proximoCursor: null })
+        expect(repositorio.listar).toHaveBeenCalledWith({ limite: 20 })
+    })
+
+    test('Deve remover as senhas dos usuários retornados e preservar o cursor', async () => {
+        const { repositorio, caso } = preparar()
+        const usuario = Usuario.criar({ nomeCompleto: 'Maria Silva', email: 'maria@example.com', senha: `$2b$12$${'a'.repeat(21)}.${'a'.repeat(30)}.`, permissao: 'MEMBRO' })
+        const cursor = { id: usuario.id.valor, criadoEm: new Date('2026-01-01T00:00:00.000Z') }
+        repositorio.listar.mockResolvedValue({ usuarios: [usuario], proximoCursor: cursor })
+        const resultado = await caso.executar({ limite: 1 })
+        expect(resultado.usuarios[0]?.id.valor).toBe(usuario.id.valor)
+        expect(resultado.usuarios[0]?.senha).toBeUndefined()
+        expect(resultado.proximoCursor).toEqual(cursor)
+    })
+})

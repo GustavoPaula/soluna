@@ -16,6 +16,7 @@ describe('AdicionarUsuarioCasoDeUso', () => {
     function preparar() {
         const repositorio = {
             buscarPorEmail: vi.fn().mockResolvedValue(null),
+            listar: vi.fn(),
             buscarPorId: vi.fn(),
             salvar: vi.fn().mockResolvedValue(undefined),
             desativarUsuario: vi.fn(),

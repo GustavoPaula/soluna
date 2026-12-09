@@ -21,6 +21,7 @@ describe('AutenticacaoController', () => {
             alterarPropriedades: vi.fn(),
             desativarUsuario: vi.fn(),
             buscarPorEmail: vi.fn().mockResolvedValue(usuario),
+            listar: vi.fn(),
             buscarPorId: vi.fn().mockResolvedValue(usuario)
         }
         const criptografia = { comparar: vi.fn().mockResolvedValue(true), criptografar: vi.fn() }

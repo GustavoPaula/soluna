@@ -10,6 +10,7 @@ describe('DesativarUsuarioCasoDeUso', () => {
 
     function preparar() {
         const repositorio = {
+            listar: vi.fn(),
             buscarPorId: vi.fn().mockImplementation(async (id: string) => (id === administrador.id.valor ? administrador : usuario)),
             buscarPorEmail: vi.fn(),
             salvar: vi.fn(),

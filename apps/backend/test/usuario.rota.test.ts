@@ -43,6 +43,7 @@ describe('Rotas de usuário', () => {
             salvar: vi.fn().mockResolvedValue(undefined),
             alterarPropriedades: vi.fn().mockResolvedValue(undefined),
             desativarUsuario: vi.fn().mockResolvedValue(undefined),
+            listar: vi.fn().mockResolvedValue({ usuarios: [], proximoCursor: null }),
             buscarPorEmail: vi.fn().mockResolvedValue(usuario),
             buscarPorId: vi.fn().mockResolvedValue(usuario)
         }
@@ -62,6 +63,86 @@ describe('Rotas de usuário', () => {
         await app.register(rotasUsuario)
         return { app, repositorio }
     }
+
+    test('Deve permitir que administrador liste usuários sem expor a senha', async () => {
+        const { app, repositorio } = await preparar()
+        const administrador = usuario.clonar({ permissao: 'ADMIN' })
+        repositorio.buscarPorEmail.mockResolvedValue(administrador)
+        repositorio.buscarPorId.mockResolvedValue(administrador)
+        repositorio.listar.mockResolvedValue({ usuarios: [usuario], proximoCursor: null })
+        const login = await app.inject({ method: 'POST', url: '/autenticacao/login', payload: { email: usuario.email, senha: 'senha123' } })
+        const resposta = await app.inject({ method: 'GET', url: '/usuarios', headers: { authorization: `Bearer ${login.json().accessToken}` } })
+        expect(resposta.statusCode).toBe(200)
+        expect(resposta.json()).toEqual({ usuarios: [usuario.paraJSON()], proximoCursor: null, temProximaPagina: false })
+        expect(repositorio.listar).toHaveBeenCalledWith({ limite: 20 })
+        await app.close()
+    })
+
+    test('Deve retornar o cursor e encaminhar sua posição na próxima página', async () => {
+        const { app, repositorio } = await preparar()
+        const administrador = usuario.clonar({ permissao: 'ADMIN' })
+        repositorio.buscarPorEmail.mockResolvedValue(administrador)
+        repositorio.buscarPorId.mockResolvedValue(administrador)
+        const cursor = { criadoEm: new Date('2026-01-01T00:00:00.000Z'), id: usuario.id.valor }
+        repositorio.listar.mockResolvedValueOnce({ usuarios: [usuario], proximoCursor: cursor }).mockResolvedValueOnce({ usuarios: [], proximoCursor: null })
+        const login = await app.inject({ method: 'POST', url: '/autenticacao/login', payload: { email: usuario.email, senha: 'senha123' } })
+        const headers = { authorization: `Bearer ${login.json().accessToken}` }
+        const primeira = await app.inject({ method: 'GET', url: '/usuarios?limite=1', headers })
+        expect(primeira.statusCode).toBe(200)
+        expect(primeira.json().temProximaPagina).toBe(true)
+        const proxima = await app.inject({ method: 'GET', url: `/usuarios?limite=1&cursor=${primeira.json().proximoCursor}`, headers })
+        expect(proxima.json()).toEqual({ usuarios: [], proximoCursor: null, temProximaPagina: false })
+        expect(repositorio.listar).toHaveBeenLastCalledWith({ limite: 1, cursor })
+        await app.close()
+    })
+
+    test('Deve negar a listagem de usuários para membro', async () => {
+        const { app, repositorio } = await preparar()
+        const login = await app.inject({ method: 'POST', url: '/autenticacao/login', payload: { email: usuario.email, senha: 'senha123' } })
+        const resposta = await app.inject({ method: 'GET', url: '/usuarios', headers: { authorization: `Bearer ${login.json().accessToken}` } })
+        expect(resposta.statusCode).toBe(403)
+        expect(repositorio.listar).not.toHaveBeenCalled()
+        await app.close()
+    })
+
+    test('Deve rejeitar a listagem de usuários sem autenticação', async () => {
+        const { app, repositorio } = await preparar()
+        const resposta = await app.inject({ method: 'GET', url: '/usuarios' })
+        expect(resposta.statusCode).toBe(401)
+        expect(repositorio.listar).not.toHaveBeenCalled()
+        await app.close()
+    })
+
+    test('Deve rejeitar limites fora do intervalo ou que não sejam inteiros', async () => {
+        const { app, repositorio } = await preparar()
+        const administrador = usuario.clonar({ permissao: 'ADMIN' })
+        repositorio.buscarPorEmail.mockResolvedValue(administrador)
+        repositorio.buscarPorId.mockResolvedValue(administrador)
+        const login = await app.inject({ method: 'POST', url: '/autenticacao/login', payload: { email: usuario.email, senha: 'senha123' } })
+        const headers = { authorization: `Bearer ${login.json().accessToken}` }
+        for (const limite of ['0', '101', '1.5', 'abc', '']) {
+            const resposta = await app.inject({ method: 'GET', url: `/usuarios?limite=${limite}`, headers })
+            expect(resposta.statusCode).toBe(400)
+        }
+        expect(repositorio.listar).not.toHaveBeenCalled()
+        await app.close()
+    })
+
+    test('Deve rejeitar cursores malformados ou com dados inválidos', async () => {
+        const { app, repositorio } = await preparar()
+        const administrador = usuario.clonar({ permissao: 'ADMIN' })
+        repositorio.buscarPorEmail.mockResolvedValue(administrador)
+        repositorio.buscarPorId.mockResolvedValue(administrador)
+        const login = await app.inject({ method: 'POST', url: '/autenticacao/login', payload: { email: usuario.email, senha: 'senha123' } })
+        const headers = { authorization: `Bearer ${login.json().accessToken}` }
+        const cursores = ['***', Buffer.from('não é json').toString('base64url'), Buffer.from(JSON.stringify({ criadoEm: 'inválido', id: usuario.id.valor })).toString('base64url')]
+        for (const cursor of cursores) {
+            const resposta = await app.inject({ method: 'GET', url: `/usuarios?cursor=${encodeURIComponent(cursor)}`, headers })
+            expect(resposta.statusCode).toBe(400)
+        }
+        expect(repositorio.listar).not.toHaveBeenCalled()
+        await app.close()
+    })
 
     test('Deve autenticar e renovar o acesso com o cookie emitido pelo servidor', async () => {
         const { app } = await preparar()

@@ -21,6 +21,7 @@ export async function rotasUsuario(app: FastifyInstance) {
     app.post('/autenticacao/logout', autenticacao.logout.bind(autenticacao))
     app.post('/autenticacao/renovar', autenticacao.renovarToken.bind(autenticacao))
     app.post('/usuarios', { onRequest: [autenticar, verificarPermissaoUsuario('ADMIN')] }, usuario.cadastrar.bind(usuario))
+    app.get('/usuarios', { onRequest: [autenticar, verificarPermissaoUsuario('ADMIN')] }, usuario.listar.bind(usuario))
 
     app.get('/usuarios/perfil', { onRequest: [autenticar] }, usuario.perfil.bind(usuario))
     app.patch('/usuarios/perfil/nome', { onRequest: [autenticar] }, usuario.alterarNome.bind(usuario))

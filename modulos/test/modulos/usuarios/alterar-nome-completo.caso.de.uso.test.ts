@@ -14,6 +14,7 @@ describe('AlterarNomeCompletoCasoDeUso', () => {
 
     function preparar() {
         const repositorio = {
+            listar: vi.fn(),
             buscarPorId: vi.fn().mockResolvedValue(usuario),
             buscarPorEmail: vi.fn(),
             salvar: vi.fn(),

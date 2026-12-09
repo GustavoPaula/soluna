@@ -15,7 +15,14 @@ describe('AutenticacaoUsuarioCasoDeUso', () => {
     })
 
     function preparar() {
-        const repositorio = { buscarPorEmail: vi.fn().mockResolvedValue(usuario), buscarPorId: vi.fn(), salvar: vi.fn(), desativarUsuario: vi.fn(), alterarPropriedades: vi.fn() }
+        const repositorio = {
+            buscarPorEmail: vi.fn().mockResolvedValue(usuario),
+            listar: vi.fn(),
+            buscarPorId: vi.fn(),
+            salvar: vi.fn(),
+            desativarUsuario: vi.fn(),
+            alterarPropriedades: vi.fn()
+        }
         const criptografia = { comparar: vi.fn().mockResolvedValue(true), criptografar: vi.fn() }
         return { repositorio, criptografia, caso: new AutenticacaoUsuarioCasoDeUso(repositorio, criptografia) }
     }

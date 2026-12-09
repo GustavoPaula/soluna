@@ -12,6 +12,7 @@ describe('AlterarPermissaoUsuarioCasoDeUso', () => {
 
     function preparar(alvo: Usuario = usuario) {
         const repositorio = {
+            listar: vi.fn(),
             buscarPorId: vi.fn().mockResolvedValue(alvo),
             buscarPorEmail: vi.fn(),
             salvar: vi.fn(),
