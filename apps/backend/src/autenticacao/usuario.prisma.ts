@@ -1,8 +1,5 @@
 import { prisma } from '@soluna/bd/prisma/client'
-import {
-    Usuario,
-    type UsuarioPropriedades
-} from '@soluna/modulos/usuarios/modelo/usuario.entidade'
+import { Usuario, type UsuarioPropriedades } from '@soluna/modulos/usuarios/modelo/usuario.entidade'
 import type UsuarioRepositorio from '@soluna/modulos/usuarios/provedores/usuario.repositorio'
 
 function permissaoPrisma(permissao: string): 'ADMIN' | 'MEMBRO' {
@@ -31,10 +28,7 @@ export class UsuarioPrisma implements UsuarioRepositorio {
         })
     }
 
-    async alterarPropriedades(
-        id: string,
-        propriedades: Partial<UsuarioPropriedades>
-    ): Promise<void> {
+    async alterarPropriedades(id: string, propriedades: Partial<UsuarioPropriedades>): Promise<void> {
         const { permissao, senha, ...demaisPropriedades } = propriedades
         await prisma.usuario.update({
             where: { id },

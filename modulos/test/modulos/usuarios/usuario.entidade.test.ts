@@ -22,8 +22,7 @@ describe('Usuario', () => {
     })
 
     test('Deve retornar o primeiro erro de validação dos atributos', () => {
-        expect(() => Usuario.criar({ nomeCompleto: '', email: '', senha: 'inválido', permissao: '' }))
-            .toThrow(expect.objectContaining({ codigo: Erros.NOME_VAZIO }))
+        expect(() => Usuario.criar({ nomeCompleto: '', email: '', senha: 'inválido', permissao: '' })).toThrow(expect.objectContaining({ codigo: Erros.NOME_VAZIO }))
     })
 
     test('Deve rejeitar uma alteração inválida ao clonar', () => {

@@ -7,6 +7,7 @@ declare module '@fastify/jwt' {
         user: {
             permissao: 'ADMIN' | 'MEMBRO'
             sub: string
+            sid: string
         }
     }
 }
@@ -14,25 +15,11 @@ declare module '@fastify/jwt' {
 declare module 'fastify' {
     interface FastifyRequest {
         usuarioAutenticado: Usuario | null
-        accessJwtVerify<Decoded extends fastifyJwt.VerifyPayloadType>(
-            options?:
-                | fastifyJwt.FastifyJwtVerifyOptions
-                | Partial<fastifyJwt.VerifyOptions>
-        ): Promise<Decoded>
-        refreshJwtVerify<Decoded extends fastifyJwt.VerifyPayloadType>(
-            options?:
-                | fastifyJwt.FastifyJwtVerifyOptions
-                | Partial<fastifyJwt.VerifyOptions>
-        ): Promise<Decoded>
+        accessJwtVerify<Decoded extends fastifyJwt.VerifyPayloadType>(options?: fastifyJwt.FastifyJwtVerifyOptions | Partial<fastifyJwt.VerifyOptions>): Promise<Decoded>
+        refreshJwtVerify<Decoded extends fastifyJwt.VerifyPayloadType>(options?: fastifyJwt.FastifyJwtVerifyOptions | Partial<fastifyJwt.VerifyOptions>): Promise<Decoded>
     }
     interface FastifyReply {
-        accessJwtSign(
-            payload: fastifyJwt.SignPayloadType,
-            options?: fastifyJwt.FastifyJwtSignOptions
-        ): Promise<string>
-        refreshJwtSign(
-            payload: fastifyJwt.SignPayloadType,
-            options?: fastifyJwt.FastifyJwtSignOptions
-        ): Promise<string>
+        accessJwtSign(payload: fastifyJwt.SignPayloadType, options?: fastifyJwt.FastifyJwtSignOptions): Promise<string>
+        refreshJwtSign(payload: fastifyJwt.SignPayloadType, options?: fastifyJwt.FastifyJwtSignOptions): Promise<string>
     }
 }

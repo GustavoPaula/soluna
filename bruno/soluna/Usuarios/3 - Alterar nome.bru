@@ -1,0 +1,21 @@
+meta {
+  name: Alterar nome
+  type: http
+  seq: 3
+}
+
+patch {
+  url: {{baseUrl}}/usuarios/perfil/nome
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "novoNomeCompleto": "Maria Oliveira"
+  }
+}

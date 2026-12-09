@@ -1,0 +1,21 @@
+meta {
+  name: Alterar senha
+  type: http
+  seq: 5
+}
+
+patch {
+  url: {{baseUrl}}/usuarios/perfil/senha
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "novaSenha": "{{?Nova senha}}"
+  }
+}

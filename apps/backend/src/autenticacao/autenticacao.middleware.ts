@@ -3,14 +3,17 @@ import { ErroNaoAutenticado } from '@soluna/modulos/compartilhados/erros/erro-na
 import { ErroNaoAutorizado } from '@soluna/modulos/compartilhados/erros/erro-nao-autorizado'
 import Erros from '@soluna/modulos/compartilhados/erros/constantes-erros'
 import type ValidarSessaoUsuarioCasoDeUso from '@soluna/modulos/usuarios/casos-de-uso/validar-sessao-usuario.caso.de.uso'
+import type ValidarSessaoCasoDeUso from '@soluna/modulos/sessoes/casos-de-uso/validar-sessao.caso.de.uso'
+import { z } from 'zod'
 
-export function verificarJwt(validarSessao: ValidarSessaoUsuarioCasoDeUso) {
+export function verificarJwt(validarUsuario: ValidarSessaoUsuarioCasoDeUso, validarSessao: ValidarSessaoCasoDeUso) {
     return async (request: FastifyRequest) => {
         await request.accessJwtVerify()
-        if (typeof request.user.sub !== 'string' || !request.user.sub) {
+        if (!z.uuid().safeParse(request.user.sub).success || !z.uuid().safeParse(request.user.sid).success) {
             throw new ErroNaoAutenticado(Erros.CREDENCIAIS_INVALIDAS, 'Token inválido.')
         }
-        request.usuarioAutenticado = await validarSessao.executar(request.user.sub)
+        await validarSessao.executar(request.user.sid, request.user.sub)
+        request.usuarioAutenticado = await validarUsuario.executar(request.user.sub)
     }
 }
 

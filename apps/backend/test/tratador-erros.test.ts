@@ -5,7 +5,7 @@ import { ErroNaoAutenticado } from '@soluna/modulos/compartilhados/erros/erro-na
 import { ErroNaoAutorizado } from '@soluna/modulos/compartilhados/erros/erro-nao-autorizado'
 import { ErroNaoEncontrado } from '@soluna/modulos/compartilhados/erros/erro-nao-encontrado'
 import { ErroDuplicidade } from '@soluna/modulos/compartilhados/erros/erro-duplicidade'
-import { tratarErros } from '../src/compartilhados/tratador-erros'
+import { tratarErros } from '@/compartilhados/tratador-erros'
 
 describe('Tratamento HTTP de erros', () => {
     test.each([
@@ -17,7 +17,9 @@ describe('Tratamento HTTP de erros', () => {
     ])('Deve converter $tipo.name para o status $status preservando código e mensagem', async ({ tipo, status }) => {
         const app = Fastify()
         app.setErrorHandler(tratarErros)
-        app.get('/', async () => { throw new tipo('CODIGO_EXEMPLO', 'Mensagem de exemplo') })
+        app.get('/', async () => {
+            throw new tipo('CODIGO_EXEMPLO', 'Mensagem de exemplo')
+        })
         const resposta = await app.inject({ method: 'GET', url: '/' })
         expect(resposta.statusCode).toBe(status)
         expect(resposta.json()).toEqual({ codigo: 'CODIGO_EXEMPLO', mensagem: 'Mensagem de exemplo' })
@@ -27,7 +29,9 @@ describe('Tratamento HTTP de erros', () => {
     test('Deve ocultar detalhes de erros internos inesperados', async () => {
         const app = Fastify()
         app.setErrorHandler(tratarErros)
-        app.get('/', async () => { throw new Error('Detalhes internos') })
+        app.get('/', async () => {
+            throw new Error('Detalhes internos')
+        })
         const resposta = await app.inject({ method: 'GET', url: '/' })
         expect(resposta.statusCode).toBe(500)
         expect(resposta.json()).toEqual({ codigo: 'ERRO_INTERNO', mensagem: 'Erro interno do servidor.' })

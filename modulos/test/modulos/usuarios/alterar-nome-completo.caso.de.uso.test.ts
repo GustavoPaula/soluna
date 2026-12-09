@@ -6,7 +6,10 @@ import AlterarNomeCompletoCasoDeUso from '@/usuarios/casos-de-uso/alterar-nome-c
 describe('AlterarNomeCompletoCasoDeUso', () => {
     const hash = `$2b$12$${'a'.repeat(21)}.${'a'.repeat(30)}.`
     const usuario = Usuario.criar({
-        nomeCompleto: 'Maria Silva', email: 'maria@example.com', senha: hash, permissao: 'MEMBRO'
+        nomeCompleto: 'Maria Silva',
+        email: 'maria@example.com',
+        senha: hash,
+        permissao: 'MEMBRO'
     })
 
     function preparar() {
@@ -14,7 +17,8 @@ describe('AlterarNomeCompletoCasoDeUso', () => {
             buscarPorId: vi.fn().mockResolvedValue(usuario),
             buscarPorEmail: vi.fn(),
             salvar: vi.fn(),
-            desativarUsuario: vi.fn(), alterarPropriedades: vi.fn().mockResolvedValue(undefined)
+            desativarUsuario: vi.fn(),
+            alterarPropriedades: vi.fn().mockResolvedValue(undefined)
         }
         return { repositorio, caso: new AlterarNomeCompletoCasoDeUso(repositorio) }
     }
@@ -33,15 +37,13 @@ describe('AlterarNomeCompletoCasoDeUso', () => {
     test('Deve rejeitar a alteração quando o usuário logado não for encontrado', async () => {
         const { repositorio, caso } = preparar()
         repositorio.buscarPorId.mockResolvedValue(null)
-        await expect(caso.executar({ novoNomeCompleto: 'Maria Oliveira' }, usuario.id.valor))
-            .rejects.toMatchObject({ codigo: Erros.USUARIO_NAO_ENCONTRADO })
+        await expect(caso.executar({ novoNomeCompleto: 'Maria Oliveira' }, usuario.id.valor)).rejects.toMatchObject({ codigo: Erros.USUARIO_NAO_ENCONTRADO })
         expect(repositorio.alterarPropriedades).not.toHaveBeenCalled()
     })
 
     test('Deve rejeitar um nome vazio sem alterar o usuário', async () => {
         const { repositorio, caso } = preparar()
-        await expect(caso.executar({ novoNomeCompleto: '' }, usuario.id.valor))
-            .rejects.toMatchObject({ codigo: Erros.NOME_VAZIO })
+        await expect(caso.executar({ novoNomeCompleto: '' }, usuario.id.valor)).rejects.toMatchObject({ codigo: Erros.NOME_VAZIO })
         expect(repositorio.alterarPropriedades).not.toHaveBeenCalled()
     })
 

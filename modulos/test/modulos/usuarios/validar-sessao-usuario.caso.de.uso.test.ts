@@ -5,14 +5,19 @@ import ValidarSessaoUsuarioCasoDeUso from '@/usuarios/casos-de-uso/validar-sessa
 
 describe('ValidarSessaoUsuarioCasoDeUso', () => {
     const usuario = Usuario.criar({
-        nomeCompleto: 'Maria Silva', email: 'maria@example.com', permissao: 'ADMIN',
+        nomeCompleto: 'Maria Silva',
+        email: 'maria@example.com',
+        permissao: 'ADMIN',
         senha: `$2b$12$${'a'.repeat(21)}.${'a'.repeat(30)}.`
     })
 
     function preparar() {
         const repositorio = {
-            buscarPorId: vi.fn().mockResolvedValue(usuario), buscarPorEmail: vi.fn(),
-            salvar: vi.fn(), alterarPropriedades: vi.fn(), desativarUsuario: vi.fn()
+            buscarPorId: vi.fn().mockResolvedValue(usuario),
+            buscarPorEmail: vi.fn(),
+            salvar: vi.fn(),
+            alterarPropriedades: vi.fn(),
+            desativarUsuario: vi.fn()
         }
         return { repositorio, caso: new ValidarSessaoUsuarioCasoDeUso(repositorio) }
     }

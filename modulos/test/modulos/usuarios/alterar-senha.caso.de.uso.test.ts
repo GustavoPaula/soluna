@@ -6,14 +6,19 @@ import AlterarSenhaCasoDeUso from '@/usuarios/casos-de-uso/alterar-senha.caso.de
 describe('AlterarSenhaCasoDeUso', () => {
     const hash = `$2b$12$${'a'.repeat(21)}.${'a'.repeat(30)}.`
     const usuario = Usuario.criar({
-        nomeCompleto: 'Maria Silva', email: 'maria@example.com', senha: hash, permissao: 'MEMBRO'
+        nomeCompleto: 'Maria Silva',
+        email: 'maria@example.com',
+        senha: hash,
+        permissao: 'MEMBRO'
     })
 
     function preparar() {
         const repositorio = {
             buscarPorId: vi.fn().mockResolvedValue(usuario),
-            buscarPorEmail: vi.fn(), salvar: vi.fn(),
-            desativarUsuario: vi.fn(), alterarPropriedades: vi.fn().mockResolvedValue(undefined)
+            buscarPorEmail: vi.fn(),
+            salvar: vi.fn(),
+            desativarUsuario: vi.fn(),
+            alterarPropriedades: vi.fn().mockResolvedValue(undefined)
         }
         const criptografia = { criptografar: vi.fn().mockResolvedValue(hash), comparar: vi.fn() }
         return { repositorio, criptografia, caso: new AlterarSenhaCasoDeUso(repositorio, criptografia) }
@@ -32,8 +37,7 @@ describe('AlterarSenhaCasoDeUso', () => {
     test('Deve rejeitar a alteração quando o usuário não for encontrado', async () => {
         const { repositorio, criptografia, caso } = preparar()
         repositorio.buscarPorId.mockResolvedValue(null)
-        await expect(caso.executar({ novaSenha: 'novaSenha123' }, usuario.id.valor))
-            .rejects.toMatchObject({ codigo: Erros.USUARIO_NAO_ENCONTRADO })
+        await expect(caso.executar({ novaSenha: 'novaSenha123' }, usuario.id.valor)).rejects.toMatchObject({ codigo: Erros.USUARIO_NAO_ENCONTRADO })
         expect(criptografia.criptografar).not.toHaveBeenCalled()
         expect(repositorio.alterarPropriedades).not.toHaveBeenCalled()
     })
@@ -48,8 +52,7 @@ describe('AlterarSenhaCasoDeUso', () => {
     test('Deve rejeitar hash inválido sem alterar o usuário', async () => {
         const { repositorio, criptografia, caso } = preparar()
         criptografia.criptografar.mockResolvedValue('hash inválido')
-        await expect(caso.executar({ novaSenha: 'novaSenha123' }, usuario.id.valor))
-            .rejects.toMatchObject({ codigo: Erros.SENHA_HASH_INVALIDA })
+        await expect(caso.executar({ novaSenha: 'novaSenha123' }, usuario.id.valor)).rejects.toMatchObject({ codigo: Erros.SENHA_HASH_INVALIDA })
         expect(repositorio.alterarPropriedades).not.toHaveBeenCalled()
     })
 

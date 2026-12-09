@@ -14,14 +14,29 @@ enum PermissaoUsuario {
 }
 
 model Usuario {
-  id        String   @id @default(uuid())
-  nomeCompleto      String @map("nome_completo")
-  email     String   @unique
-  senha  String   @map("senha_hash")
-  permissao      PermissaoUsuario @default(MEMBRO)
-  criadoEm DateTime @default(now()) @map("criado_em")
-  atualizadoEm DateTime? @updatedAt @map("atualizado_em")
-  deletadoEm DateTime? @map("deletado_em")
+  id           String           @id @default(uuid())
+  nomeCompleto String           @map("nome_completo")
+  email        String           @unique
+  senha        String           @map("senha_hash")
+  permissao    PermissaoUsuario @default(MEMBRO)
+  criadoEm     DateTime         @default(now()) @map("criado_em")
+  atualizadoEm DateTime?        @updatedAt @map("atualizado_em")
+  deletadoEm   DateTime?        @map("deletado_em")
+  sessoes      Sessao[]
 
   @@map("usuarios")
+}
+
+model Sessao {
+  id               String    @id @default(uuid())
+  usuarioId        String    @map("usuario_id")
+  usuario          Usuario   @relation(fields: [usuarioId], references: [id], onDelete: Restrict)
+  refreshTokenHash String    @map("refresh_token_hash")
+  criadaEm         DateTime  @default(now()) @map("criada_em")
+  expiraEm         DateTime  @map("expira_em")
+  revogadaEm       DateTime? @map("revogada_em")
+
+  @@index([usuarioId])
+  @@index([expiraEm])
+  @@map("sessoes")
 }

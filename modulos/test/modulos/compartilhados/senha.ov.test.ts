@@ -42,7 +42,6 @@ describe('Senha', () => {
     })
 
     test('Deve rejeitar senha com mais de 72 bytes em UTF-8', () => {
-        expect(() => Senha.criar('😀'.repeat(19)))
-            .toThrow(expect.objectContaining({ codigo: Erros.SENHA_EXCEDE_LIMITE_BCRYPT }))
+        expect(() => Senha.criar('😀'.repeat(19))).toThrow(expect.objectContaining({ codigo: Erros.SENHA_EXCEDE_LIMITE_BCRYPT }))
     })
 })

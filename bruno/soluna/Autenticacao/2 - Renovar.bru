@@ -1,0 +1,19 @@
+meta {
+  name: Renovar
+  type: http
+  seq: 2
+}
+
+post {
+  url: {{baseUrl}}/autenticacao/renovar
+  body: none
+  auth: none
+}
+
+script:post-response {
+  if (res.getStatus() === 200 && res.getBody()?.accessToken) {
+    bru.setVar('accessToken', res.getBody().accessToken)
+  } else {
+    bru.deleteVar('accessToken')
+  }
+}

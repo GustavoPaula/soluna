@@ -10,10 +10,7 @@ export type DadosEntrada = {
     senha: string
 }
 
-export default class AutenticacaoUsuarioCasoDeUso implements CasoDeUso<
-    DadosEntrada,
-    Usuario
-> {
+export default class AutenticacaoUsuarioCasoDeUso implements CasoDeUso<DadosEntrada, Usuario> {
     constructor(
         private readonly repositorio: UsuarioRepositorio,
         private readonly criptografia: CriptografiaRepositorio
@@ -25,10 +22,7 @@ export default class AutenticacaoUsuarioCasoDeUso implements CasoDeUso<
             throw new ErroNaoAutenticado(Erros.CREDENCIAIS_INVALIDAS, 'Credenciais inválidas')
         }
 
-        const senhaCorreta = await this.criptografia.comparar(
-            dados.senha,
-            usuario.senha
-        )
+        const senhaCorreta = await this.criptografia.comparar(dados.senha, usuario.senha)
         if (!senhaCorreta) {
             throw new ErroNaoAutenticado(Erros.CREDENCIAIS_INVALIDAS, 'Credenciais inválidas')
         }

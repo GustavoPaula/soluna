@@ -24,25 +24,9 @@ export class Email extends ObjetoValor<Email, string> {
         const formatoEmail =
             /^[a-zA-Z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[a-zA-Z0-9!#$%&'*+/=?^_`{|}~-]+)*@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+(?![\s\S])/
 
-        if (!email.trim())
-            throw new ErroValidacao(
-                Erros.EMAIL_VAZIO,
-                'O e-mail não pode ser vazio'
-            )
-        if (email.length > 120)
-            throw new ErroValidacao(
-                Erros.EMAIL_GRANDE,
-                'O e-mail não pode ter mais de 120 caracteres'
-            )
-        if (!formatoEmail.test(email))
-            throw new ErroValidacao(
-                Erros.EMAIL_INVALIDO,
-                'O e-mail não é válido'
-            )
-        if (email.indexOf('@') > 64)
-            throw new ErroValidacao(
-                Erros.EMAIL_INVALIDO,
-                'O e-mail não é válido'
-            )
+        if (!email.trim()) throw new ErroValidacao(Erros.EMAIL_VAZIO, 'O e-mail não pode ser vazio')
+        if (email.length > 120) throw new ErroValidacao(Erros.EMAIL_GRANDE, 'O e-mail não pode ter mais de 120 caracteres')
+        if (!formatoEmail.test(email)) throw new ErroValidacao(Erros.EMAIL_INVALIDO, 'O e-mail não é válido')
+        if (email.indexOf('@') > 64) throw new ErroValidacao(Erros.EMAIL_INVALIDO, 'O e-mail não é válido')
     }
 }

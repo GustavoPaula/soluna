@@ -1,0 +1,15 @@
+meta {
+  name: Consultar perfil
+  type: http
+  seq: 2
+}
+
+get {
+  url: {{baseUrl}}/usuarios/perfil
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}

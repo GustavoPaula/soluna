@@ -36,9 +36,7 @@ describe('Entidade', () => {
         const pessoa = new Pessoa({ id: ` ${id.toUpperCase()} `, nome: 'Ana' })
         expect(pessoa.id.valor).toBe(id)
         expect(pessoa.clonar({}).id.valor).toBe(id)
-        expect(() => new Pessoa({ id: 'inválido', nome: 'Ana' })).toThrow(
-            ErroValidacao
-        )
+        expect(() => new Pessoa({ id: 'inválido', nome: 'Ana' })).toThrow(ErroValidacao)
     })
 
     test('Deve comparar entidades por seus IDs', () => {

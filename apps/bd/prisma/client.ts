@@ -8,9 +8,9 @@ import { PrismaClient } from './generated/client'
 const connectionString = process.env.DATABASE_URL
 
 if (!connectionString) {
-  throw new Error('A variável DATABASE_URL não está definida.')
+    throw new Error('A variável DATABASE_URL não está definida.')
 }
 
 export const prisma = new PrismaClient({
-  adapter: new PrismaPg({ connectionString }),
+    adapter: new PrismaPg({ connectionString })
 })

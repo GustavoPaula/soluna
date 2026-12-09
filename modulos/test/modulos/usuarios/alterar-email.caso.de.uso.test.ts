@@ -5,7 +5,9 @@ import AlterarEmailCasoDeUso from '@/usuarios/casos-de-uso/alterar-email.caso.de
 
 describe('AlterarEmailCasoDeUso', () => {
     const usuario = Usuario.criar({
-        nomeCompleto: 'Maria Silva', email: 'maria@example.com', permissao: 'MEMBRO'
+        nomeCompleto: 'Maria Silva',
+        email: 'maria@example.com',
+        permissao: 'MEMBRO'
     })
 
     function preparar() {
@@ -14,7 +16,8 @@ describe('AlterarEmailCasoDeUso', () => {
             buscarPorEmail: vi.fn().mockResolvedValue(null),
             salvar: vi.fn(),
             alterarPropriedades: vi.fn().mockResolvedValue(undefined),
-            desativarUsuario: vi.fn(),}
+            desativarUsuario: vi.fn()
+        }
         return { repositorio, caso: new AlterarEmailCasoDeUso(repositorio) }
     }
 
@@ -34,12 +37,15 @@ describe('AlterarEmailCasoDeUso', () => {
 
     test('Deve rejeitar e-mail cadastrado para outro usuário', async () => {
         const { repositorio, caso } = preparar()
-        repositorio.buscarPorEmail.mockResolvedValue(Usuario.criar({
-            nomeCompleto: 'Mariana Silva', email: 'ana@example.com', permissao: 'MEMBRO'
-        }))
+        repositorio.buscarPorEmail.mockResolvedValue(
+            Usuario.criar({
+                nomeCompleto: 'Mariana Silva',
+                email: 'ana@example.com',
+                permissao: 'MEMBRO'
+            })
+        )
 
-        await expect(caso.executar({ novoEmail: 'ana@example.com' }, usuario.id.valor))
-            .rejects.toMatchObject({ codigo: Erros.EMAIL_JA_CADASTRADO })
+        await expect(caso.executar({ novoEmail: 'ana@example.com' }, usuario.id.valor)).rejects.toMatchObject({ codigo: Erros.EMAIL_JA_CADASTRADO })
         expect(repositorio.buscarPorEmail).toHaveBeenCalledExactlyOnceWith('ana@example.com')
         expect(repositorio.alterarPropriedades).not.toHaveBeenCalled()
     })
@@ -76,15 +82,13 @@ describe('AlterarEmailCasoDeUso', () => {
     test('Deve rejeitar a alteração quando o usuário logado não for encontrado', async () => {
         const { repositorio, caso } = preparar()
         repositorio.buscarPorId.mockResolvedValue(null)
-        await expect(caso.executar({ novoEmail: 'novo@example.com' }, usuario.id.valor))
-            .rejects.toMatchObject({ codigo: Erros.USUARIO_NAO_ENCONTRADO })
+        await expect(caso.executar({ novoEmail: 'novo@example.com' }, usuario.id.valor)).rejects.toMatchObject({ codigo: Erros.USUARIO_NAO_ENCONTRADO })
         expect(repositorio.alterarPropriedades).not.toHaveBeenCalled()
     })
 
     test('Deve rejeitar um e-mail inválido sem alterar o usuário', async () => {
         const { repositorio, caso } = preparar()
-        await expect(caso.executar({ novoEmail: 'invalido' }, usuario.id.valor))
-            .rejects.toMatchObject({ codigo: Erros.EMAIL_INVALIDO })
+        await expect(caso.executar({ novoEmail: 'invalido' }, usuario.id.valor)).rejects.toMatchObject({ codigo: Erros.EMAIL_INVALIDO })
         expect(repositorio.buscarPorEmail).not.toHaveBeenCalled()
         expect(repositorio.alterarPropriedades).not.toHaveBeenCalled()
     })

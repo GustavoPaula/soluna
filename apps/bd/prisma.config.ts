@@ -5,7 +5,7 @@ import { defineConfig } from 'prisma/config'
 config({ path: resolve(__dirname, '../../.env') })
 
 export default defineConfig({
-  schema: 'prisma/schema.prisma',
-  migrations: { path: 'prisma/migrations' },
-  datasource: process.env.DATABASE_URL ? { url: process.env.DATABASE_URL } : {},
+    schema: 'prisma/schema.prisma',
+    migrations: { path: 'prisma/migrations' },
+    datasource: process.env.DATABASE_URL ? { url: process.env.DATABASE_URL } : {}
 })

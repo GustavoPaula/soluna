@@ -8,7 +8,10 @@ describe('AutenticacaoUsuarioCasoDeUso', () => {
     const hash = `$2b$12$${'a'.repeat(21)}.${'a'.repeat(30)}.`
     const dados = { email: 'maria@example.com', senha: 'senha123' }
     const usuario = Usuario.criar({
-        nomeCompleto: 'Maria Silva', email: dados.email, senha: hash, permissao: 'MEMBRO'
+        nomeCompleto: 'Maria Silva',
+        email: dados.email,
+        senha: hash,
+        permissao: 'MEMBRO'
     })
 
     function preparar() {

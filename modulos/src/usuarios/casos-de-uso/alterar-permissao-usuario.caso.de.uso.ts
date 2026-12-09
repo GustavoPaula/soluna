@@ -9,10 +9,7 @@ export type DadosEntrada = {
     novaPermissao: string
 }
 
-export default class AlterarPermissaoUsuarioCasoDeUso implements CasoDeUso<
-    DadosEntrada,
-    void
-> {
+export default class AlterarPermissaoUsuarioCasoDeUso implements CasoDeUso<DadosEntrada, void> {
     constructor(private readonly repositorio: UsuarioRepositorio) {}
 
     async executar(dados: DadosEntrada): Promise<void> {

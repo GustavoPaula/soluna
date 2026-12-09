@@ -18,9 +18,7 @@ describe('Id', () => {
     test('Deve comparar identificadores pelo valor e pela classe', () => {
         const id = Id.criar(valor)
         expect(id.igual(Id.criar(valor))).toBe(true)
-        expect(id.igual(Id.criar('550e8400-e29b-41d4-a716-446655440001'))).toBe(
-            false
-        )
+        expect(id.igual(Id.criar('550e8400-e29b-41d4-a716-446655440001'))).toBe(false)
         expect(id.igual({ valor } as Id)).toBe(false)
         expect(id.diferente(Id.criar(valor))).toBe(false)
         expect(id.diferente(Id.criar('550e8400-e29b-41d4-a716-446655440001'))).toBe(true)

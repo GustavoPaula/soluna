@@ -1,0 +1,17 @@
+meta {
+  name: Logout
+  type: http
+  seq: 3
+}
+
+post {
+  url: {{baseUrl}}/autenticacao/logout
+  body: none
+  auth: none
+}
+
+script:post-response {
+  if (res.getStatus() === 204 || res.getStatus() === 401) {
+    bru.deleteVar('accessToken')
+  }
+}

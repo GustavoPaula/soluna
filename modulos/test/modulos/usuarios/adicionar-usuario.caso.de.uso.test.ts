@@ -1,9 +1,7 @@
 import { describe, expect, test, vi } from 'vitest'
 import Erros from '@/compartilhados/erros/constantes-erros'
 import { ErroDuplicidade } from '@/compartilhados/erros/erro-duplicidade'
-import AdicionarUsuarioCasoDeUso, {
-    type DadosEntrada
-} from '@/usuarios/casos-de-uso/adicionar-usuario.caso.de.uso'
+import AdicionarUsuarioCasoDeUso, { type DadosEntrada } from '@/usuarios/casos-de-uso/adicionar-usuario.caso.de.uso'
 import { Usuario } from '@/usuarios/modelo/usuario.entidade'
 
 describe('AdicionarUsuarioCasoDeUso', () => {
@@ -20,7 +18,8 @@ describe('AdicionarUsuarioCasoDeUso', () => {
             buscarPorEmail: vi.fn().mockResolvedValue(null),
             buscarPorId: vi.fn(),
             salvar: vi.fn().mockResolvedValue(undefined),
-            desativarUsuario: vi.fn(), alterarPropriedades: vi.fn()
+            desativarUsuario: vi.fn(),
+            alterarPropriedades: vi.fn()
         }
         const criptografia = {
             criptografar: vi.fn().mockResolvedValue(hash),
@@ -55,9 +54,7 @@ describe('AdicionarUsuarioCasoDeUso', () => {
 
     test('Deve rejeitar um e-mail já cadastrado sem gerar hash ou salvar', async () => {
         const { repositorio, criptografia, caso } = preparar()
-        repositorio.buscarPorEmail.mockResolvedValue(
-            Usuario.criar({ ...dados, senha: hash })
-        )
+        repositorio.buscarPorEmail.mockResolvedValue(Usuario.criar({ ...dados, senha: hash }))
 
         const resultado = caso.executar(dados)
         await expect(resultado).rejects.toBeInstanceOf(ErroDuplicidade)
@@ -97,9 +94,7 @@ describe('AdicionarUsuarioCasoDeUso', () => {
 
     test('Deve rejeitar senha com mais de 72 bytes antes de gerar hash', async () => {
         const { repositorio, criptografia, caso } = preparar()
-        await expect(
-            caso.executar({ ...dados, senha: '😀'.repeat(19) })
-        ).rejects.toThrow(expect.objectContaining({ codigo: Erros.SENHA_EXCEDE_LIMITE_BCRYPT }))
+        await expect(caso.executar({ ...dados, senha: '😀'.repeat(19) })).rejects.toThrow(expect.objectContaining({ codigo: Erros.SENHA_EXCEDE_LIMITE_BCRYPT }))
         expect(repositorio.buscarPorEmail).not.toHaveBeenCalled()
         expect(criptografia.criptografar).not.toHaveBeenCalled()
         expect(repositorio.salvar).not.toHaveBeenCalled()

@@ -1,0 +1,21 @@
+meta {
+  name: Alterar permissão
+  type: http
+  seq: 6
+}
+
+patch {
+  url: {{baseUrl}}/usuarios/{{?Id do usuario}}/permissao
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "novaPermissao": "MEMBRO"
+  }
+}

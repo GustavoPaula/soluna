@@ -9,29 +9,20 @@ export type DadosEntrada = {
     idSolicitante: string
 }
 
-export default class DesativarUsuarioCasoDeUso implements CasoDeUso<
-    DadosEntrada,
-    void
-> {
+export default class DesativarUsuarioCasoDeUso implements CasoDeUso<DadosEntrada, void> {
     constructor(private readonly repositorio: UsuarioRepositorio) {}
 
     async executar(dados: DadosEntrada): Promise<void> {
         const solicitante = await this.repositorio.buscarPorId(dados.idSolicitante)
 
         if (!solicitante || solicitante.deletadoEm !== null || solicitante.permissao !== 'ADMIN') {
-            throw new ErroNaoAutorizado(
-                Erros.ACESSO_NEGADO,
-                'Somente administradores ativos podem desativar usuários'
-            )
+            throw new ErroNaoAutorizado(Erros.ACESSO_NEGADO, 'Somente administradores ativos podem desativar usuários')
         }
 
         const usuario = await this.repositorio.buscarPorId(dados.idUsuario)
 
         if (!usuario) {
-            throw new ErroNaoEncontrado(
-                Erros.USUARIO_NAO_ENCONTRADO,
-                'Usuário não encontrado'
-            )
+            throw new ErroNaoEncontrado(Erros.USUARIO_NAO_ENCONTRADO, 'Usuário não encontrado')
         }
 
         if (usuario.deletadoEm !== null) {

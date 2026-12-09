@@ -23,10 +23,7 @@ export class Usuario extends Entidade<Usuario, UsuarioPropriedades> {
         super(propriedades)
         this.nomeCompleto = NomeCompleto.criar(propriedades.nomeCompleto).valor
         this.email = Email.criar(propriedades.email).valor
-        this.#senha =
-            propriedades.senha !== undefined
-                ? SenhaHash.criar(propriedades.senha).valor
-                : undefined
+        this.#senha = propriedades.senha !== undefined ? SenhaHash.criar(propriedades.senha).valor : undefined
         this.permissao = PermissaoUsuario.criar(propriedades.permissao).valor
         this.deletadoEm = propriedades.deletadoEm ?? null
     }

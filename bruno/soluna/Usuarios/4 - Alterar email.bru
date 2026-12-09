@@ -1,0 +1,21 @@
+meta {
+  name: Alterar email
+  type: http
+  seq: 4
+}
+
+patch {
+  url: {{baseUrl}}/usuarios/perfil/email
+  body: json
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}
+
+body:json {
+  {
+    "novoEmail": "maria.oliveira@example.com"
+  }
+}

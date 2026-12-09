@@ -10,11 +10,12 @@ describe('DesativarUsuarioCasoDeUso', () => {
 
     function preparar() {
         const repositorio = {
-            buscarPorId: vi.fn().mockImplementation(async (id: string) => id === administrador.id.valor ? administrador : usuario),
+            buscarPorId: vi.fn().mockImplementation(async (id: string) => (id === administrador.id.valor ? administrador : usuario)),
             buscarPorEmail: vi.fn(),
             salvar: vi.fn(),
             alterarPropriedades: vi.fn(),
-            desativarUsuario: vi.fn().mockResolvedValue(undefined),}
+            desativarUsuario: vi.fn().mockResolvedValue(undefined)
+        }
         return { repositorio, caso: new DesativarUsuarioCasoDeUso(repositorio) }
     }
 

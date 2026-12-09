@@ -7,7 +7,10 @@ import BuscarPerfilUsuarioCasoDeUso from '@/usuarios/casos-de-uso/buscar-perfil-
 describe('BuscarPerfilUsuarioCasoDeUso', () => {
     const hash = `$2b$12$${'a'.repeat(21)}.${'a'.repeat(30)}.`
     const usuario = Usuario.criar({
-        nomeCompleto: 'Maria Silva', email: 'maria@example.com', senha: hash, permissao: 'MEMBRO'
+        nomeCompleto: 'Maria Silva',
+        email: 'maria@example.com',
+        senha: hash,
+        permissao: 'MEMBRO'
     })
 
     function preparar() {

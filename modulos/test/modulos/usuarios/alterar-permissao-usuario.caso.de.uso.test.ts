@@ -16,7 +16,8 @@ describe('AlterarPermissaoUsuarioCasoDeUso', () => {
             buscarPorEmail: vi.fn(),
             salvar: vi.fn(),
             alterarPropriedades: vi.fn().mockResolvedValue(undefined),
-            desativarUsuario: vi.fn(),}
+            desativarUsuario: vi.fn()
+        }
         return { repositorio, caso: new AlterarPermissaoUsuarioCasoDeUso(repositorio) }
     }
 
@@ -37,16 +38,14 @@ describe('AlterarPermissaoUsuarioCasoDeUso', () => {
         const { repositorio, caso } = preparar()
         repositorio.buscarPorId.mockResolvedValue(null)
 
-        await expect(caso.executar({ idUsuario: usuario.id.valor, novaPermissao: 'ADMIN' }))
-            .rejects.toMatchObject({ codigo: Erros.USUARIO_NAO_ENCONTRADO })
+        await expect(caso.executar({ idUsuario: usuario.id.valor, novaPermissao: 'ADMIN' })).rejects.toMatchObject({ codigo: Erros.USUARIO_NAO_ENCONTRADO })
         expect(repositorio.alterarPropriedades).not.toHaveBeenCalled()
     })
 
     test('Deve rejeitar alteração de permissão de usuário desativado', async () => {
         const { repositorio, caso } = preparar(usuario.clonar({ deletadoEm: new Date('2026-01-01') }))
 
-        await expect(caso.executar({ idUsuario: usuario.id.valor, novaPermissao: 'ADMIN' }))
-            .rejects.toMatchObject({ codigo: Erros.USUARIO_DESATIVADO })
+        await expect(caso.executar({ idUsuario: usuario.id.valor, novaPermissao: 'ADMIN' })).rejects.toMatchObject({ codigo: Erros.USUARIO_DESATIVADO })
         expect(repositorio.alterarPropriedades).not.toHaveBeenCalled()
     })
 
@@ -56,8 +55,7 @@ describe('AlterarPermissaoUsuarioCasoDeUso', () => {
     ])('Deve rejeitar a permissão inválida $permissao', async ({ permissao, codigo }) => {
         const { repositorio, caso } = preparar()
 
-        await expect(caso.executar({ idUsuario: usuario.id.valor, novaPermissao: permissao }))
-            .rejects.toMatchObject({ codigo })
+        await expect(caso.executar({ idUsuario: usuario.id.valor, novaPermissao: permissao })).rejects.toMatchObject({ codigo })
         expect(repositorio.alterarPropriedades).not.toHaveBeenCalled()
     })
 

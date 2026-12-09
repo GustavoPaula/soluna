@@ -3,8 +3,9 @@ import Fastify from 'fastify'
 import cookie from '@fastify/cookie'
 import jwt from '@fastify/jwt'
 import { Usuario } from '@soluna/modulos/usuarios/modelo/usuario.entidade'
-import AutenticacaoController from '../src/autenticacao/autenticacao.controller'
-import { tratarErros } from '../src/compartilhados/tratador-erros'
+import AutenticacaoController from '@/autenticacao/autenticacao.controller'
+import { tratarErros } from '@/compartilhados/tratador-erros'
+import { SessaoMemoria } from '@/test/sessao.memoria'
 
 describe('AutenticacaoController', () => {
     const usuario = Usuario.criar({
@@ -16,22 +17,26 @@ describe('AutenticacaoController', () => {
 
     async function preparar() {
         const repositorio = {
-            salvar: vi.fn(), alterarPropriedades: vi.fn(), desativarUsuario: vi.fn(),
+            salvar: vi.fn(),
+            alterarPropriedades: vi.fn(),
+            desativarUsuario: vi.fn(),
             buscarPorEmail: vi.fn().mockResolvedValue(usuario),
             buscarPorId: vi.fn().mockResolvedValue(usuario)
         }
         const criptografia = { comparar: vi.fn().mockResolvedValue(true), criptografar: vi.fn() }
-        const controlador = new AutenticacaoController(repositorio, criptografia)
+        const controlador = new AutenticacaoController(repositorio, criptografia, new SessaoMemoria())
         const app = Fastify()
         app.setErrorHandler(tratarErros)
         await app.register(cookie)
         await app.register(jwt, { secret: 'segredo-de-acesso-para-testes', namespace: 'access' })
         await app.register(jwt, {
-            secret: 'segredo-de-refresh-para-testes', namespace: 'refresh',
+            secret: 'segredo-de-refresh-para-testes',
+            namespace: 'refresh',
             cookie: { cookieName: 'refreshToken', signed: false }
         })
         app.post('/login', (request, reply) => controlador.login(request, reply))
         app.post('/refresh', (request, reply) => controlador.renovarToken(request, reply))
+        app.post('/logout', (request, reply) => controlador.logout(request, reply))
         return { app, repositorio, criptografia }
     }
 

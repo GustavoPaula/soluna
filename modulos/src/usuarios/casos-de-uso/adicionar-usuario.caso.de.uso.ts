@@ -13,10 +13,7 @@ export type DadosEntrada = {
     permissao: string
 }
 
-export default class AdicionarUsuarioCasoDeUso implements CasoDeUso<
-    DadosEntrada,
-    void
-> {
+export default class AdicionarUsuarioCasoDeUso implements CasoDeUso<DadosEntrada, void> {
     constructor(
         private readonly repositorio: UsuarioRepositorio,
         private readonly criptografia: CriptografiaRepositorio

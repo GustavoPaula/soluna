@@ -1,0 +1,15 @@
+meta {
+  name: Desativar usuário
+  type: http
+  seq: 7
+}
+
+delete {
+  url: {{baseUrl}}/usuarios/{{?Id do usuario}}
+  body: none
+  auth: bearer
+}
+
+auth:bearer {
+  token: {{accessToken}}
+}

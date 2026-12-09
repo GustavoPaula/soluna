@@ -13,8 +13,7 @@ export class PermissaoUsuario extends ObjetoValor<PermissaoUsuario, string> {
     }
 
     private static validar(permissao: string): void {
-        if (!permissao.trim())
-            throw new ErroValidacao(Erros.PERMISSAO_USUARIO_VAZIA, 'A permissão não pode ser vazia')
+        if (!permissao.trim()) throw new ErroValidacao(Erros.PERMISSAO_USUARIO_VAZIA, 'A permissão não pode ser vazia')
         if (permissao !== 'ADMIN' && permissao !== 'MEMBRO') {
             throw new ErroValidacao(Erros.PERMISSAO_USUARIO_INVALIDA, 'A permissão não é válida')
         }

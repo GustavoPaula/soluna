@@ -20,15 +20,7 @@ describe('PermissaoUsuario', () => {
     })
 
     test('Deve comparar permissões pelo valor', () => {
-        expect(
-            PermissaoUsuario.criar('ADMIN').igual(
-                PermissaoUsuario.criar('ADMIN')
-            )
-        ).toBe(true)
-        expect(
-            PermissaoUsuario.criar('ADMIN').igual(
-                PermissaoUsuario.criar('MEMBRO')
-            )
-        ).toBe(false)
+        expect(PermissaoUsuario.criar('ADMIN').igual(PermissaoUsuario.criar('ADMIN'))).toBe(true)
+        expect(PermissaoUsuario.criar('ADMIN').igual(PermissaoUsuario.criar('MEMBRO'))).toBe(false)
     })
 })
