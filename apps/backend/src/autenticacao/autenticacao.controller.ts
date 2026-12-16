@@ -20,7 +20,6 @@ const esquemaRefresh = z.object({
     sid: z.uuid(),
     jti: z.string().regex(/^[A-Za-z0-9_-]{43}$/)
 })
-const duracaoSessao = 7 * 24 * 60 * 60
 const gerarJti = () => randomBytes(32).toString('base64url')
 const hash = (valor: string) => createHash('sha256').update(valor).digest('hex')
 
@@ -34,13 +33,7 @@ export default class AutenticacaoController {
     async login(request: FastifyRequest, reply: FastifyReply) {
         const usuario = await new AutenticacaoUsuarioCasoDeUso(this.repositorio, this.criptografia).executar(esquemaLogin.parse(request.body))
         const jti = gerarJti()
-        const agora = new Date()
-        const sessao = await new CriarSessaoCasoDeUso(this.sessoes).executar({
-            usuarioId: usuario.id.valor,
-            refreshTokenHash: hash(jti),
-            criadaEm: agora,
-            expiraEm: new Date(agora.getTime() + duracaoSessao * 1000)
-        })
+        const sessao = await new CriarSessaoCasoDeUso(this.sessoes).executar({ usuarioId: usuario.id.valor, refreshTokenHash: hash(jti) })
         return this.emitirTokens(reply, usuario, sessao, jti)
     }
 
@@ -58,13 +51,13 @@ export default class AutenticacaoController {
             throw new ErroNaoAutenticado(Erros.CREDENCIAIS_INVALIDAS, 'Refresh token inválido.')
         }
 
-        const sessao = await new ValidarSessaoCasoDeUso(this.sessoes).executar(sid, sub)
-        if (sessao.expiraEm.getTime() - Date.now() < 1000) {
+        const sessao = await new ValidarSessaoCasoDeUso(this.sessoes).executar({ id: sid, usuarioId: sub })
+        if (sessao.segundosRestantes(new Date()) < 1) {
             throw new ErroNaoAutenticado(Erros.CREDENCIAIS_INVALIDAS, 'Sessão expirada.')
         }
 
         const novoJti = gerarJti()
-        await new RenovarSessaoCasoDeUso(this.sessoes).executar(sid, sub, hash(jti), hash(novoJti))
+        await new RenovarSessaoCasoDeUso(this.sessoes).executar({ id: sid, usuarioId: sub, hashAtual: hash(jti), novoHash: hash(novoJti) })
         return this.emitirTokens(reply, usuario, sessao, novoJti)
     }
 
@@ -81,7 +74,7 @@ export default class AutenticacaoController {
         const token = esquemaRefresh.safeParse(payload)
         if (token.success) {
             const { sub, sid, jti } = token.data
-            const revogada = await new EncerrarSessaoCasoDeUso(this.sessoes).executar(sid, sub, hash(jti))
+            const revogada = await new EncerrarSessaoCasoDeUso(this.sessoes).executar({ id: sid, usuarioId: sub, hashAtual: hash(jti) })
             if (!revogada) {
                 reply.clearCookie('refreshToken', { path: '/' })
                 throw new ErroNaoAutenticado(Erros.CREDENCIAIS_INVALIDAS, 'Não foi possível revogar a sessão.')
@@ -91,7 +84,7 @@ export default class AutenticacaoController {
     }
 
     private async emitirTokens(reply: FastifyReply, usuario: Usuario, sessao: Sessao, jti: string) {
-        const segundosRestantes = Math.floor((sessao.expiraEm.getTime() - Date.now()) / 1000)
+        const segundosRestantes = sessao.segundosRestantes(new Date())
         if (segundosRestantes < 1) {
             throw new ErroNaoAutenticado(Erros.CREDENCIAIS_INVALIDAS, 'Sessão expirada.')
         }

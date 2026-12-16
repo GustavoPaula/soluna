@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { Sessao } from '@/sessoes/modelo/sessao.entidade'
+import { DURACAO_SESSAO_EM_SEGUNDOS, Sessao } from '@/sessoes/modelo/sessao.entidade'
 import Erros from '@/compartilhados/erros/constantes-erros'
 
 describe('Sessao', () => {
@@ -38,5 +38,23 @@ describe('Sessao', () => {
 
     test('Deve retornar erro de validação para data de revogação inválida', () => {
         expect(() => Sessao.criar({ ...propriedades, revogadaEm: new Date(NaN) })).toThrow(expect.objectContaining({ codigo: Erros.DATA_REVOGACAO_SESSAO_INVALIDA }))
+    })
+
+    test('Deve definir a expiração da sessão em 7 dias a partir da criação', () => {
+        const agora = new Date('2026-01-01T00:00:00Z')
+        const sessao = Sessao.iniciar({ usuarioId: propriedades.usuarioId, refreshTokenHash: propriedades.refreshTokenHash, agora })
+
+        expect(DURACAO_SESSAO_EM_SEGUNDOS).toBe(7 * 24 * 60 * 60)
+        expect(sessao.criadaEm).toEqual(agora)
+        expect(sessao.expiraEm).toEqual(new Date('2026-01-08T00:00:00Z'))
+        expect(sessao.revogadaEm).toBeNull()
+    })
+
+    test('Deve calcular os segundos restantes até a expiração, sem valores negativos', () => {
+        const sessao = Sessao.criar(propriedades)
+
+        expect(sessao.segundosRestantes(new Date('2026-01-07T23:59:58.500Z'))).toBe(1)
+        expect(sessao.segundosRestantes(propriedades.expiraEm)).toBe(0)
+        expect(sessao.segundosRestantes(new Date('2026-01-09T00:00:00Z'))).toBe(0)
     })
 })

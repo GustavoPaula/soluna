@@ -1,0 +1,85 @@
+import { describe, expect, test, vi } from 'vitest'
+import Erros from '@/compartilhados/erros/constantes-erros'
+import { ErroNaoAutenticado } from '@/compartilhados/erros/erro-nao-autenticado'
+import { Sessao } from '@/sessoes/modelo/sessao.entidade'
+import CriarSessaoCasoDeUso from '@/sessoes/casos-de-uso/criar-sessao.caso.de.uso'
+import ValidarSessaoCasoDeUso from '@/sessoes/casos-de-uso/validar-sessao.caso.de.uso'
+import RenovarSessaoCasoDeUso from '@/sessoes/casos-de-uso/renovar-sessao.caso.de.uso'
+import EncerrarSessaoCasoDeUso from '@/sessoes/casos-de-uso/encerrar-sessao.caso.de.uso'
+
+describe('Casos de uso de sessão', () => {
+    const usuarioId = '4fbdaee1-3492-45d3-8539-d87e4d99cce0'
+    const agora = new Date('2026-01-01T00:00:00Z')
+    const hashAtual = 'a'.repeat(64)
+    const novoHash = 'b'.repeat(64)
+    const sessao = Sessao.iniciar({ usuarioId, refreshTokenHash: hashAtual, agora })
+
+    function repositorio() {
+        return {
+            criar: vi.fn().mockResolvedValue(undefined),
+            buscarAtiva: vi.fn().mockResolvedValue(sessao),
+            rotacionar: vi.fn().mockResolvedValue(true),
+            revogar: vi.fn().mockResolvedValue(true),
+            revogarTodasDoUsuario: vi.fn()
+        }
+    }
+
+    test('Deve criar e persistir uma sessão que expira em 7 dias', async () => {
+        const repo = repositorio()
+
+        const criada = await new CriarSessaoCasoDeUso(repo).executar({ usuarioId, refreshTokenHash: hashAtual, agora })
+
+        expect(repo.criar).toHaveBeenCalledExactlyOnceWith(criada)
+        expect(criada.usuarioId).toBe(usuarioId)
+        expect(criada.expiraEm).toEqual(new Date('2026-01-08T00:00:00Z'))
+    })
+
+    test('Deve retornar a sessão ativa ao validar', async () => {
+        const repo = repositorio()
+
+        await expect(new ValidarSessaoCasoDeUso(repo).executar({ id: sessao.id.valor, usuarioId, agora })).resolves.toBe(sessao)
+        expect(repo.buscarAtiva).toHaveBeenCalledExactlyOnceWith(sessao.id.valor, usuarioId, agora)
+    })
+
+    test('Deve rejeitar a validação de sessão inexistente, revogada ou expirada', async () => {
+        const repo = repositorio()
+        const validar = new ValidarSessaoCasoDeUso(repo)
+        const respostas = [null, sessao.clonar({ revogadaEm: agora }), sessao]
+        const instantes = [agora, agora, sessao.expiraEm]
+
+        for (const [indice, resposta] of respostas.entries()) {
+            repo.buscarAtiva.mockResolvedValueOnce(resposta)
+            const resultado = validar.executar({ id: sessao.id.valor, usuarioId, agora: instantes[indice]! })
+            await expect(resultado).rejects.toBeInstanceOf(ErroNaoAutenticado)
+            await expect(resultado).rejects.toMatchObject({ codigo: Erros.CREDENCIAIS_INVALIDAS })
+        }
+    })
+
+    test('Deve rotacionar o hash ao renovar a sessão', async () => {
+        const repo = repositorio()
+
+        await new RenovarSessaoCasoDeUso(repo).executar({ id: sessao.id.valor, usuarioId, hashAtual, novoHash, agora })
+
+        expect(repo.rotacionar).toHaveBeenCalledExactlyOnceWith(sessao.id.valor, usuarioId, hashAtual, novoHash, agora)
+    })
+
+    test('Deve lançar erro ao renovar uma sessão inexistente, revogada ou expirada', async () => {
+        const repo = repositorio()
+        repo.rotacionar.mockResolvedValue(false)
+
+        const resultado = new RenovarSessaoCasoDeUso(repo).executar({ id: sessao.id.valor, usuarioId, hashAtual, novoHash, agora })
+        await expect(resultado).rejects.toBeInstanceOf(ErroNaoAutenticado)
+        await expect(resultado).rejects.toMatchObject({ codigo: Erros.CREDENCIAIS_INVALIDAS })
+    })
+
+    test('Deve retornar se a sessão foi revogada ao encerrar', async () => {
+        const repo = repositorio()
+        const encerrar = new EncerrarSessaoCasoDeUso(repo)
+
+        await expect(encerrar.executar({ id: sessao.id.valor, usuarioId, hashAtual, agora })).resolves.toBe(true)
+        expect(repo.revogar).toHaveBeenCalledExactlyOnceWith(sessao.id.valor, usuarioId, hashAtual, agora)
+
+        repo.revogar.mockResolvedValue(false)
+        await expect(encerrar.executar({ id: sessao.id.valor, usuarioId, hashAtual, agora })).resolves.toBe(false)
+    })
+})
