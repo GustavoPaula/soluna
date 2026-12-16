@@ -35,13 +35,13 @@ describe('ValidarSessaoUsuarioCasoDeUso', () => {
     test('Deve rejeitar sessão de usuário inexistente', async () => {
         const { repositorio, caso } = preparar()
         repositorio.buscarPorId.mockResolvedValue(null)
-        await expect(caso.executar(usuario.id.valor)).rejects.toMatchObject({ codigo: Erros.CREDENCIAIS_INVALIDAS })
+        await expect(caso.executar(usuario.id.valor)).rejects.toMatchObject({ codigo: Erros.SESSAO_INVALIDA })
     })
 
     test('Deve rejeitar sessão de usuário desativado', async () => {
         const { repositorio, caso } = preparar()
         repositorio.buscarPorId.mockResolvedValue(usuario.clonar({ deletadoEm: new Date() }))
-        await expect(caso.executar(usuario.id.valor)).rejects.toMatchObject({ codigo: Erros.CREDENCIAIS_INVALIDAS })
+        await expect(caso.executar(usuario.id.valor)).rejects.toMatchObject({ codigo: Erros.SESSAO_INVALIDA })
     })
 
     test('Deve propagar falha ao consultar o usuário', async () => {

@@ -1,4 +1,5 @@
 import { describe, expect, test, vi } from 'vitest'
+import { ErroRegraNegocio } from '@/compartilhados/erros/erro-regra-negocio'
 import Erros from '@/compartilhados/erros/constantes-erros'
 import { Usuario } from '@/usuarios/modelo/usuario.entidade'
 import AlterarPermissaoUsuarioCasoDeUso from '@/usuarios/casos-de-uso/alterar-permissao-usuario.caso.de.uso'
@@ -43,10 +44,12 @@ describe('AlterarPermissaoUsuarioCasoDeUso', () => {
         expect(repositorio.alterarPropriedades).not.toHaveBeenCalled()
     })
 
-    test('Deve rejeitar alteração de permissão de usuário desativado', async () => {
+    test('Deve lançar erro de regra de negócio ao alterar a permissão de um usuário desativado', async () => {
         const { repositorio, caso } = preparar(usuario.clonar({ deletadoEm: new Date('2026-01-01') }))
 
-        await expect(caso.executar({ idUsuario: usuario.id.valor, novaPermissao: 'ADMIN' })).rejects.toMatchObject({ codigo: Erros.USUARIO_DESATIVADO })
+        const resultado = caso.executar({ idUsuario: usuario.id.valor, novaPermissao: 'ADMIN' })
+        await expect(resultado).rejects.toBeInstanceOf(ErroRegraNegocio)
+        await expect(resultado).rejects.toMatchObject({ codigo: Erros.USUARIO_DESATIVADO })
         expect(repositorio.alterarPropriedades).not.toHaveBeenCalled()
     })
 

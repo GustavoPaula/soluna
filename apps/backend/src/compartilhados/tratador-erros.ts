@@ -6,7 +6,8 @@ const statusPorTipo: Record<string, number> = {
     ErroNaoAutenticado: 401,
     ErroNaoAutorizado: 403,
     ErroNaoEncontrado: 404,
-    ErroDuplicidade: 409
+    ErroDuplicidade: 409,
+    ErroRegraNegocio: 422
 }
 
 export function tratarErros(erro: FastifyError, request: FastifyRequest, reply: FastifyReply) {

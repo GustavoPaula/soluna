@@ -1,6 +1,6 @@
 import CasoDeUso from '@/compartilhados/caso-de-uso'
 import UsuarioRepositorio from '@/usuarios/provedores/usuario.repositorio'
-import { ErroNaoAutorizado } from '@/compartilhados/erros/erro-nao-autorizado'
+import { ErroRegraNegocio } from '@/compartilhados/erros/erro-regra-negocio'
 import { ErroNaoEncontrado } from '@/compartilhados/erros/erro-nao-encontrado'
 import Erros from '@/compartilhados/erros/constantes-erros'
 
@@ -20,7 +20,7 @@ export default class AlterarPermissaoUsuarioCasoDeUso implements CasoDeUso<Dados
         }
 
         if (usuario.deletadoEm !== null) {
-            throw new ErroNaoAutorizado(Erros.USUARIO_DESATIVADO, 'O usuário está desativado')
+            throw new ErroRegraNegocio(Erros.USUARIO_DESATIVADO, 'O usuário está desativado')
         }
 
         const atualizado = usuario.clonar({

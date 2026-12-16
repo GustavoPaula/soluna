@@ -5,9 +5,10 @@ import { ErroDuplicidade } from '@/compartilhados/erros/erro-duplicidade'
 import { ErroNaoEncontrado } from '@/compartilhados/erros/erro-nao-encontrado'
 import { ErroNaoAutenticado } from '@/compartilhados/erros/erro-nao-autenticado'
 import { ErroNaoAutorizado } from '@/compartilhados/erros/erro-nao-autorizado'
+import { ErroRegraNegocio } from '@/compartilhados/erros/erro-regra-negocio'
 
 describe('Erros de aplicação', () => {
-    test.each([ErroValidacao, ErroDuplicidade, ErroNaoEncontrado, ErroNaoAutenticado, ErroNaoAutorizado])('Deve preservar código, mensagem e tipo de %s', (TipoErro) => {
+    test.each([ErroValidacao, ErroDuplicidade, ErroNaoEncontrado, ErroNaoAutenticado, ErroNaoAutorizado, ErroRegraNegocio])('Deve preservar código, mensagem e tipo de %s', (TipoErro) => {
         const erro = new TipoErro('CODIGO', 'Mensagem descritiva')
         expect(erro).toBeInstanceOf(Error)
         expect(erro).toBeInstanceOf(ErroAplicacao)

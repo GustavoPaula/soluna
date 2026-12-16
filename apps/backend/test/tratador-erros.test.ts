@@ -5,6 +5,7 @@ import { ErroNaoAutenticado } from '@soluna/modulos/compartilhados/erros/erro-na
 import { ErroNaoAutorizado } from '@soluna/modulos/compartilhados/erros/erro-nao-autorizado'
 import { ErroNaoEncontrado } from '@soluna/modulos/compartilhados/erros/erro-nao-encontrado'
 import { ErroDuplicidade } from '@soluna/modulos/compartilhados/erros/erro-duplicidade'
+import { ErroRegraNegocio } from '@soluna/modulos/compartilhados/erros/erro-regra-negocio'
 import { tratarErros } from '@/compartilhados/tratador-erros'
 
 describe('Tratamento HTTP de erros', () => {
@@ -13,7 +14,8 @@ describe('Tratamento HTTP de erros', () => {
         { tipo: ErroNaoAutenticado, status: 401 },
         { tipo: ErroNaoAutorizado, status: 403 },
         { tipo: ErroNaoEncontrado, status: 404 },
-        { tipo: ErroDuplicidade, status: 409 }
+        { tipo: ErroDuplicidade, status: 409 },
+        { tipo: ErroRegraNegocio, status: 422 }
     ])('Deve converter $tipo.name para o status $status preservando código e mensagem', async ({ tipo, status }) => {
         const app = Fastify()
         app.setErrorHandler(tratarErros)
