@@ -2,7 +2,7 @@ import { Email } from '@/compartilhados/email.ov'
 import { exigirAdministrador } from '@/usuarios/casos-de-uso/verificacoes-usuario'
 import CasoDeUso from '@/compartilhados/caso-de-uso'
 import UsuarioRepositorio from '@/usuarios/provedores/usuario.repositorio'
-import CriptografiaRepositorio from '@/usuarios/provedores/criptografia.repositorio'
+import ProvedorHashSenha from '@/usuarios/provedores/hash-senha.provedor'
 import { Senha } from '@/usuarios/modelo/senha.ov'
 import { Usuario } from '@/usuarios/modelo/usuario.entidade'
 import { ErroDuplicidade } from '@/compartilhados/erros/erro-duplicidade'
@@ -18,7 +18,7 @@ export type DadosEntrada = {
 export default class AdicionarUsuarioCasoDeUso implements CasoDeUso<DadosEntrada, void> {
     constructor(
         private readonly repositorio: UsuarioRepositorio,
-        private readonly criptografia: CriptografiaRepositorio
+        private readonly hashSenha: ProvedorHashSenha
     ) {}
 
     async executar(usuario: DadosEntrada, idUsuarioLogado: string): Promise<void> {
@@ -30,7 +30,7 @@ export default class AdicionarUsuarioCasoDeUso implements CasoDeUso<DadosEntrada
             throw new ErroDuplicidade(Erros.EMAIL_JA_CADASTRADO, 'O e-mail já está cadastrado')
         }
 
-        const senhaHash = await this.criptografia.criptografar(senhaValida)
+        const senhaHash = await this.hashSenha.gerar(senhaValida)
         const novoUsuario = Usuario.criar({
             nomeCompleto: usuario.nomeCompleto,
             email: usuario.email,

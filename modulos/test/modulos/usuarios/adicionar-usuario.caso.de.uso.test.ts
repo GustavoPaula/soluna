@@ -22,23 +22,23 @@ describe('AdicionarUsuarioCasoDeUso', () => {
             salvar: vi.fn().mockResolvedValue(undefined),
             atualizar: vi.fn()
         }
-        const criptografia = {
-            criptografar: vi.fn().mockResolvedValue(hash),
+        const hashSenha = {
+            gerar: vi.fn().mockResolvedValue(hash),
             comparar: vi.fn()
         }
         return {
             repositorio,
-            criptografia,
-            caso: new AdicionarUsuarioCasoDeUso(repositorio, criptografia)
+            hashSenha,
+            caso: new AdicionarUsuarioCasoDeUso(repositorio, hashSenha)
         }
     }
 
     test('Deve persistir um usuário com a senha convertida em hash', async () => {
-        const { repositorio, criptografia, caso } = preparar()
+        const { repositorio, hashSenha, caso } = preparar()
         await caso.executar(dados, administrador.id.valor)
 
         expect(repositorio.buscarPorEmail).toHaveBeenCalledWith(dados.email)
-        expect(criptografia.criptografar).toHaveBeenCalledWith(dados.senha)
+        expect(hashSenha.gerar).toHaveBeenCalledWith(dados.senha)
         expect(repositorio.salvar).toHaveBeenCalledOnce()
         const usuario = repositorio.salvar.mock.calls[0]?.[0] as Usuario
         expect(usuario).toBeInstanceOf(Usuario)
@@ -72,7 +72,7 @@ describe('AdicionarUsuarioCasoDeUso', () => {
     })
 
     test('Deve rejeitar um e-mail já cadastrado sem gerar hash ou salvar', async () => {
-        const { repositorio, criptografia, caso } = preparar()
+        const { repositorio, hashSenha, caso } = preparar()
         repositorio.buscarPorEmail.mockResolvedValue(Usuario.criar({ ...dados, senha: hash }))
 
         const resultado = caso.executar(dados, administrador.id.valor)
@@ -80,15 +80,15 @@ describe('AdicionarUsuarioCasoDeUso', () => {
         await expect(resultado).rejects.toMatchObject({
             codigo: Erros.EMAIL_JA_CADASTRADO
         })
-        expect(criptografia.criptografar).not.toHaveBeenCalled()
+        expect(hashSenha.gerar).not.toHaveBeenCalled()
         expect(repositorio.salvar).not.toHaveBeenCalled()
     })
 
     test('Deve rejeitar senha inválida antes de consultar o repositório ou gerar hash', async () => {
-        const { repositorio, criptografia, caso } = preparar()
+        const { repositorio, hashSenha, caso } = preparar()
         await expect(caso.executar({ ...dados, senha: '' }, administrador.id.valor)).rejects.toThrow(expect.objectContaining({ codigo: Erros.SENHA_VAZIA }))
         expect(repositorio.buscarPorEmail).not.toHaveBeenCalled()
-        expect(criptografia.criptografar).not.toHaveBeenCalled()
+        expect(hashSenha.gerar).not.toHaveBeenCalled()
         expect(repositorio.salvar).not.toHaveBeenCalled()
     })
 
@@ -105,23 +105,23 @@ describe('AdicionarUsuarioCasoDeUso', () => {
     })
 
     test('Deve aceitar uma senha com exatamente 72 bytes em UTF-8', async () => {
-        const { criptografia, caso } = preparar()
+        const { hashSenha, caso } = preparar()
         const senha = '😀'.repeat(18)
         await caso.executar({ ...dados, senha }, administrador.id.valor)
-        expect(criptografia.criptografar).toHaveBeenCalledWith(senha)
+        expect(hashSenha.gerar).toHaveBeenCalledWith(senha)
     })
 
     test('Deve rejeitar senha com mais de 72 bytes antes de gerar hash', async () => {
-        const { repositorio, criptografia, caso } = preparar()
+        const { repositorio, hashSenha, caso } = preparar()
         await expect(caso.executar({ ...dados, senha: '😀'.repeat(19) }, administrador.id.valor)).rejects.toThrow(expect.objectContaining({ codigo: Erros.SENHA_EXCEDE_LIMITE_BCRYPT }))
         expect(repositorio.buscarPorEmail).not.toHaveBeenCalled()
-        expect(criptografia.criptografar).not.toHaveBeenCalled()
+        expect(hashSenha.gerar).not.toHaveBeenCalled()
         expect(repositorio.salvar).not.toHaveBeenCalled()
     })
 
     test('Deve rejeitar hash inválido retornado pelo provedor sem salvar', async () => {
-        const { repositorio, criptografia, caso } = preparar()
-        criptografia.criptografar.mockResolvedValue('hash inválido')
+        const { repositorio, hashSenha, caso } = preparar()
+        hashSenha.gerar.mockResolvedValue('hash inválido')
         await expect(caso.executar(dados, administrador.id.valor)).rejects.toMatchObject({
             codigo: Erros.SENHA_HASH_INVALIDA
         })
@@ -129,11 +129,11 @@ describe('AdicionarUsuarioCasoDeUso', () => {
     })
 
     test('Deve rejeitar o cadastro quando o solicitante não for administrador ativo', async () => {
-        const { repositorio, criptografia, caso } = preparar()
+        const { repositorio, hashSenha, caso } = preparar()
         repositorio.buscarPorId.mockResolvedValue(administrador.alterarPermissao('MEMBRO'))
 
         await expect(caso.executar(dados, administrador.id.valor)).rejects.toMatchObject({ codigo: Erros.ACESSO_NEGADO })
-        expect(criptografia.criptografar).not.toHaveBeenCalled()
+        expect(hashSenha.gerar).not.toHaveBeenCalled()
         expect(repositorio.salvar).not.toHaveBeenCalled()
     })
 })

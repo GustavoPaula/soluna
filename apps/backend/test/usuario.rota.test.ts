@@ -7,7 +7,7 @@ import { rotasUsuario } from '@/autenticacao/usuario.rota'
 import { tratarErros } from '@/compartilhados/tratador-erros'
 import { SessaoMemoria } from '@/test/sessao.memoria'
 
-const dependencias = vi.hoisted(() => ({ repositorio: {} as object, criptografia: {} as object, sessoes: {} as object }))
+const dependencias = vi.hoisted(() => ({ repositorio: {} as object, hashSenha: {} as object, sessoes: {} as object }))
 vi.mock('@/autenticacao/usuario.prisma', () => ({
     UsuarioPrisma: class {
         constructor() {
@@ -15,10 +15,10 @@ vi.mock('@/autenticacao/usuario.prisma', () => ({
         }
     }
 }))
-vi.mock('@/autenticacao/bcrypt.repositorio', () => ({
-    BcryptRepositorio: class {
+vi.mock('@/autenticacao/bcrypt-hash-senha', () => ({
+    BcryptHashSenha: class {
         constructor() {
-            return dependencias.criptografia
+            return dependencias.hashSenha
         }
     }
 }))
@@ -47,9 +47,9 @@ describe('Rotas de usuário', () => {
             buscarPorEmail: vi.fn().mockResolvedValue(usuario),
             buscarPorId: vi.fn().mockResolvedValue(usuario)
         }
-        const criptografia = { comparar: vi.fn().mockResolvedValue(true), criptografar: vi.fn().mockResolvedValue(usuario.senha) }
+        const hashSenha = { comparar: vi.fn().mockResolvedValue(true), gerar: vi.fn().mockResolvedValue(usuario.senha) }
         dependencias.repositorio = repositorio
-        dependencias.criptografia = criptografia
+        dependencias.hashSenha = hashSenha
         dependencias.sessoes = new SessaoMemoria()
         const app = Fastify()
         app.setErrorHandler(tratarErros)

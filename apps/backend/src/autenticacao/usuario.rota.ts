@@ -1,6 +1,6 @@
 import type { FastifyInstance } from 'fastify'
 import { UsuarioPrisma } from '@/autenticacao/usuario.prisma'
-import { BcryptRepositorio } from '@/autenticacao/bcrypt.repositorio'
+import { BcryptHashSenha } from '@/autenticacao/bcrypt-hash-senha'
 import AutenticacaoController from '@/autenticacao/autenticacao.controller'
 import UsuarioController from '@/autenticacao/usuario.controller'
 import { SessaoPrisma } from '@/autenticacao/sessao.prisma'
@@ -10,10 +10,10 @@ import { verificarJwt, verificarPermissaoUsuario } from '@/autenticacao/autentic
 
 export async function rotasUsuario(app: FastifyInstance) {
     const repositorio = new UsuarioPrisma()
-    const criptografia = new BcryptRepositorio()
+    const hashSenha = new BcryptHashSenha()
     const sessoes = new SessaoPrisma()
-    const autenticacao = new AutenticacaoController(repositorio, criptografia, sessoes)
-    const usuario = new UsuarioController(repositorio, criptografia, sessoes)
+    const autenticacao = new AutenticacaoController(repositorio, hashSenha, sessoes)
+    const usuario = new UsuarioController(repositorio, hashSenha, sessoes)
     const autenticar = verificarJwt(new ValidarSessaoUsuarioCasoDeUso(repositorio), new ValidarSessaoCasoDeUso(sessoes))
     app.decorateRequest('usuarioAutenticado', null)
 

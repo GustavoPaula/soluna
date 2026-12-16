@@ -23,8 +23,8 @@ describe('AutenticacaoController', () => {
             listar: vi.fn(),
             buscarPorId: vi.fn().mockResolvedValue(usuario)
         }
-        const criptografia = { comparar: vi.fn().mockResolvedValue(true), criptografar: vi.fn() }
-        const controlador = new AutenticacaoController(repositorio, criptografia, new SessaoMemoria())
+        const hashSenha = { comparar: vi.fn().mockResolvedValue(true), gerar: vi.fn() }
+        const controlador = new AutenticacaoController(repositorio, hashSenha, new SessaoMemoria())
         const app = Fastify()
         app.setErrorHandler(tratarErros)
         await app.register(cookie)
@@ -37,7 +37,7 @@ describe('AutenticacaoController', () => {
         app.post('/login', (request, reply) => controlador.login(request, reply))
         app.post('/refresh', (request, reply) => controlador.renovarToken(request, reply))
         app.post('/logout', (request, reply) => controlador.logout(request, reply))
-        return { app, repositorio, criptografia }
+        return { app, repositorio, hashSenha }
     }
 
     test('Deve autenticar credenciais válidas e retornar token e cookie sem expor a senha', async () => {
@@ -50,8 +50,8 @@ describe('AutenticacaoController', () => {
     })
 
     test('Deve rejeitar credenciais incorretas sem emitir tokens', async () => {
-        const { app, criptografia } = await preparar()
-        criptografia.comparar.mockResolvedValue(false)
+        const { app, hashSenha } = await preparar()
+        hashSenha.comparar.mockResolvedValue(false)
         const resposta = await app.inject({ method: 'POST', url: '/login', payload: { email: usuario.email, senha: 'incorreta' } })
         expect(resposta.statusCode).toBe(401)
         expect(resposta.cookies).toHaveLength(0)

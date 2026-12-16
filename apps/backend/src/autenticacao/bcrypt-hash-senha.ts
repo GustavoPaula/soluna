@@ -1,8 +1,8 @@
 import bcrypt from 'bcryptjs'
-import CriptografiaRepositorio from '@soluna/modulos/usuarios/provedores/criptografia.repositorio'
+import ProvedorHashSenha from '@soluna/modulos/usuarios/provedores/hash-senha.provedor'
 
-export class BcryptRepositorio implements CriptografiaRepositorio {
-    async criptografar(senha: string): Promise<string> {
+export class BcryptHashSenha implements ProvedorHashSenha {
+    async gerar(senha: string): Promise<string> {
         const salt = await bcrypt.genSalt(10)
         return bcrypt.hash(senha, salt)
     }

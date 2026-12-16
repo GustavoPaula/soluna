@@ -91,7 +91,7 @@ modulos/src/
 │   └── erros/                 hierarquia de erros e códigos
 ├── usuarios/
 │   ├── modelo/                Usuario e objetos de valor (Senha, SenhaHash, NomeCompleto, PermissaoUsuario)
-│   ├── provedores/            UsuarioRepositorio, CriptografiaRepositorio, tipos de listagem
+│   ├── provedores/            UsuarioRepositorio, ProvedorHashSenha, tipos de listagem
 │   └── casos-de-uso/
 └── sessoes/
     ├── modelo/                Sessao e objetos de valor (RefreshTokenHash, datas da sessão)
@@ -174,7 +174,7 @@ src/
     ├── autenticacao.middleware.ts verificarJwt e verificarPermissaoUsuario
     ├── usuario.prisma.ts         UsuarioRepositorio → Prisma
     ├── sessao.prisma.ts          SessaoRepositorio → Prisma
-    ├── bcrypt.repositorio.ts     CriptografiaRepositorio → bcryptjs (custo 10)
+    ├── bcrypt-hash-senha.ts      ProvedorHashSenha → bcryptjs (custo 10)
     └── usuario.cursor.ts         codificação/validação do cursor em base64url
 ```
 

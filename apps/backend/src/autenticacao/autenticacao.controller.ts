@@ -10,7 +10,7 @@ import type SessaoRepositorio from '@soluna/modulos/sessoes/provedores/sessao.re
 import type { Sessao } from '@soluna/modulos/sessoes/modelo/sessao.entidade'
 import Erros from '@soluna/modulos/compartilhados/erros/constantes-erros'
 import type UsuarioRepositorio from '@soluna/modulos/usuarios/provedores/usuario.repositorio'
-import type CriptografiaRepositorio from '@soluna/modulos/usuarios/provedores/criptografia.repositorio'
+import type ProvedorHashSenha from '@soluna/modulos/usuarios/provedores/hash-senha.provedor'
 import type { Usuario } from '@soluna/modulos/usuarios/modelo/usuario.entidade'
 import { ErroNaoAutenticado } from '@soluna/modulos/compartilhados/erros/erro-nao-autenticado'
 
@@ -26,12 +26,12 @@ const hash = (valor: string) => createHash('sha256').update(valor).digest('hex')
 export default class AutenticacaoController {
     constructor(
         private readonly repositorio: UsuarioRepositorio,
-        private readonly criptografia: CriptografiaRepositorio,
+        private readonly hashSenha: ProvedorHashSenha,
         private readonly sessoes: SessaoRepositorio
     ) {}
 
     async login(request: FastifyRequest, reply: FastifyReply) {
-        const usuario = await new AutenticacaoUsuarioCasoDeUso(this.repositorio, this.criptografia).executar(esquemaLogin.parse(request.body))
+        const usuario = await new AutenticacaoUsuarioCasoDeUso(this.repositorio, this.hashSenha).executar(esquemaLogin.parse(request.body))
         const jti = gerarJti()
         const sessao = await new CriarSessaoCasoDeUso(this.sessoes).executar({ usuarioId: usuario.id.valor, refreshTokenHash: hash(jti) })
         return this.emitirTokens(reply, usuario, sessao, jti)

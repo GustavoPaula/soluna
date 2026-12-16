@@ -1,7 +1,7 @@
 import { Email } from '@/compartilhados/email.ov'
 import CasoDeUso from '@/compartilhados/caso-de-uso'
 import UsuarioRepositorio from '@/usuarios/provedores/usuario.repositorio'
-import CriptografiaRepositorio from '@/usuarios/provedores/criptografia.repositorio'
+import ProvedorHashSenha from '@/usuarios/provedores/hash-senha.provedor'
 import { Usuario } from '@/usuarios/modelo/usuario.entidade'
 import { ErroNaoAutenticado } from '@/compartilhados/erros/erro-nao-autenticado'
 import Erros from '@/compartilhados/erros/constantes-erros'
@@ -14,7 +14,7 @@ export type DadosEntrada = {
 export default class AutenticacaoUsuarioCasoDeUso implements CasoDeUso<DadosEntrada, Usuario> {
     constructor(
         private readonly repositorio: UsuarioRepositorio,
-        private readonly criptografia: CriptografiaRepositorio
+        private readonly hashSenha: ProvedorHashSenha
     ) {}
 
     async executar(dados: DadosEntrada): Promise<Usuario> {
@@ -23,7 +23,7 @@ export default class AutenticacaoUsuarioCasoDeUso implements CasoDeUso<DadosEntr
             throw new ErroNaoAutenticado(Erros.CREDENCIAIS_INVALIDAS, 'Credenciais inválidas')
         }
 
-        const senhaCorreta = await this.criptografia.comparar(dados.senha, usuario.senha)
+        const senhaCorreta = await this.hashSenha.comparar(dados.senha, usuario.senha)
         if (!senhaCorreta) {
             throw new ErroNaoAutenticado(Erros.CREDENCIAIS_INVALIDAS, 'Credenciais inválidas')
         }

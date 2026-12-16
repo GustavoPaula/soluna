@@ -1,7 +1,7 @@
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import { z } from 'zod'
 import type UsuarioRepositorio from '@soluna/modulos/usuarios/provedores/usuario.repositorio'
-import type CriptografiaRepositorio from '@soluna/modulos/usuarios/provedores/criptografia.repositorio'
+import type ProvedorHashSenha from '@soluna/modulos/usuarios/provedores/hash-senha.provedor'
 import type SessaoRepositorio from '@soluna/modulos/sessoes/provedores/sessao.repositorio'
 import AdicionarUsuario from '@soluna/modulos/usuarios/casos-de-uso/adicionar-usuario.caso.de.uso'
 import BuscarPerfilUsuario from '@soluna/modulos/usuarios/casos-de-uso/buscar-perfil-usuario.caso.de.uso'
@@ -23,13 +23,13 @@ const esquemaListagemUsuarios = z
 export default class UsuarioController {
     constructor(
         private readonly repositorio: UsuarioRepositorio,
-        private readonly criptografia: CriptografiaRepositorio,
+        private readonly hashSenha: ProvedorHashSenha,
         private readonly sessoes: SessaoRepositorio
     ) {}
 
     async cadastrar(request: FastifyRequest, reply: FastifyReply) {
         const dados = z.object({ nomeCompleto: z.string(), email: z.string(), senha: z.string(), permissao: z.string() }).strict().parse(request.body)
-        await new AdicionarUsuario(this.repositorio, this.criptografia).executar(dados, request.user.sub)
+        await new AdicionarUsuario(this.repositorio, this.hashSenha).executar(dados, request.user.sub)
         return reply.status(201).send()
     }
 
@@ -68,7 +68,7 @@ export default class UsuarioController {
 
     async alterarSenha(request: FastifyRequest, reply: FastifyReply) {
         const dados = z.object({ novaSenha: z.string() }).strict().parse(request.body)
-        await new AlterarSenha(this.repositorio, this.criptografia).executar(dados, request.user.sub)
+        await new AlterarSenha(this.repositorio, this.hashSenha).executar(dados, request.user.sub)
         return reply.status(204).send()
     }
 
