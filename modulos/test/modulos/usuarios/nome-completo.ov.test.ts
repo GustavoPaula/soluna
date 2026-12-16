@@ -12,6 +12,14 @@ describe('NomeCompleto', () => {
         expect(NomeCompleto.criar('João da Silva').igual(NomeCompleto.criar('João da Silva'))).toBe(true)
     })
 
+    test('Deve remover os espaços do início e do fim do nome', () => {
+        expect(NomeCompleto.criar('  João da Silva ').valor).toBe('João da Silva')
+    })
+
+    test('Deve considerar o tamanho mínimo sem os espaços das pontas', () => {
+        expect(() => NomeCompleto.criar('  Ana Lima  ')).toThrow(expect.objectContaining({ codigo: Erros.NOME_PEQUENO }))
+    })
+
     test('Deve rejeitar um nome vazio', () => {
         expect(() => NomeCompleto.criar('')).toThrow(expect.objectContaining({ codigo: Erros.NOME_VAZIO }))
         expect(() => NomeCompleto.criar('   ')).toThrow(expect.objectContaining({ codigo: Erros.NOME_VAZIO }))

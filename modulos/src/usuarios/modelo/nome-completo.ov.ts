@@ -8,15 +8,16 @@ export class NomeCompleto extends ObjetoValor<NomeCompleto, string> {
     }
 
     public static criar(nome: string): NomeCompleto {
-        this.validar(nome)
-        return new NomeCompleto(nome)
+        const valor = nome.trim()
+        this.validar(valor)
+        return new NomeCompleto(valor)
     }
 
     private static validar(nome: string): void {
         const caracteresPermitidos = /^[\p{L}\p{M} ]+$/u
         const espacosConsecutivos = / {2}/
 
-        if (!nome.trim()) {
+        if (!nome) {
             throw new ErroValidacao(Erros.NOME_VAZIO, 'O nome não pode ser vazio')
         }
 
@@ -27,7 +28,7 @@ export class NomeCompleto extends ObjetoValor<NomeCompleto, string> {
             throw new ErroValidacao(Erros.NOME_ESPACOS_CONSECUTIVOS, 'O nome não pode conter espaços consecutivos')
         }
 
-        if (nome.trim().split(' ').length < 2) {
+        if (nome.split(' ').length < 2) {
             throw new ErroValidacao(Erros.NOME_SEM_SOBRENOME, 'O nome deve conter sobrenome')
         }
         if (nome.length < 10) {
