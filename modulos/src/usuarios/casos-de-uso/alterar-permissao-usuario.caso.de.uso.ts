@@ -19,16 +19,10 @@ export default class AlterarPermissaoUsuarioCasoDeUso implements CasoDeUso<Dados
             throw new ErroNaoEncontrado(Erros.USUARIO_NAO_ENCONTRADO, 'Usuário não encontrado')
         }
 
-        if (usuario.deletadoEm !== null) {
+        if (!usuario.estaAtivo()) {
             throw new ErroRegraNegocio(Erros.USUARIO_DESATIVADO, 'O usuário está desativado')
         }
 
-        const atualizado = usuario.clonar({
-            permissao: dados.novaPermissao
-        })
-
-        await this.repositorio.alterarPropriedades(usuario.id.valor, {
-            permissao: atualizado.permissao
-        })
+        await this.repositorio.atualizar(usuario.alterarPermissao(dados.novaPermissao))
     }
 }

@@ -4,7 +4,7 @@ import ListarUsuariosCasoDeUso from '@/usuarios/casos-de-uso/listar-usuarios.cas
 
 describe('ListarUsuariosCasoDeUso', () => {
     function preparar() {
-        const repositorio = { salvar: vi.fn(), alterarPropriedades: vi.fn(), buscarPorEmail: vi.fn(), buscarPorId: vi.fn(), desativarUsuario: vi.fn(), listar: vi.fn() }
+        const repositorio = { salvar: vi.fn(), atualizar: vi.fn(), buscarPorEmail: vi.fn(), buscarPorId: vi.fn(), listar: vi.fn() }
         return { repositorio, caso: new ListarUsuariosCasoDeUso(repositorio) }
     }
 

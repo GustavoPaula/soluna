@@ -9,7 +9,7 @@ export default class ValidarSessaoUsuarioCasoDeUso implements CasoDeUso<string, 
 
     async executar(idUsuario: string): Promise<Usuario> {
         const usuario = await this.repositorio.buscarPorId(idUsuario)
-        if (!usuario || usuario.deletadoEm !== null) {
+        if (!usuario || !usuario.estaAtivo()) {
             throw new ErroNaoAutenticado(Erros.SESSAO_INVALIDA, 'Usuário não autenticado.')
         }
         return usuario.semSenha()

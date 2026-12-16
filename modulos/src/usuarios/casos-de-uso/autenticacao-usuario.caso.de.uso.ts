@@ -19,7 +19,7 @@ export default class AutenticacaoUsuarioCasoDeUso implements CasoDeUso<DadosEntr
 
     async executar(dados: DadosEntrada): Promise<Usuario> {
         const usuario = await this.repositorio.buscarPorEmail(Email.criar(dados.email).valor)
-        if (!usuario?.senha || usuario.deletadoEm !== null) {
+        if (!usuario?.senha || !usuario.estaAtivo()) {
             throw new ErroNaoAutenticado(Erros.CREDENCIAIS_INVALIDAS, 'Credenciais inválidas')
         }
 

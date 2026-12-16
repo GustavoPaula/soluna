@@ -23,7 +23,6 @@ export default class AlterarSenhaCasoDeUso implements CasoDeUso<DadosEntrada, vo
 
         const senha = Senha.criar(dados.novaSenha).valor
         const hash = await this.criptografia.criptografar(senha)
-        const atualizado = usuario.clonar({ senha: hash })
-        await this.repositorio.alterarPropriedades(usuario.id.valor, { senha: atualizado.senha })
+        await this.repositorio.atualizar(usuario.alterarSenha(hash))
     }
 }

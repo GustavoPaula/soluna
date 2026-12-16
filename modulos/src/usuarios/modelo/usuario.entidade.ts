@@ -2,7 +2,8 @@ import { Email } from '@/compartilhados/email.ov'
 import Entidade, { EntidadePropriedades } from '@/compartilhados/entidade'
 import { SenhaHash } from '@/usuarios/modelo/senha-hash.ov'
 import { NomeCompleto } from '@/usuarios/modelo/nome-completo.ov'
-import { PermissaoUsuario } from '@/usuarios/modelo/permissao-usuario.ov'
+import { PermissaoUsuario, type Permissao } from '@/usuarios/modelo/permissao-usuario.ov'
+import { DataDesativacao } from '@/usuarios/modelo/data-desativacao.ov'
 
 export interface UsuarioPropriedades extends EntidadePropriedades<string> {
     nomeCompleto: string
@@ -16,7 +17,7 @@ export class Usuario extends Entidade<Usuario, UsuarioPropriedades> {
     public readonly nomeCompleto: string
     public readonly email: string
     readonly #senha: string | undefined
-    public readonly permissao: string
+    public readonly permissao: Permissao
     public readonly deletadoEm: Date | null
 
     private constructor(propriedades: UsuarioPropriedades) {
@@ -25,11 +26,40 @@ export class Usuario extends Entidade<Usuario, UsuarioPropriedades> {
         this.email = Email.criar(propriedades.email).valor
         this.#senha = propriedades.senha !== undefined ? SenhaHash.criar(propriedades.senha).valor : undefined
         this.permissao = PermissaoUsuario.criar(propriedades.permissao).valor
-        this.deletadoEm = propriedades.deletadoEm ?? null
+        this.deletadoEm = DataDesativacao.criar(propriedades.deletadoEm).valor
     }
 
     static criar(propriedades: UsuarioPropriedades): Usuario {
         return new Usuario(propriedades)
+    }
+
+    ehAdmin(): boolean {
+        return this.$permissao.ehAdmin()
+    }
+
+    estaAtivo(): boolean {
+        return this.deletadoEm === null
+    }
+
+    alterarNomeCompleto(nomeCompleto: string): Usuario {
+        return this.clonar({ nomeCompleto })
+    }
+
+    alterarEmail(email: string): Usuario {
+        return this.clonar({ email })
+    }
+
+    alterarSenha(senhaHash: string): Usuario {
+        return this.clonar({ senha: senhaHash })
+    }
+
+    alterarPermissao(permissao: string): Usuario {
+        return this.clonar({ permissao })
+    }
+
+    desativar(agora: Date): Usuario {
+        if (!this.estaAtivo()) return this
+        return this.clonar({ deletadoEm: agora })
     }
 
     semSenha(): Usuario {

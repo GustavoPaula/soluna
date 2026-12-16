@@ -15,7 +15,7 @@ export default class DesativarUsuarioCasoDeUso implements CasoDeUso<DadosEntrada
     async executar(dados: DadosEntrada): Promise<void> {
         const solicitante = await this.repositorio.buscarPorId(dados.idSolicitante)
 
-        if (!solicitante || solicitante.deletadoEm !== null || solicitante.permissao !== 'ADMIN') {
+        if (!solicitante || !solicitante.estaAtivo() || !solicitante.ehAdmin()) {
             throw new ErroNaoAutorizado(Erros.ACESSO_NEGADO, 'Somente administradores ativos podem desativar usuários')
         }
 
@@ -25,10 +25,10 @@ export default class DesativarUsuarioCasoDeUso implements CasoDeUso<DadosEntrada
             throw new ErroNaoEncontrado(Erros.USUARIO_NAO_ENCONTRADO, 'Usuário não encontrado')
         }
 
-        if (usuario.deletadoEm !== null) {
+        if (!usuario.estaAtivo()) {
             return
         }
 
-        await this.repositorio.desativarUsuario(usuario.id.valor, new Date())
+        await this.repositorio.atualizar(usuario.desativar(new Date()))
     }
 }

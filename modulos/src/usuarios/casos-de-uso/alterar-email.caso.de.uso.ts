@@ -17,17 +17,14 @@ export default class AlterarEmailCasoDeUso implements CasoDeUso<DadosEntrada, vo
             throw new ErroNaoEncontrado(Erros.USUARIO_NAO_ENCONTRADO, 'Usuário não encontrado')
         }
 
-        const atualizado = usuario.clonar({ email: dados.novoEmail })
+        const atualizado = usuario.alterarEmail(dados.novoEmail)
         if (atualizado.email === usuario.email) return
 
         const usuarioExistente = await this.repositorio.buscarPorEmail(atualizado.email)
-
-        if (usuarioExistente && usuarioExistente.id.valor !== usuario.id.valor) {
+        if (usuarioExistente && usuarioExistente.diferente(usuario)) {
             throw new ErroDuplicidade(Erros.EMAIL_JA_CADASTRADO, 'O e-mail já está cadastrado')
         }
 
-        await this.repositorio.alterarPropriedades(usuario.id.valor, {
-            email: atualizado.email
-        })
+        await this.repositorio.atualizar(atualizado)
     }
 }

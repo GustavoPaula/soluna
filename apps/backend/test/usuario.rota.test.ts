@@ -41,8 +41,7 @@ describe('Rotas de usuário', () => {
     async function preparar() {
         const repositorio = {
             salvar: vi.fn().mockResolvedValue(undefined),
-            alterarPropriedades: vi.fn().mockResolvedValue(undefined),
-            desativarUsuario: vi.fn().mockResolvedValue(undefined),
+            atualizar: vi.fn().mockResolvedValue(undefined),
             listar: vi.fn().mockResolvedValue({ usuarios: [], proximoCursor: null }),
             buscarPorEmail: vi.fn().mockResolvedValue(usuario),
             buscarPorId: vi.fn().mockResolvedValue(usuario)
@@ -269,7 +268,7 @@ describe('Rotas de usuário', () => {
             payload: { novoNomeCompleto: 'Maria Oliveira' }
         })
         expect(resposta.statusCode).toBe(204)
-        expect(repositorio.alterarPropriedades).toHaveBeenCalledWith(usuario.id.valor, { nomeCompleto: 'Maria Oliveira' })
+        expect(repositorio.atualizar).toHaveBeenCalledWith(expect.objectContaining({ id: usuario.id, nomeCompleto: 'Maria Oliveira' }))
         await app.close()
     })
 
@@ -279,7 +278,7 @@ describe('Rotas de usuário', () => {
         const login = await app.inject({ method: 'POST', url: '/autenticacao/login', payload: { email: usuario.email, senha: 'senha123' } })
         const resposta = await app.inject({ method: 'DELETE', url: `/usuarios/${usuario.id.valor}`, headers: { authorization: `Bearer ${login.json().accessToken}` } })
         expect(resposta.statusCode).toBe(403)
-        expect(repositorio.desativarUsuario).not.toHaveBeenCalled()
+        expect(repositorio.atualizar).not.toHaveBeenCalled()
         await app.close()
     })
 
@@ -291,7 +290,7 @@ describe('Rotas de usuário', () => {
         const login = await app.inject({ method: 'POST', url: '/autenticacao/login', payload: { email: usuario.email, senha: 'senha123' } })
         const resposta = await app.inject({ method: 'DELETE', url: `/usuarios/${usuario.id.valor}`, headers: { authorization: `Bearer ${login.json().accessToken}` } })
         expect(resposta.statusCode).toBe(204)
-        expect(repositorio.desativarUsuario).toHaveBeenCalledWith(usuario.id.valor, expect.any(Date))
+        expect(repositorio.atualizar).toHaveBeenCalledWith(expect.objectContaining({ id: usuario.id, deletadoEm: expect.any(Date) }))
         await app.close()
     })
 
@@ -313,7 +312,7 @@ describe('Rotas de usuário', () => {
             payload: { novaPermissao: 'ADMIN' }
         })
         expect(resposta.statusCode).toBe(403)
-        expect(repositorio.alterarPropriedades).not.toHaveBeenCalled()
+        expect(repositorio.atualizar).not.toHaveBeenCalled()
         await app.close()
     })
 
@@ -346,7 +345,7 @@ describe('Rotas de usuário', () => {
             payload: { novaPermissao: 'ADMIN' }
         })
         expect(resposta.statusCode).toBe(403)
-        expect(repositorio.alterarPropriedades).not.toHaveBeenCalled()
+        expect(repositorio.atualizar).not.toHaveBeenCalled()
         await app.close()
     })
 })

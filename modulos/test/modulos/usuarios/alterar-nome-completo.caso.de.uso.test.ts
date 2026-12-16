@@ -18,8 +18,7 @@ describe('AlterarNomeCompletoCasoDeUso', () => {
             buscarPorId: vi.fn().mockResolvedValue(usuario),
             buscarPorEmail: vi.fn(),
             salvar: vi.fn(),
-            desativarUsuario: vi.fn(),
-            alterarPropriedades: vi.fn().mockResolvedValue(undefined)
+            atualizar: vi.fn().mockResolvedValue(undefined)
         }
         return { repositorio, caso: new AlterarNomeCompletoCasoDeUso(repositorio) }
     }
@@ -30,7 +29,7 @@ describe('AlterarNomeCompletoCasoDeUso', () => {
 
         expect(resultado).toBeUndefined()
         expect(repositorio.buscarPorId).toHaveBeenCalledExactlyOnceWith(usuario.id.valor)
-        expect(repositorio.alterarPropriedades).toHaveBeenCalledExactlyOnceWith(usuario.id.valor, { nomeCompleto: 'Maria Oliveira' })
+        expect(repositorio.atualizar).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: usuario.id, nomeCompleto: 'Maria Oliveira' }))
         expect(repositorio.salvar).not.toHaveBeenCalled()
         expect(usuario.nomeCompleto).toBe('Maria Silva')
     })
@@ -39,13 +38,13 @@ describe('AlterarNomeCompletoCasoDeUso', () => {
         const { repositorio, caso } = preparar()
         repositorio.buscarPorId.mockResolvedValue(null)
         await expect(caso.executar({ novoNomeCompleto: 'Maria Oliveira' }, usuario.id.valor)).rejects.toMatchObject({ codigo: Erros.USUARIO_NAO_ENCONTRADO })
-        expect(repositorio.alterarPropriedades).not.toHaveBeenCalled()
+        expect(repositorio.atualizar).not.toHaveBeenCalled()
     })
 
     test('Deve rejeitar um nome vazio sem alterar o usuário', async () => {
         const { repositorio, caso } = preparar()
         await expect(caso.executar({ novoNomeCompleto: '' }, usuario.id.valor)).rejects.toMatchObject({ codigo: Erros.NOME_VAZIO })
-        expect(repositorio.alterarPropriedades).not.toHaveBeenCalled()
+        expect(repositorio.atualizar).not.toHaveBeenCalled()
     })
 
     test('Deve propagar falha ao consultar o usuário', async () => {
@@ -53,13 +52,13 @@ describe('AlterarNomeCompletoCasoDeUso', () => {
         const erro = new Error('Falha na consulta')
         repositorio.buscarPorId.mockRejectedValue(erro)
         await expect(caso.executar({ novoNomeCompleto: 'Maria Oliveira' }, usuario.id.valor)).rejects.toBe(erro)
-        expect(repositorio.alterarPropriedades).not.toHaveBeenCalled()
+        expect(repositorio.atualizar).not.toHaveBeenCalled()
     })
 
     test('Deve propagar falha ao alterar o usuário', async () => {
         const { repositorio, caso } = preparar()
         const erro = new Error('Falha ao salvar')
-        repositorio.alterarPropriedades.mockRejectedValue(erro)
+        repositorio.atualizar.mockRejectedValue(erro)
         await expect(caso.executar({ novoNomeCompleto: 'Maria Oliveira' }, usuario.id.valor)).rejects.toBe(erro)
     })
 })

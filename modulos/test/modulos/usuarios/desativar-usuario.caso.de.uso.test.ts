@@ -14,8 +14,7 @@ describe('DesativarUsuarioCasoDeUso', () => {
             buscarPorId: vi.fn().mockImplementation(async (id: string) => (id === administrador.id.valor ? administrador : usuario)),
             buscarPorEmail: vi.fn(),
             salvar: vi.fn(),
-            alterarPropriedades: vi.fn(),
-            desativarUsuario: vi.fn().mockResolvedValue(undefined)
+            atualizar: vi.fn().mockResolvedValue(undefined)
         }
         return { repositorio, caso: new DesativarUsuarioCasoDeUso(repositorio) }
     }
@@ -28,8 +27,8 @@ describe('DesativarUsuarioCasoDeUso', () => {
 
         expect(repositorio.buscarPorId).toHaveBeenNthCalledWith(1, administrador.id.valor)
         expect(repositorio.buscarPorId).toHaveBeenNthCalledWith(2, usuario.id.valor)
-        expect(repositorio.desativarUsuario).toHaveBeenCalledExactlyOnceWith(usuario.id.valor, expect.any(Date))
-        const data = repositorio.desativarUsuario.mock.calls[0]![1] as Date
+        expect(repositorio.atualizar).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: usuario.id }))
+        const data = (repositorio.atualizar.mock.calls[0]![0] as Usuario).deletadoEm!
         expect(data.getTime()).toBeGreaterThanOrEqual(antes)
         expect(data.getTime()).toBeLessThanOrEqual(depois)
     })
@@ -39,7 +38,7 @@ describe('DesativarUsuarioCasoDeUso', () => {
         repositorio.buscarPorId.mockResolvedValueOnce(administrador).mockResolvedValueOnce(usuario.clonar({ deletadoEm: new Date('2026-01-01') }))
 
         await expect(caso.executar(dados)).resolves.toBeUndefined()
-        expect(repositorio.desativarUsuario).not.toHaveBeenCalled()
+        expect(repositorio.atualizar).not.toHaveBeenCalled()
     })
 
     test('Deve rejeitar a desativação de usuário inexistente', async () => {
@@ -47,7 +46,7 @@ describe('DesativarUsuarioCasoDeUso', () => {
         repositorio.buscarPorId.mockResolvedValueOnce(administrador).mockResolvedValueOnce(null)
 
         await expect(caso.executar(dados)).rejects.toMatchObject({ codigo: Erros.USUARIO_NAO_ENCONTRADO })
-        expect(repositorio.desativarUsuario).not.toHaveBeenCalled()
+        expect(repositorio.atualizar).not.toHaveBeenCalled()
     })
 
     test('Deve propagar falha ao consultar o usuário', async () => {
@@ -56,13 +55,13 @@ describe('DesativarUsuarioCasoDeUso', () => {
         repositorio.buscarPorId.mockRejectedValue(erro)
 
         await expect(caso.executar(dados)).rejects.toBe(erro)
-        expect(repositorio.desativarUsuario).not.toHaveBeenCalled()
+        expect(repositorio.atualizar).not.toHaveBeenCalled()
     })
 
     test('Deve propagar falha ao registrar a desativação', async () => {
         const { repositorio, caso } = preparar()
         const erro = new Error('Falha ao desativar')
-        repositorio.desativarUsuario.mockRejectedValue(erro)
+        repositorio.atualizar.mockRejectedValue(erro)
 
         await expect(caso.executar(dados)).rejects.toBe(erro)
     })
@@ -73,7 +72,7 @@ describe('DesativarUsuarioCasoDeUso', () => {
 
         await expect(caso.executar(dados)).rejects.toMatchObject({ codigo: Erros.ACESSO_NEGADO })
         expect(repositorio.buscarPorId).toHaveBeenCalledExactlyOnceWith(administrador.id.valor)
-        expect(repositorio.desativarUsuario).not.toHaveBeenCalled()
+        expect(repositorio.atualizar).not.toHaveBeenCalled()
     })
 
     test('Deve impedir que um administrador desativado desative outro usuário', async () => {
@@ -81,7 +80,7 @@ describe('DesativarUsuarioCasoDeUso', () => {
         repositorio.buscarPorId.mockResolvedValueOnce(administrador.clonar({ deletadoEm: new Date('2026-01-01') }))
 
         await expect(caso.executar(dados)).rejects.toMatchObject({ codigo: Erros.ACESSO_NEGADO })
-        expect(repositorio.desativarUsuario).not.toHaveBeenCalled()
+        expect(repositorio.atualizar).not.toHaveBeenCalled()
     })
 
     test('Deve impedir a desativação quando o solicitante não existir', async () => {
@@ -89,6 +88,6 @@ describe('DesativarUsuarioCasoDeUso', () => {
         repositorio.buscarPorId.mockResolvedValueOnce(null)
 
         await expect(caso.executar(dados)).rejects.toMatchObject({ codigo: Erros.ACESSO_NEGADO })
-        expect(repositorio.desativarUsuario).not.toHaveBeenCalled()
+        expect(repositorio.atualizar).not.toHaveBeenCalled()
     })
 })

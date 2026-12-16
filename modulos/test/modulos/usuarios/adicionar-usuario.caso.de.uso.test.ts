@@ -19,8 +19,7 @@ describe('AdicionarUsuarioCasoDeUso', () => {
             listar: vi.fn(),
             buscarPorId: vi.fn(),
             salvar: vi.fn().mockResolvedValue(undefined),
-            desativarUsuario: vi.fn(),
-            alterarPropriedades: vi.fn()
+            atualizar: vi.fn()
         }
         const criptografia = {
             criptografar: vi.fn().mockResolvedValue(hash),

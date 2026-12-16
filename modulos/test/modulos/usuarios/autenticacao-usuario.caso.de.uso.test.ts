@@ -20,8 +20,7 @@ describe('AutenticacaoUsuarioCasoDeUso', () => {
             listar: vi.fn(),
             buscarPorId: vi.fn(),
             salvar: vi.fn(),
-            desativarUsuario: vi.fn(),
-            alterarPropriedades: vi.fn()
+            atualizar: vi.fn()
         }
         const criptografia = { comparar: vi.fn().mockResolvedValue(true), criptografar: vi.fn() }
         return { repositorio, criptografia, caso: new AutenticacaoUsuarioCasoDeUso(repositorio, criptografia) }

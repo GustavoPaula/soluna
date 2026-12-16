@@ -17,8 +17,7 @@ describe('AlterarPermissaoUsuarioCasoDeUso', () => {
             buscarPorId: vi.fn().mockResolvedValue(alvo),
             buscarPorEmail: vi.fn(),
             salvar: vi.fn(),
-            alterarPropriedades: vi.fn().mockResolvedValue(undefined),
-            desativarUsuario: vi.fn()
+            atualizar: vi.fn().mockResolvedValue(undefined),
         }
         return { repositorio, caso: new AlterarPermissaoUsuarioCasoDeUso(repositorio) }
     }
@@ -32,7 +31,7 @@ describe('AlterarPermissaoUsuarioCasoDeUso', () => {
 
         await expect(caso.executar({ idUsuario: alvo.id.valor, novaPermissao: nova })).resolves.toBeUndefined()
         expect(repositorio.buscarPorId).toHaveBeenCalledExactlyOnceWith(alvo.id.valor)
-        expect(repositorio.alterarPropriedades).toHaveBeenCalledExactlyOnceWith(alvo.id.valor, { permissao: nova })
+        expect(repositorio.atualizar).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: alvo.id, permissao: nova }))
         expect(alvo.permissao).toBe(anterior)
     })
 
@@ -41,7 +40,7 @@ describe('AlterarPermissaoUsuarioCasoDeUso', () => {
         repositorio.buscarPorId.mockResolvedValue(null)
 
         await expect(caso.executar({ idUsuario: usuario.id.valor, novaPermissao: 'ADMIN' })).rejects.toMatchObject({ codigo: Erros.USUARIO_NAO_ENCONTRADO })
-        expect(repositorio.alterarPropriedades).not.toHaveBeenCalled()
+        expect(repositorio.atualizar).not.toHaveBeenCalled()
     })
 
     test('Deve lançar erro de regra de negócio ao alterar a permissão de um usuário desativado', async () => {
@@ -50,7 +49,7 @@ describe('AlterarPermissaoUsuarioCasoDeUso', () => {
         const resultado = caso.executar({ idUsuario: usuario.id.valor, novaPermissao: 'ADMIN' })
         await expect(resultado).rejects.toBeInstanceOf(ErroRegraNegocio)
         await expect(resultado).rejects.toMatchObject({ codigo: Erros.USUARIO_DESATIVADO })
-        expect(repositorio.alterarPropriedades).not.toHaveBeenCalled()
+        expect(repositorio.atualizar).not.toHaveBeenCalled()
     })
 
     test.each([
@@ -60,7 +59,7 @@ describe('AlterarPermissaoUsuarioCasoDeUso', () => {
         const { repositorio, caso } = preparar()
 
         await expect(caso.executar({ idUsuario: usuario.id.valor, novaPermissao: permissao })).rejects.toMatchObject({ codigo })
-        expect(repositorio.alterarPropriedades).not.toHaveBeenCalled()
+        expect(repositorio.atualizar).not.toHaveBeenCalled()
     })
 
     test('Deve propagar falha ao buscar o usuário', async () => {
@@ -69,13 +68,13 @@ describe('AlterarPermissaoUsuarioCasoDeUso', () => {
         repositorio.buscarPorId.mockRejectedValue(erro)
 
         await expect(caso.executar({ idUsuario: usuario.id.valor, novaPermissao: 'ADMIN' })).rejects.toBe(erro)
-        expect(repositorio.alterarPropriedades).not.toHaveBeenCalled()
+        expect(repositorio.atualizar).not.toHaveBeenCalled()
     })
 
     test('Deve propagar falha ao salvar a nova permissão', async () => {
         const { repositorio, caso } = preparar()
         const erro = new Error('Falha ao salvar')
-        repositorio.alterarPropriedades.mockRejectedValue(erro)
+        repositorio.atualizar.mockRejectedValue(erro)
 
         await expect(caso.executar({ idUsuario: usuario.id.valor, novaPermissao: 'ADMIN' })).rejects.toBe(erro)
     })

@@ -1,14 +1,7 @@
 import { prisma } from '@soluna/bd/prisma/client'
-import { Usuario, type UsuarioPropriedades } from '@soluna/modulos/usuarios/modelo/usuario.entidade'
+import { Usuario } from '@soluna/modulos/usuarios/modelo/usuario.entidade'
 import type UsuarioRepositorio from '@soluna/modulos/usuarios/provedores/usuario.repositorio'
 import type { ListarUsuariosEntrada, ListarUsuariosSaida } from '@soluna/modulos/usuarios/provedores/listagem-usuarios'
-
-function permissaoPrisma(permissao: string): 'ADMIN' | 'MEMBRO' {
-    if (permissao !== 'ADMIN' && permissao !== 'MEMBRO') {
-        throw new Error('A permissão não é válida.')
-    }
-    return permissao
-}
 
 export class UsuarioPrisma implements UsuarioRepositorio {
     async salvar(usuario: Usuario): Promise<void> {
@@ -22,23 +15,22 @@ export class UsuarioPrisma implements UsuarioRepositorio {
                 nomeCompleto: usuario.nomeCompleto,
                 email: usuario.email,
                 senha: usuario.senha,
-                permissao: permissaoPrisma(usuario.permissao),
+                permissao: usuario.permissao,
                 atualizadoEm: null,
                 deletadoEm: usuario.deletadoEm
             }
         })
     }
 
-    async alterarPropriedades(id: string, propriedades: Partial<UsuarioPropriedades>): Promise<void> {
-        const { permissao, senha, ...demaisPropriedades } = propriedades
+    async atualizar(usuario: Usuario): Promise<void> {
         await prisma.usuario.update({
-            where: { id },
+            where: { id: usuario.id.valor },
             data: {
-                ...demaisPropriedades,
-                ...(senha !== undefined && { senha }),
-                ...(permissao !== undefined && {
-                    permissao: permissaoPrisma(permissao)
-                })
+                nomeCompleto: usuario.nomeCompleto,
+                email: usuario.email,
+                permissao: usuario.permissao,
+                deletadoEm: usuario.deletadoEm,
+                ...(usuario.senha !== undefined && { senha: usuario.senha })
             }
         })
     }
@@ -73,9 +65,5 @@ export class UsuarioPrisma implements UsuarioRepositorio {
             usuarios: pagina.map((registro) => Usuario.criar(registro)),
             proximoCursor: registros.length > limite && ultimo ? { criadoEm: ultimo.criadoEm, id: ultimo.id } : null
         }
-    }
-
-    async desativarUsuario(id: string, deletadoEm: Date): Promise<void> {
-        await prisma.usuario.update({ where: { id }, data: { deletadoEm } })
     }
 }

@@ -61,6 +61,67 @@ describe('Usuario', () => {
         expect(copia.senha).toBeUndefined()
     })
 
+    test('Deve retornar uma nova instância ao alterar cada atributo, sem modificar a original', () => {
+        const usuario = Usuario.criar(dados)
+        const outroHash = `$2b$12$${'b'.repeat(21)}.${'b'.repeat(30)}.`
+
+        const comNome = usuario.alterarNomeCompleto('Maria Oliveira')
+        const comEmail = usuario.alterarEmail('nova@example.com')
+        const comSenha = usuario.alterarSenha(outroHash)
+        const comPermissao = usuario.alterarPermissao('ADMIN')
+
+        expect(comNome.nomeCompleto).toBe('Maria Oliveira')
+        expect(comEmail.email).toBe('nova@example.com')
+        expect(comSenha.senha).toBe(outroHash)
+        expect(comPermissao.permissao).toBe('ADMIN')
+        for (const alterado of [comNome, comEmail, comSenha, comPermissao]) {
+            expect(alterado).not.toBe(usuario)
+            expect(alterado.igual(usuario)).toBe(true)
+        }
+        expect(usuario.paraJSON()).toEqual(Usuario.criar({ ...dados, id: usuario.id.valor }).paraJSON())
+        expect(usuario.senha).toBe(hash)
+    })
+
+    test('Deve rejeitar valores inválidos em cada método de alteração', () => {
+        const usuario = Usuario.criar(dados)
+        expect(() => usuario.alterarNomeCompleto('Maria')).toThrow(expect.objectContaining({ codigo: Erros.NOME_SEM_SOBRENOME }))
+        expect(() => usuario.alterarEmail('invalido')).toThrow(expect.objectContaining({ codigo: Erros.EMAIL_INVALIDO }))
+        expect(() => usuario.alterarSenha('senha-sem-hash')).toThrow(expect.objectContaining({ codigo: Erros.SENHA_HASH_INVALIDA }))
+        expect(() => usuario.alterarPermissao('GERENTE')).toThrow(expect.objectContaining({ codigo: Erros.PERMISSAO_USUARIO_INVALIDA }))
+    })
+
+    test('Deve marcar a data de desativação ao desativar', () => {
+        const usuario = Usuario.criar(dados)
+        const agora = new Date('2026-12-16T10:00:00.000Z')
+
+        const desativado = usuario.desativar(agora)
+
+        expect(desativado.deletadoEm).toEqual(agora)
+        expect(desativado.estaAtivo()).toBe(false)
+        expect(usuario.estaAtivo()).toBe(true)
+    })
+
+    test('Deve manter a data original ao desativar um usuário já desativado', () => {
+        const desativadoEm = new Date('2026-01-01')
+        const usuario = Usuario.criar({ ...dados, deletadoEm: desativadoEm })
+
+        expect(usuario.desativar(new Date('2026-12-16')).deletadoEm).toEqual(desativadoEm)
+    })
+
+    test('Deve rejeitar uma data de desativação inválida', () => {
+        expect(() => Usuario.criar({ ...dados, deletadoEm: new Date('data inválida') })).toThrow(expect.objectContaining({ codigo: Erros.DATA_DESATIVACAO_INVALIDA }))
+    })
+
+    test('Deve informar se o usuário é administrador', () => {
+        expect(Usuario.criar({ ...dados, permissao: 'ADMIN' }).ehAdmin()).toBe(true)
+        expect(Usuario.criar({ ...dados, permissao: 'MEMBRO' }).ehAdmin()).toBe(false)
+    })
+
+    test('Deve informar se o usuário está ativo', () => {
+        expect(Usuario.criar(dados).estaAtivo()).toBe(true)
+        expect(Usuario.criar({ ...dados, deletadoEm: new Date('2026-01-01') }).estaAtivo()).toBe(false)
+    })
+
     test('Deve retornar os dados públicos com ID em texto ao chamar paraJSON', () => {
         const usuario = Usuario.criar(dados)
         expect(usuario.paraJSON()).toEqual({

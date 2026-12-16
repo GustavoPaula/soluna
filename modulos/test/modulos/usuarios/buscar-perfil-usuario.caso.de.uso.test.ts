@@ -19,8 +19,7 @@ describe('BuscarPerfilUsuarioCasoDeUso', () => {
             buscarPorId: vi.fn().mockResolvedValue(usuario),
             buscarPorEmail: vi.fn(),
             salvar: vi.fn(),
-            desativarUsuario: vi.fn(),
-            alterarPropriedades: vi.fn()
+            atualizar: vi.fn()
         }
         return { repositorio, caso: new BuscarPerfilUsuarioCasoDeUso(repositorio) }
     }

@@ -18,8 +18,7 @@ describe('AutenticacaoController', () => {
     async function preparar() {
         const repositorio = {
             salvar: vi.fn(),
-            alterarPropriedades: vi.fn(),
-            desativarUsuario: vi.fn(),
+            atualizar: vi.fn(),
             buscarPorEmail: vi.fn().mockResolvedValue(usuario),
             listar: vi.fn(),
             buscarPorId: vi.fn().mockResolvedValue(usuario)

@@ -17,8 +17,7 @@ describe('ValidarSessaoUsuarioCasoDeUso', () => {
             buscarPorId: vi.fn().mockResolvedValue(usuario),
             buscarPorEmail: vi.fn(),
             salvar: vi.fn(),
-            alterarPropriedades: vi.fn(),
-            desativarUsuario: vi.fn()
+            atualizar: vi.fn(),
         }
         return { repositorio, caso: new ValidarSessaoUsuarioCasoDeUso(repositorio) }
     }

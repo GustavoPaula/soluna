@@ -19,6 +19,11 @@ describe('PermissaoUsuario', () => {
         expect(() => PermissaoUsuario.criar(' ADMIN ')).toThrow(expect.objectContaining({ codigo: Erros.PERMISSAO_USUARIO_INVALIDA }))
     })
 
+    test('Deve informar se a permissão é de administrador', () => {
+        expect(PermissaoUsuario.criar('ADMIN').ehAdmin()).toBe(true)
+        expect(PermissaoUsuario.criar('MEMBRO').ehAdmin()).toBe(false)
+    })
+
     test('Deve comparar permissões pelo valor', () => {
         expect(PermissaoUsuario.criar('ADMIN').igual(PermissaoUsuario.criar('ADMIN'))).toBe(true)
         expect(PermissaoUsuario.criar('ADMIN').igual(PermissaoUsuario.criar('MEMBRO'))).toBe(false)
