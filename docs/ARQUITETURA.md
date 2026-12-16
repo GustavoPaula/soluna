@@ -1,0 +1,254 @@
+# Arquitetura do Soluna
+
+Este documento descreve como o repositório está organizado, como as camadas se comunicam e quais convenções o código segue. Para instruções rápidas de execução, veja o [README](../README.md).
+
+## Visão geral
+
+O Soluna é um monorepo npm (workspaces) orquestrado pelo [Turborepo](https://turbo.build). Hoje ele implementa **autenticação com sessões** e **gestão de usuários**, expostas por uma API HTTP e consumidas por uma aplicação web.
+
+```
+soluna/
+├── modulos/          @soluna/modulos  – domínio: entidades, objetos de valor, casos de uso (sem dependência de framework)
+├── apps/
+│   ├── backend/      @soluna/backend  – API HTTP (Fastify), adaptadores Prisma e bcrypt
+│   ├── bd/           @soluna/bd       – schema Prisma, migrações e cliente do PostgreSQL
+│   ├── web/          @soluna/web      – SPA React + Vite + Tailwind (base TailAdmin)
+│   └── mobile/       reservado (sem código)
+├── bruno/soluna/     coleção Bruno para testar a API manualmente
+├── .claude/skills/   skills do Claude Code para gerar entidades, objetos de valor e casos de uso
+├── docker-compose.yml PostgreSQL 16 para desenvolvimento
+├── tsconfig.json     configuração TypeScript compartilhada (strict)
+└── turbo.json        pipeline de tarefas
+```
+
+Dependências entre pacotes:
+
+```
+@soluna/web ──HTTP (/api)──▶ @soluna/backend ──▶ @soluna/modulos
+                                   │
+                                   └──────────▶ @soluna/bd ──▶ PostgreSQL
+```
+
+O domínio (`modulos`) não conhece o backend, o Prisma nem o Fastify. O backend implementa as interfaces de repositório definidas no domínio (inversão de dependência).
+
+## Stack
+
+| Camada | Tecnologias |
+| --- | --- |
+| Linguagem | TypeScript 7 (`strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`) |
+| Domínio | TypeScript puro, `uuid` |
+| API | Fastify 5, `@fastify/jwt`, `@fastify/cookie`, Zod 4, bcryptjs, dotenv |
+| Persistência | Prisma 7 com `@prisma/adapter-pg`, PostgreSQL 16 |
+| Web | React 18, React Router 7, Vite 4, Tailwind 3, ApexCharts |
+| Testes | Vitest (cobertura V8 em `modulos`) |
+| Execução em dev | `tsx watch` (backend), Vite (web) |
+
+## Configuração e execução
+
+1. Copie `.env.example` para `.env` na raiz e preencha:
+
+    | Variável | Uso |
+    | --- | --- |
+    | `BD_USUARIO`, `BD_SENHA`, `BD_BANCO_DE_DADOS` | credenciais do container PostgreSQL (e exigidas pela validação do backend) |
+    | `DATABASE_URL` | string de conexão usada pelo Prisma |
+    | `PORTA` | porta do backend (padrão `3333`); também usada pelo proxy do Vite |
+    | `JWT_ACESSO_SEGREDO`, `JWT_RENOVACAO_SEGREDO` | segredos dos tokens; mínimo de 32 caracteres e **devem ser diferentes** |
+
+    O backend valida essas variáveis com Zod em [`env.ts`](../apps/backend/src/compartilhados/env.ts) e encerra com erro se algo estiver inválido. Todos os pacotes leem o mesmo `.env` da raiz.
+
+2. Comandos principais (na raiz):
+
+    | Comando | O que faz |
+    | --- | --- |
+    | `npm install` | instala todos os workspaces |
+    | `npm run dev:db` | sobe o PostgreSQL com Docker Compose (dados em `apps/bd/postgres`) |
+    | `npm run prisma:generate` | gera o cliente Prisma em `apps/bd/prisma/generated` |
+    | `npm run prisma:migrate:up` | aplica as migrações (`prisma migrate deploy`) |
+    | `npm run dev` | compila dependências e inicia backend + web |
+    | `npm run dev:backend` / `npm run dev:web` | inicia só um dos apps |
+    | `npm run build` | compila todos os pacotes |
+    | `npm test` | executa os testes via Turborepo |
+
+3. A migração inicial cria um **administrador** (`admin@admin.com`). Use-o para o primeiro login e cadastre os demais usuários pela API — não existe cadastro público.
+
+### Pipeline do Turborepo
+
+- `build`, `test` e `dev` dependem do `build` dos pacotes dos quais dependem (`^build`). Por isso `@soluna/modulos` é compilado para `modulos/dist` antes de o backend rodar: **o backend consome o domínio compilado**, não o código-fonte. Após alterar `modulos`, rode o build (ou `npm run dev`, que faz isso).
+- `@soluna/backend#build` e `#dev` também dependem de `@soluna/bd#generate`.
+- Nenhuma tarefa usa cache (`cache: false`).
+
+## Domínio — `modulos`
+
+Organizado por contexto, cada um com `modelo/` (entidades), `provedores/` (interfaces de portas) e `casos-de-uso/`. O que é compartilhado fica em `compartilhados/`.
+
+```
+modulos/src/
+├── compartilhados/
+│   ├── entidade.ts            classe base Entidade
+│   ├── objeto-valor.ts        classe base ObjetoValor
+│   ├── caso-de-uso.ts         interface CasoDeUso<Entrada, Saida>
+│   ├── *.ov.ts                objetos de valor
+│   └── erros/                 hierarquia de erros e códigos
+├── usuarios/
+│   ├── modelo/usuario.entidade.ts
+│   ├── provedores/            UsuarioRepositorio, CriptografiaRepositorio, tipos de listagem
+│   └── casos-de-uso/
+└── sessoes/
+    ├── modelo/sessao.entidade.ts
+    ├── provedores/sessao.repositorio.ts
+    └── casos-de-uso/
+```
+
+O pacote é exportado como `@soluna/modulos/<caminho>` (ex.: `@soluna/modulos/usuarios/modelo/usuario.entidade`), apontando para `dist/`. Internamente usa o alias `@/` → `src/`, resolvido no build por `tsc-alias`.
+
+### Blocos de construção
+
+**Objeto de valor** ([`objeto-valor.ts`](../modulos/src/compartilhados/objeto-valor.ts)) — imutável, comparado por valor (`igual`, `diferente`, `paraString`). Padrão de implementação: construtor privado, `static criar(...)` que chama `private static validar(...)` e lança `ErroValidacao` com um código de [`constantes-erros.ts`](../modulos/src/compartilhados/erros/constantes-erros.ts).
+
+| Objeto de valor | Regras |
+| --- | --- |
+| `Id` | UUID válido; gera v4 se omitido; normaliza para minúsculas |
+| `Email` | não vazio, ≤ 120 caracteres, formato RFC simplificado, parte local ≤ 64 |
+| `NomeCompleto` | só letras e espaços, sem espaços duplos, com sobrenome, 10–100 caracteres |
+| `Senha` | 6–50 caracteres, sem espaços, ≤ 72 bytes (limite do bcrypt) |
+| `SenhaHash` | formato de hash bcrypt |
+| `PermissaoUsuario` | `ADMIN` ou `MEMBRO` |
+| `RefreshTokenHash` | SHA-256 em hexadecimal (64 caracteres) |
+| `DataCriacaoSessao`, `DataExpiracaoSessao`, `DataRevogacaoSessao` | datas válidas; expiração posterior à criação; revogação opcional |
+
+**Entidade** ([`entidade.ts`](../modulos/src/compartilhados/entidade.ts)) — identidade por `Id`, propriedades congeladas, igualdade por id e `clonar(novasPropriedades)`, que passa pelo construtor e portanto **revalida** tudo. As entidades concretas usam construtor privado + `static criar` e validam cada atributo com o respectivo objeto de valor.
+
+- `Usuario`: `nomeCompleto`, `email`, `senha` (hash, opcional e privada), `permissao`, `deletadoEm`. `semSenha()` devolve um clone sem o hash; `paraJSON()` expõe apenas `id`, `nomeCompleto`, `email` e `permissao`. Getters `$email`, `$senha` etc. devolvem os objetos de valor.
+- `Sessao`: `usuarioId`, `refreshTokenHash`, `criadaEm`, `expiraEm`, `revogadaEm`; `estaAtiva(agora)` e `foiRevogada()`.
+
+**Caso de uso** — classe exportada por padrão, sufixo `CasoDeUso`, dependências (interfaces) injetadas no construtor, método `executar(dados, idUsuarioLogado?)`.
+
+**Erros** — todos estendem `ErroAplicacao(codigo, mensagem)`. O nome da classe determina o status HTTP no backend:
+
+| Classe | HTTP |
+| --- | --- |
+| `ErroValidacao` | 400 |
+| `ErroNaoAutenticado` | 401 |
+| `ErroNaoAutorizado` | 403 |
+| `ErroNaoEncontrado` | 404 |
+| `ErroDuplicidade` | 409 |
+
+### Casos de uso
+
+| Contexto | Caso de uso | Resumo |
+| --- | --- | --- |
+| usuários | `AdicionarUsuario` | valida senha, rejeita e-mail duplicado, gera hash e salva |
+| usuários | `AutenticacaoUsuario` | confere e-mail/senha; usuários desativados não entram |
+| usuários | `BuscarPerfilUsuario` | retorna o usuário logado sem senha |
+| usuários | `AlterarNomeCompleto`, `AlterarEmail`, `AlterarSenha` | alteram dados do próprio usuário (e-mail continua único) |
+| usuários | `AlterarPermissaoUsuario` | muda a permissão; recusa usuários desativados |
+| usuários | `DesativarUsuario` | *soft delete* (`deletadoEm`); só admin ativo; idempotente |
+| usuários | `ListarUsuarios` | lista ativos com paginação por cursor |
+| usuários | `ValidarSessaoUsuario` | garante que o usuário do token existe e está ativo |
+| sessões | `CriarSessao`, `ValidarSessao`, `RenovarSessao`, `EncerrarSessao` | ciclo de vida da sessão de refresh token |
+
+## Persistência — `apps/bd`
+
+- Schema em [`schema.prisma`](../apps/bd/prisma/schema.prisma); o cliente é gerado em CommonJS em `prisma/generated` (não versionado).
+- Tabelas em snake_case mapeadas para campos camelCase:
+    - `usuarios` — `email` único, enum `PermissaoUsuario`, `deletado_em` para desativação lógica.
+    - `sessoes` — FK para `usuarios` (`ON DELETE RESTRICT`), índices em `usuario_id` e `expira_em`.
+- Migrações SQL em `prisma/migrations/` com prefixo de data (`AAAAMMDDhhmmss_descricao`).
+- O pacote exporta `@soluna/bd/prisma/client`, uma instância única de `PrismaClient` com o adaptador `pg`.
+
+## API — `apps/backend`
+
+Estrutura (arquitetura hexagonal simplificada):
+
+```
+src/
+├── servidor.ts                   cria o Fastify, registra plugins, tratador de erros e rotas
+├── compartilhados/
+│   ├── env.ts                    validação das variáveis de ambiente
+│   ├── tratador-erros.ts         converte erros em respostas { codigo, mensagem }
+│   └── @types/fastify-jwt.d.ts   tipos do payload JWT e decorators
+└── autenticacao/
+    ├── usuario.rota.ts           composição (instancia adaptadores/controllers) e rotas
+    ├── autenticacao.controller.ts login, renovação, logout
+    ├── usuario.controller.ts     endpoints de usuários; valida entrada com Zod
+    ├── autenticacao.middleware.ts verificarJwt e verificarPermissaoUsuario
+    ├── usuario.prisma.ts         UsuarioRepositorio → Prisma
+    ├── sessao.prisma.ts          SessaoRepositorio → Prisma
+    ├── bcrypt.repositorio.ts     CriptografiaRepositorio → bcryptjs (custo 10)
+    └── usuario.cursor.ts         codificação/validação do cursor em base64url
+```
+
+Fluxo de uma requisição: **rota → hooks `onRequest` (JWT, permissão) → controller (Zod) → caso de uso → repositório (Prisma)**. Erros sobem até `tratarErros`.
+
+### Endpoints
+
+| Método | Rota | Acesso | Resposta |
+| --- | --- | --- | --- |
+| POST | `/autenticacao/login` | público | `200 { accessToken }` + cookie `refreshToken` |
+| POST | `/autenticacao/renovar` | cookie de renovação | `200 { accessToken }` + novo cookie |
+| POST | `/autenticacao/logout` | cookie de renovação | `204`, remove o cookie |
+| POST | `/usuarios` | ADMIN | `201` |
+| GET | `/usuarios?limite=&cursor=` | ADMIN | `{ usuarios, proximoCursor, temProximaPagina }` |
+| GET | `/usuarios/perfil` | autenticado | dados do usuário |
+| PATCH | `/usuarios/perfil/nome` | autenticado | `204` (`{ novoNomeCompleto }`) |
+| PATCH | `/usuarios/perfil/email` | autenticado | `204` (`{ novoEmail }`) |
+| PATCH | `/usuarios/perfil/senha` | autenticado | `204` (`{ novaSenha }`) |
+| PATCH | `/usuarios/:id/permissao` | ADMIN | `204` (`{ novaPermissao }`) |
+| DELETE | `/usuarios/:id` | ADMIN | `204` (desativação lógica) |
+
+Os corpos são validados com `z.object(...).strict()`: campos extras geram `400 DADOS_INVALIDOS`. A listagem aceita `limite` de 1 a 100 (padrão 20).
+
+### Autenticação e sessões
+
+- **Access token** (namespace `access`): JWT com `sub` (usuário), `sid` (sessão) e `permissao`; validade de até 15 minutos; enviado em `Authorization: Bearer`.
+- **Refresh token** (namespace `refresh`): JWT com `sub`, `sid` e `jti` aleatório; enviado **apenas** no cookie `refreshToken` (`httpOnly`, `sameSite=strict`, `secure` em produção). A sessão dura 7 dias a partir do login.
+- No banco fica apenas o **SHA-256 do `jti`**. Cada renovação gera um novo `jti` e troca o hash de forma atômica (`updateMany` condicionado ao hash atual): um refresh token reutilizado é rejeitado.
+- `verificarJwt` valida o access token, a sessão (`sid` ativa e não revogada) e o usuário (existe e não está desativado) em toda requisição protegida, preenchendo `request.usuarioAutenticado`. Logout e desativação têm efeito imediato.
+- `verificarPermissaoUsuario('ADMIN')` lança `403 ACESSO_NEGADO` para outras permissões.
+
+### Formato de erro
+
+Toda falha responde `{ "codigo": string, "mensagem": string }`. Além dos códigos de domínio, o tratador usa `DADOS_INVALIDOS` (Zod), `TOKEN_INVALIDO` (erros `FST_JWT_*`), `REQUISICAO_INVALIDA` (outros 4xx) e `ERRO_INTERNO` (500, registrado em log).
+
+## Web — `apps/web`
+
+SPA React baseada no template TailAdmin.
+
+- [`src/sessao.ts`](../apps/web/src/sessao.ts): cliente da API. Todas as chamadas vão para `/api/...` com `credentials: 'same-origin'`. `renovar()` deduplica chamadas simultâneas e usa `navigator.locks` para serializar renovações entre abas (o servidor rotaciona o cookie a cada renovação).
+- [`src/App.tsx`](../apps/web/src/App.tsx): ao abrir, tenta `renovar()` para restaurar a sessão; estados `carregando`, `autenticado`, `desconectado` e `indisponivel`; renova a cada 14 minutos. Rotas: `/login` e `/` (dashboard).
+- `src/components/`: cards, gráficos, mapa e tabela do TailAdmin com **dados fictícios**.
+- Em desenvolvimento, o Vite faz proxy de `/api` para `http://127.0.0.1:${PORTA}`, removendo o prefixo. Em produção, o servidor web precisa fazer o mesmo e servir `index.html` nas rotas da SPA.
+
+Hoje a web usa só o cookie de renovação; o `accessToken` retornado ainda não é guardado nem enviado a outras rotas.
+
+## Testes
+
+| Pacote | Onde | Observações |
+| --- | --- | --- |
+| `modulos` | `modulos/test/modulos/**` | unitários de objetos de valor, entidades e casos de uso, com repositórios falsos (`vi.fn`); `vitest run --coverage` |
+| `backend` | `apps/backend/test/**` | rotas testadas com `app.inject`, Prisma/bcrypt substituídos via `vi.mock` e `SessaoMemoria`; teste de integração com PostgreSQL só roda com `TESTAR_POSTGRES=1` |
+| `web` | `apps/web/test/**` | cliente de sessão com `fetch` simulado |
+
+Regras do [`AGENTS.md`](../AGENTS.md): a descrição de todo teste começa com **"Deve"**, e cada teste verifica uma única regra.
+
+`npm test` na raiz roda os testes dos três pacotes. Para rodar só um: `npm test --workspace=@soluna/backend` (ou `@soluna/modulos`, `@soluna/web`).
+
+## Convenções
+
+- **Idioma**: código, nomes, mensagens e commits em português.
+- **Arquivos**: kebab-case com sufixo por papel — `.entidade.ts`, `.ov.ts` (objeto de valor), `.caso.de.uso.ts`, `.repositorio.ts`, `.controller.ts`, `.rota.ts`, `.prisma.ts`, `.middleware.ts`.
+- **Imports**: alias `@/` para o `src` do próprio pacote; `@soluna/<pacote>/...` entre pacotes.
+- **Commits**: Conventional Commits, ex.: `feat(usuarios): listar usuarios com paginacao por cursor`.
+- **Skills do Claude Code** (`.claude/skills/`): `entidade`, `objeto-valor` e `caso-de-uso` descrevem o passo a passo para criar cada tipo de artefato. Novas skills do projeto ficam em `.claude/skills/<nome>/SKILL.md`. O `CLAUDE.md` importa o `AGENTS.md`, então as regras do projeto valem também para o Claude Code.
+- **Coleção Bruno** (`bruno/soluna`): uma requisição por endpoint, ambiente `Local`; não salve senhas ou tokens nela.
+
+## Como adicionar uma funcionalidade
+
+1. **Domínio**: crie ou reutilize objetos de valor em `modulos/src/compartilhados`, a entidade em `modulos/src/<contexto>/modelo`, a interface de repositório em `provedores/` e o caso de uso em `casos-de-uso/`, com testes em `modulos/test/modulos/<contexto>`.
+2. **Banco**: altere `schema.prisma`, crie a migração em `apps/bd/prisma/migrations` e rode `npm run prisma:generate`.
+3. **API**: implemente o repositório Prisma no backend, um controller que valide a entrada com Zod e chame o caso de uso, e registre as rotas com os hooks `onRequest` adequados. Novos erros de domínio devem estender uma classe já mapeada em `tratador-erros.ts`.
+4. **Documentação manual**: adicione a requisição à coleção Bruno.
+
+## Pontos de atenção
+
+- Troque a senha do administrador criado pela migração inicial em qualquer ambiente que não seja local.

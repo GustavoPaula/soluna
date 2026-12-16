@@ -3,7 +3,7 @@
 Monorepo npm com Turborepo.
 
 apps/backend: servidor HTTP.
-apps/db: Prisma e migrações.
+apps/bd: Prisma e migrações.
 apps/web e apps/mobile: futuras aplicações.
 modulos: domínio e testes.
 tsconfig.json: configuração TypeScript compartilhada.
@@ -17,3 +17,5 @@ npm run build compila e npm test executa os testes.
 npm run prisma:generate gera o cliente e npm run prisma:migrate:up aplica migrações.
 
 Quando apps/web tiver package.json e script dev, npm run dev iniciará backend e web juntos. Para iniciar apenas o backend, use npm run dev:backend.
+
+A documentação de arquitetura está em [docs/ARQUITETURA.md](docs/ARQUITETURA.md).

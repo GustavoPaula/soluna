@@ -12,7 +12,7 @@
         "dev:backend": "turbo run dev --filter=./apps/backend",
         "dev:web": "turbo run dev --filter=./apps/web",
         "dev:mobile": "turbo run dev --filter=./apps/mobile",
-        "dev:db": "docker compose up soluna-bd",
+        "dev:db": "docker compose up postgres",
         "build": "turbo run build",
         "test": "turbo run test",
         "turbo:dev": "turbo run dev",

@@ -1,6 +1,6 @@
 # Skills do projeto
 
-Quando o usuário solicitar a criação de uma skill para este projeto, crie-a em `.agents/skills/<nome-da-skill>`.
+Quando o usuário solicitar a criação de uma skill para este projeto, crie-a em `.claude/skills/<nome-da-skill>/SKILL.md`, com frontmatter `name` e `description` (a descrição deve dizer quando usar a skill).
 
 # Testes
 
