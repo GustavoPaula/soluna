@@ -1,7 +1,7 @@
 import CasoDeUso from '@/compartilhados/caso-de-uso'
 import UsuarioRepositorio from '@/usuarios/provedores/usuario.repositorio'
 import CriptografiaRepositorio from '@/usuarios/provedores/criptografia.repositorio'
-import { Senha } from '@/compartilhados/senha.ov'
+import { Senha } from '@/usuarios/modelo/senha.ov'
 import { Usuario } from '@/usuarios/modelo/usuario.entidade'
 import { ErroDuplicidade } from '@/compartilhados/erros/erro-duplicidade'
 import Erros from '@/compartilhados/erros/constantes-erros'

@@ -1,7 +1,7 @@
 import { ObjetoValor } from '@/compartilhados/objeto-valor'
 import { ErroValidacao } from '@/compartilhados/erros/erro-validacao'
 import Erros from '@/compartilhados/erros/constantes-erros'
-import { DataCriacaoSessao } from '@/compartilhados/data-criacao-sessao.ov'
+import { DataCriacaoSessao } from '@/sessoes/modelo/data-criacao-sessao.ov'
 
 export class DataExpiracaoSessao extends ObjetoValor<DataExpiracaoSessao, Date> {
     private constructor(valor: Date) {

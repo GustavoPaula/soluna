@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { NomeCompleto } from '@/compartilhados/nome-completo.ov'
+import { NomeCompleto } from '@/usuarios/modelo/nome-completo.ov'
 import Erros from '@/compartilhados/erros/constantes-erros'
 
 describe('NomeCompleto', () => {

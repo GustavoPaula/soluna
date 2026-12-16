@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import Erros from '@/compartilhados/erros/constantes-erros'
-import { Senha } from '@/compartilhados/senha.ov'
+import { Senha } from '@/usuarios/modelo/senha.ov'
 
 describe('Senha', () => {
     test('Deve preservar uma senha válida e compará-la pelo valor', () => {

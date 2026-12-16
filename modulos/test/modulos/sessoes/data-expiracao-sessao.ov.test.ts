@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { DataExpiracaoSessao } from '@/compartilhados/data-expiracao-sessao.ov'
+import { DataExpiracaoSessao } from '@/sessoes/modelo/data-expiracao-sessao.ov'
 import { ErroValidacao } from '@/compartilhados/erros/erro-validacao'
 import Erros from '@/compartilhados/erros/constantes-erros'
 

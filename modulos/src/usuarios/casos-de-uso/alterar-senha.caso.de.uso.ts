@@ -1,5 +1,5 @@
 import CasoDeUso from '@/compartilhados/caso-de-uso'
-import { Senha } from '@/compartilhados/senha.ov'
+import { Senha } from '@/usuarios/modelo/senha.ov'
 import UsuarioRepositorio from '@/usuarios/provedores/usuario.repositorio'
 import CriptografiaRepositorio from '@/usuarios/provedores/criptografia.repositorio'
 import { ErroNaoEncontrado } from '@/compartilhados/erros/erro-nao-encontrado'

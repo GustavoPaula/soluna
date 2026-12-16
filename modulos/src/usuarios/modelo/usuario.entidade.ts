@@ -1,8 +1,8 @@
 import { Email } from '@/compartilhados/email.ov'
 import Entidade, { EntidadePropriedades } from '@/compartilhados/entidade'
-import { SenhaHash } from '@/compartilhados/senha-hash.ov'
-import { NomeCompleto } from '@/compartilhados/nome-completo.ov'
-import { PermissaoUsuario } from '@/compartilhados/permissao-usuario.ov'
+import { SenhaHash } from '@/usuarios/modelo/senha-hash.ov'
+import { NomeCompleto } from '@/usuarios/modelo/nome-completo.ov'
+import { PermissaoUsuario } from '@/usuarios/modelo/permissao-usuario.ov'
 
 export interface UsuarioPropriedades extends EntidadePropriedades<string> {
     nomeCompleto: string

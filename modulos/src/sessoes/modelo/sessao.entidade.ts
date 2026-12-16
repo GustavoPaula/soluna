@@ -1,9 +1,9 @@
 import Entidade, { type EntidadePropriedades } from '@/compartilhados/entidade'
 import { Id } from '@/compartilhados/id.ov'
-import { RefreshTokenHash } from '@/compartilhados/refresh-token-hash.ov'
-import { DataCriacaoSessao } from '@/compartilhados/data-criacao-sessao.ov'
-import { DataExpiracaoSessao } from '@/compartilhados/data-expiracao-sessao.ov'
-import { DataRevogacaoSessao } from '@/compartilhados/data-revogacao-sessao.ov'
+import { RefreshTokenHash } from '@/sessoes/modelo/refresh-token-hash.ov'
+import { DataCriacaoSessao } from '@/sessoes/modelo/data-criacao-sessao.ov'
+import { DataExpiracaoSessao } from '@/sessoes/modelo/data-expiracao-sessao.ov'
+import { DataRevogacaoSessao } from '@/sessoes/modelo/data-revogacao-sessao.ov'
 
 export interface SessaoPropriedades extends EntidadePropriedades<string> {
     usuarioId: string

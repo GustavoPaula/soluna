@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { PermissaoUsuario } from '@/compartilhados/permissao-usuario.ov'
+import { PermissaoUsuario } from '@/usuarios/modelo/permissao-usuario.ov'
 import Erros from '@/compartilhados/erros/constantes-erros'
 
 describe('PermissaoUsuario', () => {

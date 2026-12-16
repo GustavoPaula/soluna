@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { SenhaHash } from '@/compartilhados/senha-hash.ov'
+import { SenhaHash } from '@/usuarios/modelo/senha-hash.ov'
 import Erros from '@/compartilhados/erros/constantes-erros'
 
 describe('SenhaHash', () => {

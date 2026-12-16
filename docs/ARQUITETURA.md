@@ -79,7 +79,7 @@ O domínio (`modulos`) não conhece o backend, o Prisma nem o Fastify. O backend
 
 ## Domínio — `modulos`
 
-Organizado por contexto, cada um com `modelo/` (entidades), `provedores/` (interfaces de portas) e `casos-de-uso/`. O que é compartilhado fica em `compartilhados/`.
+Organizado por contexto, cada um com `modelo/` (entidades e objetos de valor do contexto), `provedores/` (interfaces de portas) e `casos-de-uso/`. O que é usado por mais de um contexto fica em `compartilhados/`.
 
 ```
 modulos/src/
@@ -87,14 +87,14 @@ modulos/src/
 │   ├── entidade.ts            classe base Entidade
 │   ├── objeto-valor.ts        classe base ObjetoValor
 │   ├── caso-de-uso.ts         interface CasoDeUso<Entrada, Saida>
-│   ├── *.ov.ts                objetos de valor
+│   ├── id.ov.ts, email.ov.ts  objetos de valor usados por mais de um contexto
 │   └── erros/                 hierarquia de erros e códigos
 ├── usuarios/
-│   ├── modelo/usuario.entidade.ts
+│   ├── modelo/                Usuario e objetos de valor (Senha, SenhaHash, NomeCompleto, PermissaoUsuario)
 │   ├── provedores/            UsuarioRepositorio, CriptografiaRepositorio, tipos de listagem
 │   └── casos-de-uso/
 └── sessoes/
-    ├── modelo/sessao.entidade.ts
+    ├── modelo/                Sessao e objetos de valor (RefreshTokenHash, datas da sessão)
     ├── provedores/sessao.repositorio.ts
     └── casos-de-uso/
 ```
@@ -244,7 +244,7 @@ Regras do [`AGENTS.md`](../AGENTS.md): a descrição de todo teste começa com *
 
 ## Como adicionar uma funcionalidade
 
-1. **Domínio**: crie ou reutilize objetos de valor em `modulos/src/compartilhados`, a entidade em `modulos/src/<contexto>/modelo`, a interface de repositório em `provedores/` e o caso de uso em `casos-de-uso/`, com testes em `modulos/test/modulos/<contexto>`.
+1. **Domínio**: crie ou reutilize objetos de valor em `modulos/src/<contexto>/modelo` (ou em `compartilhados`, se mais de um contexto os usar), a entidade em `modulos/src/<contexto>/modelo`, a interface de repositório em `provedores/` e o caso de uso em `casos-de-uso/`, com testes em `modulos/test/modulos/<contexto>`.
 2. **Banco**: altere `schema.prisma`, crie a migração em `apps/bd/prisma/migrations` e rode `npm run prisma:generate`.
 3. **API**: implemente o repositório Prisma no backend, um controller que valide a entrada com Zod e chame o caso de uso, e registre as rotas com os hooks `onRequest` adequados. Novos erros de domínio devem estender uma classe já mapeada em `tratador-erros.ts`.
 4. **Documentação manual**: adicione a requisição à coleção Bruno.

@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest'
-import { RefreshTokenHash } from '@/compartilhados/refresh-token-hash.ov'
+import { RefreshTokenHash } from '@/sessoes/modelo/refresh-token-hash.ov'
 import { ErroValidacao } from '@/compartilhados/erros/erro-validacao'
 import Erros from '@/compartilhados/erros/constantes-erros'
 
