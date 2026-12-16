@@ -12,13 +12,14 @@ describe('Usuario', () => {
         permissao: 'MEMBRO'
     }
 
-    test('Deve criar um usuário com os valores validados e acesso aos objetos de valor', () => {
-        const usuario = Usuario.criar(dados)
+    test('Deve criar um usuário com os valores validados', () => {
+        const usuario = Usuario.criar({ ...dados, nomeCompleto: ' Maria Silva ', email: 'Maria@Example.com' })
 
-        expect(usuario.$nomeCompleto.valor).toBe(dados.nomeCompleto)
-        expect(usuario.$email.valor).toBe(dados.email)
-        expect(usuario.$senha?.valor).toBe(hash)
-        expect(usuario.$permissao.valor).toBe(dados.permissao)
+        expect(usuario.nomeCompleto).toBe(dados.nomeCompleto)
+        expect(usuario.email).toBe(dados.email)
+        expect(usuario.senha).toBe(hash)
+        expect(usuario.permissao).toBe(dados.permissao)
+        expect(usuario.deletadoEm).toBeNull()
     })
 
     test('Deve retornar o primeiro erro de validação dos atributos', () => {
@@ -33,7 +34,6 @@ describe('Usuario', () => {
     test('Deve permitir usuário sem senha', () => {
         const usuario = Usuario.criar({ ...dados, senha: undefined })
         expect(usuario.senha).toBeUndefined()
-        expect(usuario.$senha).toBeUndefined()
     })
 
     test('Deve clonar com alterações parciais preservando a identidade e os demais valores', () => {
@@ -50,7 +50,6 @@ describe('Usuario', () => {
         const copia = usuario.semSenha()
         expect(copia.id.valor).toBe(usuario.id.valor)
         expect(copia.senha).toBeUndefined()
-        expect(copia.$senha).toBeUndefined()
         expect(usuario.senha).toBe(hash)
     })
 

@@ -34,7 +34,7 @@ export class Usuario extends Entidade<Usuario, UsuarioPropriedades> {
     }
 
     ehAdmin(): boolean {
-        return this.$permissao.ehAdmin()
+        return PermissaoUsuario.criar(this.permissao).ehAdmin()
     }
 
     estaAtivo(): boolean {
@@ -68,22 +68,6 @@ export class Usuario extends Entidade<Usuario, UsuarioPropriedades> {
 
     get senha(): string | undefined {
         return this.#senha
-    }
-
-    get $nomeCompleto(): NomeCompleto {
-        return NomeCompleto.criar(this.nomeCompleto)
-    }
-
-    get $email(): Email {
-        return Email.criar(this.email)
-    }
-
-    get $senha(): SenhaHash | undefined {
-        return this.senha ? SenhaHash.criar(this.senha) : undefined
-    }
-
-    get $permissao(): PermissaoUsuario {
-        return PermissaoUsuario.criar(this.permissao)
     }
 
     paraJSON() {

@@ -103,47 +103,70 @@ O pacote é exportado como `@soluna/modulos/<caminho>` (ex.: `@soluna/modulos/us
 
 ### Blocos de construção
 
-**Objeto de valor** ([`objeto-valor.ts`](../modulos/src/compartilhados/objeto-valor.ts)) — imutável, comparado por valor (`igual`, `diferente`, `paraString`). Padrão de implementação: construtor privado, `static criar(...)` que chama `private static validar(...)` e lança `ErroValidacao` com um código de [`constantes-erros.ts`](../modulos/src/compartilhados/erros/constantes-erros.ts).
+**Objeto de valor** ([`objeto-valor.ts`](../modulos/src/compartilhados/objeto-valor.ts)) — imutável, comparado por valor (`igual`, `diferente`, `paraString`). Padrão de implementação: construtor privado, `static criar(...)` que normaliza o valor quando necessário, chama `private static validar(...)` e lança `ErroValidacao` com um código de [`constantes-erros.ts`](../modulos/src/compartilhados/erros/constantes-erros.ts).
 
-| Objeto de valor | Regras |
-| --- | --- |
-| `Id` | UUID válido; gera v4 se omitido; normaliza para minúsculas |
-| `Email` | não vazio, ≤ 120 caracteres, formato RFC simplificado, parte local ≤ 64 |
-| `NomeCompleto` | só letras e espaços, sem espaços duplos, com sobrenome, 10–100 caracteres |
-| `Senha` | 6–50 caracteres, sem espaços, ≤ 72 bytes (limite do bcrypt) |
-| `SenhaHash` | formato de hash bcrypt |
-| `PermissaoUsuario` | `ADMIN` ou `MEMBRO` |
-| `RefreshTokenHash` | SHA-256 em hexadecimal (64 caracteres) |
-| `DataCriacaoSessao`, `DataExpiracaoSessao`, `DataRevogacaoSessao` | datas válidas; expiração posterior à criação; revogação opcional |
+| Objeto de valor | Contexto | Regras |
+| --- | --- | --- |
+| `Id` | compartilhado | UUID válido; gera v4 se omitido; normaliza para minúsculas |
+| `Email` | compartilhado | remove espaços das pontas e converte para minúsculas; não vazio, ≤ 120 caracteres, formato RFC simplificado, parte local ≤ 64 |
+| `NomeCompleto` | usuários | remove espaços das pontas; só letras e espaços, sem espaços duplos, com sobrenome, 10–100 caracteres |
+| `Senha` | usuários | 6–50 caracteres, sem espaços, ≤ 72 bytes (limite do bcrypt) |
+| `SenhaHash` | usuários | formato de hash bcrypt |
+| `PermissaoUsuario` | usuários | `ADMIN` ou `MEMBRO` (tipo `Permissao`); `ehAdmin()` |
+| `DataDesativacao` | usuários | data válida ou `null` (usuário ativo) |
+| `RefreshTokenHash` | sessões | SHA-256 em hexadecimal (64 caracteres) |
+| `DataCriacaoSessao`, `DataExpiracaoSessao`, `DataRevogacaoSessao` | sessões | datas válidas; expiração posterior à criação; revogação opcional |
 
-**Entidade** ([`entidade.ts`](../modulos/src/compartilhados/entidade.ts)) — identidade por `Id`, propriedades congeladas, igualdade por id e `clonar(novasPropriedades)`, que passa pelo construtor e portanto **revalida** tudo. As entidades concretas usam construtor privado + `static criar` e validam cada atributo com o respectivo objeto de valor.
+**Entidade** ([`entidade.ts`](../modulos/src/compartilhados/entidade.ts)) — identidade por `Id`, propriedades congeladas, igualdade por id e `clonar(novasPropriedades)`, que passa pelo construtor e portanto **revalida** tudo. As entidades concretas usam construtor privado + `static criar`, validam cada atributo com o respectivo objeto de valor e expõem métodos de comportamento que retornam uma **nova instância**.
 
-- `Usuario`: `nomeCompleto`, `email`, `senha` (hash, opcional e privada), `permissao`, `deletadoEm`. `semSenha()` devolve um clone sem o hash; `paraJSON()` expõe apenas `id`, `nomeCompleto`, `email` e `permissao`. Getters `$email`, `$senha` etc. devolvem os objetos de valor.
-- `Sessao`: `usuarioId`, `refreshTokenHash`, `criadaEm`, `expiraEm`, `revogadaEm`; `estaAtiva(agora)` e `foiRevogada()`.
+- `Usuario`: `nomeCompleto`, `email`, `senha` (hash, opcional e privada), `permissao`, `deletadoEm`.
+    - Consultas: `ehAdmin()`, `estaAtivo()`.
+    - Alterações: `alterarNomeCompleto`, `alterarEmail`, `alterarSenha(hash)`, `alterarPermissao`, `desativar(agora)` (não altera um usuário já desativado).
+    - `semSenha()` devolve um clone sem o hash; `paraJSON()` expõe apenas `id`, `nomeCompleto`, `email` e `permissao`.
+- `Sessao`: `usuarioId`, `refreshTokenHash`, `criadaEm`, `expiraEm`, `revogadaEm`.
+    - `Sessao.iniciar({ usuarioId, refreshTokenHash, agora })` cria uma sessão que expira em `DURACAO_SESSAO_EM_SEGUNDOS` (7 dias).
+    - `estaAtiva(agora)`, `foiRevogada()` e `segundosRestantes(agora)`.
 
-**Caso de uso** — classe exportada por padrão, sufixo `CasoDeUso`, dependências (interfaces) injetadas no construtor, método `executar(dados, idUsuarioLogado?)`.
+**Caso de uso** — classe exportada por padrão, sufixo `CasoDeUso`, dependências (interfaces) injetadas no construtor. Todo caso de uso exporta `type DadosEntrada`, implementa `CasoDeUso<DadosEntrada, Saida>` e recebe os dados em um único objeto: `executar(dados, idUsuarioLogado?)`. Quem faz a operação chega por `idUsuarioLogado`.
+
+**Provedores** (`<contexto>/provedores/`) — interfaces que o backend implementa:
+
+- `UsuarioRepositorio`: `salvar`, `atualizar(usuario)` (preserva o hash quando o usuário vem sem senha), `buscarPorEmail`, `buscarPorId`, `listar`, `contarAdministradoresAtivos`.
+- `SessaoRepositorio`: `criar`, `buscarAtiva`, `rotacionar`, `revogar`, `revogarTodasDoUsuario`.
+- `ProvedorHashSenha`: `gerar(senha)` e `comparar(senha, hash)`.
 
 **Erros** — todos estendem `ErroAplicacao(codigo, mensagem)`. O nome da classe determina o status HTTP no backend:
 
-| Classe | HTTP |
-| --- | --- |
-| `ErroValidacao` | 400 |
-| `ErroNaoAutenticado` | 401 |
-| `ErroNaoAutorizado` | 403 |
-| `ErroNaoEncontrado` | 404 |
-| `ErroDuplicidade` | 409 |
+| Classe | HTTP | Exemplo |
+| --- | --- | --- |
+| `ErroValidacao` | 400 | e-mail em formato inválido |
+| `ErroNaoAutenticado` | 401 | credenciais inválidas, sessão inválida, usuário logado desativado |
+| `ErroNaoAutorizado` | 403 | solicitante não é administrador ativo |
+| `ErroNaoEncontrado` | 404 | usuário inexistente |
+| `ErroDuplicidade` | 409 | e-mail já cadastrado |
+| `ErroRegraNegocio` | 422 | alterar um usuário desativado, remover o último administrador |
+
+### Regras de negócio
+
+- **Autorização no domínio**: cadastrar, listar, alterar permissão e desativar usuários exigem um administrador ativo (`exigirAdministrador`). O middleware do backend continua como primeira barreira.
+- **Usuário ativo**: as operações sobre o próprio perfil exigem que o usuário logado exista e esteja ativo (`buscarUsuarioAtivo`). Usuários desativados não fazem login.
+- **Último administrador**: não é possível rebaixar nem desativar o último administrador ativo, nem ele mesmo (`impedirRemocaoUltimoAdministrador`). A contagem e a gravação não rodam numa transação; dois pedidos simultâneos podem passar.
+- **Desativação**: grava `deletadoEm` (*soft delete*), é idempotente e revoga todas as sessões ativas do usuário.
+- **E-mail único**: a unicidade considera o e-mail normalizado (minúsculas, sem espaços nas pontas).
+
+As verificações compartilhadas ficam em [`verificacoes-usuario.ts`](../modulos/src/usuarios/casos-de-uso/verificacoes-usuario.ts).
 
 ### Casos de uso
 
 | Contexto | Caso de uso | Resumo |
 | --- | --- | --- |
-| usuários | `AdicionarUsuario` | valida senha, rejeita e-mail duplicado, gera hash e salva |
+| usuários | `AdicionarUsuario` | admin; valida senha, rejeita e-mail duplicado, gera hash e salva |
 | usuários | `AutenticacaoUsuario` | confere e-mail/senha; usuários desativados não entram |
-| usuários | `BuscarPerfilUsuario` | retorna o usuário logado sem senha |
-| usuários | `AlterarNomeCompleto`, `AlterarEmail`, `AlterarSenha` | alteram dados do próprio usuário (e-mail continua único) |
-| usuários | `AlterarPermissaoUsuario` | muda a permissão; recusa usuários desativados |
-| usuários | `DesativarUsuario` | *soft delete* (`deletadoEm`); só admin ativo; idempotente |
-| usuários | `ListarUsuarios` | lista ativos com paginação por cursor |
+| usuários | `BuscarPerfilUsuario` | retorna o usuário ativo sem senha |
+| usuários | `AlterarNomeCompleto`, `AlterarEmail`, `AlterarSenha` | alteram dados do próprio usuário ativo (e-mail continua único) |
+| usuários | `AlterarPermissaoUsuario` | admin; recusa usuários desativados e o rebaixamento do último administrador |
+| usuários | `DesativarUsuario` | admin; desativa, revoga sessões, protege o último administrador; idempotente |
+| usuários | `ListarUsuarios` | admin; lista ativos com paginação por cursor |
 | usuários | `ValidarSessaoUsuario` | garante que o usuário do token existe e está ativo |
 | sessões | `CriarSessao`, `ValidarSessao`, `RenovarSessao`, `EncerrarSessao` | ciclo de vida da sessão de refresh token |
 
@@ -151,9 +174,9 @@ O pacote é exportado como `@soluna/modulos/<caminho>` (ex.: `@soluna/modulos/us
 
 - Schema em [`schema.prisma`](../apps/bd/prisma/schema.prisma); o cliente é gerado em CommonJS em `prisma/generated` (não versionado).
 - Tabelas em snake_case mapeadas para campos camelCase:
-    - `usuarios` — `email` único, enum `PermissaoUsuario`, `deletado_em` para desativação lógica.
+    - `usuarios` — `email` único (o domínio grava sempre normalizado), enum `PermissaoUsuario`, `deletado_em` para desativação lógica.
     - `sessoes` — FK para `usuarios` (`ON DELETE RESTRICT`), índices em `usuario_id` e `expira_em`.
-- Migrações SQL em `prisma/migrations/` com prefixo de data (`AAAAMMDDhhmmss_descricao`).
+- Migrações SQL em `prisma/migrations/` com prefixo de data (`AAAAMMDDhhmmss_descricao`). A migração `20261216000000_normalizar_email_usuarios` converte os e-mails existentes para minúsculas e falha se houver duplicados ao ignorar maiúsculas.
 - O pacote exporta `@soluna/bd/prisma/client`, uma instância única de `PrismaClient` com o adaptador `pg`.
 
 ## API — `apps/backend`
@@ -193,18 +216,18 @@ Fluxo de uma requisição: **rota → hooks `onRequest` (JWT, permissão) → co
 | PATCH | `/usuarios/perfil/nome` | autenticado | `204` (`{ novoNomeCompleto }`) |
 | PATCH | `/usuarios/perfil/email` | autenticado | `204` (`{ novoEmail }`) |
 | PATCH | `/usuarios/perfil/senha` | autenticado | `204` (`{ novaSenha }`) |
-| PATCH | `/usuarios/:id/permissao` | ADMIN | `204` (`{ novaPermissao }`) |
-| DELETE | `/usuarios/:id` | ADMIN | `204` (desativação lógica) |
+| PATCH | `/usuarios/:id/permissao` | ADMIN | `204` (`{ novaPermissao }`); `422` para usuário desativado ou último administrador |
+| DELETE | `/usuarios/:id` | ADMIN | `204` (desativação lógica e revogação das sessões); `422` para o último administrador |
 
 Os corpos são validados com `z.object(...).strict()`: campos extras geram `400 DADOS_INVALIDOS`. A listagem aceita `limite` de 1 a 100 (padrão 20).
 
 ### Autenticação e sessões
 
 - **Access token** (namespace `access`): JWT com `sub` (usuário), `sid` (sessão) e `permissao`; validade de até 15 minutos; enviado em `Authorization: Bearer`.
-- **Refresh token** (namespace `refresh`): JWT com `sub`, `sid` e `jti` aleatório; enviado **apenas** no cookie `refreshToken` (`httpOnly`, `sameSite=strict`, `secure` em produção). A sessão dura 7 dias a partir do login.
+- **Refresh token** (namespace `refresh`): JWT com `sub`, `sid` e `jti` aleatório; enviado **apenas** no cookie `refreshToken` (`httpOnly`, `sameSite=strict`, `secure` em produção). A sessão dura 7 dias a partir do login (`Sessao.iniciar` no domínio).
 - No banco fica apenas o **SHA-256 do `jti`**. Cada renovação gera um novo `jti` e troca o hash de forma atômica (`updateMany` condicionado ao hash atual): um refresh token reutilizado é rejeitado.
-- `verificarJwt` valida o access token, a sessão (`sid` ativa e não revogada) e o usuário (existe e não está desativado) em toda requisição protegida, preenchendo `request.usuarioAutenticado`. Logout e desativação têm efeito imediato.
-- `verificarPermissaoUsuario('ADMIN')` lança `403 ACESSO_NEGADO` para outras permissões.
+- `verificarJwt` valida o access token, a sessão (`sid` ativa e não revogada) e o usuário (existe e não está desativado) em toda requisição protegida, preenchendo `request.usuarioAutenticado`. Logout e desativação têm efeito imediato, e a desativação também revoga as sessões no banco.
+- `verificarPermissaoUsuario('ADMIN')` lança `403 ACESSO_NEGADO` para outras permissões. É a primeira barreira: os casos de uso repetem a verificação no domínio.
 
 ### Formato de erro
 
@@ -236,7 +259,7 @@ Regras do [`AGENTS.md`](../AGENTS.md): a descrição de todo teste começa com *
 ## Convenções
 
 - **Idioma**: código, nomes, mensagens e commits em português.
-- **Arquivos**: kebab-case com sufixo por papel — `.entidade.ts`, `.ov.ts` (objeto de valor), `.caso.de.uso.ts`, `.repositorio.ts`, `.controller.ts`, `.rota.ts`, `.prisma.ts`, `.middleware.ts`.
+- **Arquivos**: kebab-case com sufixo por papel — `.entidade.ts`, `.ov.ts` (objeto de valor), `.caso.de.uso.ts`, `.repositorio.ts`, `.provedor.ts`, `.controller.ts`, `.rota.ts`, `.prisma.ts`, `.middleware.ts`.
 - **Imports**: alias `@/` para o `src` do próprio pacote; `@soluna/<pacote>/...` entre pacotes.
 - **Commits**: Conventional Commits, ex.: `feat(usuarios): listar usuarios com paginacao por cursor`.
 - **Skills do Claude Code** (`.claude/skills/`): `entidade`, `objeto-valor` e `caso-de-uso` descrevem o passo a passo para criar cada tipo de artefato. Novas skills do projeto ficam em `.claude/skills/<nome>/SKILL.md`. O `CLAUDE.md` importa o `AGENTS.md`, então as regras do projeto valem também para o Claude Code.
@@ -244,7 +267,7 @@ Regras do [`AGENTS.md`](../AGENTS.md): a descrição de todo teste começa com *
 
 ## Como adicionar uma funcionalidade
 
-1. **Domínio**: crie ou reutilize objetos de valor em `modulos/src/<contexto>/modelo` (ou em `compartilhados`, se mais de um contexto os usar), a entidade em `modulos/src/<contexto>/modelo`, a interface de repositório em `provedores/` e o caso de uso em `casos-de-uso/`, com testes em `modulos/test/modulos/<contexto>`.
+1. **Domínio**: crie ou reutilize objetos de valor em `modulos/src/<contexto>/modelo` (ou em `compartilhados`, se mais de um contexto os usar), a entidade em `modulos/src/<contexto>/modelo`, a interface de repositório em `provedores/` e o caso de uso em `casos-de-uso/` (com `DadosEntrada`; regras de comportamento ficam na entidade), com testes em `modulos/test/modulos/<contexto>`.
 2. **Banco**: altere `schema.prisma`, crie a migração em `apps/bd/prisma/migrations` e rode `npm run prisma:generate`.
 3. **API**: implemente o repositório Prisma no backend, um controller que valide a entrada com Zod e chame o caso de uso, e registre as rotas com os hooks `onRequest` adequados. Novos erros de domínio devem estender uma classe já mapeada em `tratador-erros.ts`.
 4. **Documentação manual**: adicione a requisição à coleção Bruno.
@@ -252,3 +275,5 @@ Regras do [`AGENTS.md`](../AGENTS.md): a descrição de todo teste começa com *
 ## Pontos de atenção
 
 - Troque a senha do administrador criado pela migração inicial em qualquer ambiente que não seja local.
+- Depois de atualizar o código, aplique as migrações com `npm run prisma:migrate:up`. Se a normalização de e-mails falhar por duplicidade, resolva os registros duplicados e aplique de novo.
+- A regra do último administrador não usa transação (veja [Regras de negócio](#regras-de-negócio)).

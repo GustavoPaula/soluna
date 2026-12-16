@@ -9,16 +9,6 @@ describe('Email', () => {
         expect(email.valor).toBe('fulano@zmail.com')
     })
 
-    test('Deve retornar a parte local do email', () => {
-        const email = Email.criar('nome.sobrenome+loja@sub.exemplo.com.br')
-        expect(email.parteLocal()).toBe('nome.sobrenome+loja')
-    })
-
-    test('Deve retornar o domínio do email', () => {
-        const email = Email.criar('nome.sobrenome+loja@sub.exemplo.com.br')
-        expect(email.dominio()).toBe('sub.exemplo.com.br')
-    })
-
     test('Deve comparar emails pelo valor', () => {
         expect(Email.criar('fulano@zmail.com').igual(Email.criar('fulano@zmail.com'))).toBe(true)
     })

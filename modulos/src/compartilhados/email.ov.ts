@@ -13,14 +13,6 @@ export class Email extends ObjetoValor<Email, string> {
         return new Email(valor)
     }
 
-    public parteLocal(): string {
-        return this.valor.slice(0, this.valor.indexOf('@'))
-    }
-
-    public dominio(): string {
-        return this.valor.slice(this.valor.indexOf('@') + 1)
-    }
-
     private static validar(email: string): void {
         const formatoEmail =
             /^[a-zA-Z0-9!#$%&'*+/=?^_`{|}~-]+(?:\.[a-zA-Z0-9!#$%&'*+/=?^_`{|}~-]+)*@[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?(?:\.[a-zA-Z0-9](?:[a-zA-Z0-9-]{0,61}[a-zA-Z0-9])?)+(?![\s\S])/

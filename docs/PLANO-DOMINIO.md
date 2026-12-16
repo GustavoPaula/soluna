@@ -1,5 +1,22 @@
 # Plano de ação — domínio (`modulos`)
 
+> **Status: concluído em 16/12/2026.** O estado atual do domínio está descrito em [ARQUITETURA.md](ARQUITETURA.md). Este arquivo fica como registro das decisões.
+>
+> | Tarefa | Commit |
+> | --- | --- |
+> | T1 | `2b11ab9` refactor(modulos): mover objetos de valor para seus contextos |
+> | T2 | `b191a1e` fix(usuarios): normalizar e-mail para evitar duplicidade |
+> | T3 | `19eb5ec` fix(usuarios): remover espacos nas pontas do nome completo |
+> | T4 | `4f1abdc` refactor(erros): adicionar erro de regra de negocio e revisar codigos |
+> | T5 | `8ca2c78` refactor(usuarios): mover regras para a entidade e simplificar repositorio |
+> | T6 | `6b3d021` feat(usuarios): validar autorizacao e usuario ativo no dominio |
+> | T7 | `1a1e354` feat(usuarios): proteger ultimo administrador e revogar sessoes ao desativar |
+> | T8 | `cf64ef2` refactor(sessoes): padronizar casos de uso e definir duracao no dominio |
+> | T9 | `0c22866` refactor(usuarios): renomear provedor de hash de senha |
+> | T10 | limpeza e documentação |
+>
+> Diferenças em relação ao plano: a conversão de `BuscarPerfilUsuario`, `ValidarSessaoUsuario` e `ListarUsuarios` para `DadosEntrada` foi feita na T6, junto com as demais mudanças nesses casos de uso. Em vez de manter só os getters `$...` em uso, todos foram removidos, porque `ehAdmin()` passou a usar `PermissaoUsuario` diretamente.
+
 Objetivo: corrigir os bugs e as inconsistências encontrados na revisão do domínio e deixar as regras de negócio dentro de `modulos`, testadas e independentes do backend HTTP.
 
 Cada tarefa abaixo é entregue em **um commit** (Conventional Commits), com testes que começam com "Deve" e com `npm test` passando na raiz. Quando uma tarefa muda a interface de um caso de uso ou de um repositório, o backend (`apps/backend`) é ajustado **no mesmo commit**, para que a `main` nunca fique quebrada.
