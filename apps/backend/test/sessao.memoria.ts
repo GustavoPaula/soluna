@@ -22,4 +22,9 @@ export class SessaoMemoria implements SessaoRepositorio {
         this.sessoes.set(id, sessao.clonar({ revogadaEm: agora }))
         return true
     }
+    async revogarTodasDoUsuario(usuarioId: string, agora: Date) {
+        for (const [id, sessao] of this.sessoes) {
+            if (sessao.usuarioId === usuarioId && !sessao.foiRevogada()) this.sessoes.set(id, sessao.clonar({ revogadaEm: agora }))
+        }
+    }
 }

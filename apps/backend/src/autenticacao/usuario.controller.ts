@@ -2,6 +2,7 @@ import type { FastifyReply, FastifyRequest } from 'fastify'
 import { z } from 'zod'
 import type UsuarioRepositorio from '@soluna/modulos/usuarios/provedores/usuario.repositorio'
 import type CriptografiaRepositorio from '@soluna/modulos/usuarios/provedores/criptografia.repositorio'
+import type SessaoRepositorio from '@soluna/modulos/sessoes/provedores/sessao.repositorio'
 import AdicionarUsuario from '@soluna/modulos/usuarios/casos-de-uso/adicionar-usuario.caso.de.uso'
 import BuscarPerfilUsuario from '@soluna/modulos/usuarios/casos-de-uso/buscar-perfil-usuario.caso.de.uso'
 import AlterarEmail from '@soluna/modulos/usuarios/casos-de-uso/alterar-email.caso.de.uso'
@@ -22,7 +23,8 @@ const esquemaListagemUsuarios = z
 export default class UsuarioController {
     constructor(
         private readonly repositorio: UsuarioRepositorio,
-        private readonly criptografia: CriptografiaRepositorio
+        private readonly criptografia: CriptografiaRepositorio,
+        private readonly sessoes: SessaoRepositorio
     ) {}
 
     async cadastrar(request: FastifyRequest, reply: FastifyReply) {
@@ -83,7 +85,7 @@ export default class UsuarioController {
 
     async desativar(request: FastifyRequest, reply: FastifyReply) {
         const { id: idUsuario } = z.object({ id: z.uuid() }).parse(request.params)
-        await new DesativarUsuario(this.repositorio).executar({ idUsuario }, request.user.sub)
+        await new DesativarUsuario(this.repositorio, this.sessoes).executar({ idUsuario }, request.user.sub)
         return reply.status(204).send()
     }
 }

@@ -5,4 +5,5 @@ export default interface SessaoRepositorio {
     buscarAtiva(id: string, usuarioId: string, agora: Date): Promise<Sessao | null>
     rotacionar(id: string, usuarioId: string, hashAtual: string, novoHash: string, agora: Date): Promise<boolean>
     revogar(id: string, usuarioId: string, hashAtual: string, agora: Date): Promise<boolean>
+    revogarTodasDoUsuario(usuarioId: string, agora: Date): Promise<void>
 }

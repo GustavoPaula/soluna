@@ -1,4 +1,5 @@
 import { describe, expect, test, vi } from 'vitest'
+import { ErroRegraNegocio } from '@/compartilhados/erros/erro-regra-negocio'
 import { Usuario } from '@/usuarios/modelo/usuario.entidade'
 import DesativarUsuarioCasoDeUso from '@/usuarios/casos-de-uso/desativar-usuario.caso.de.uso'
 import Erros from '@/compartilhados/erros/constantes-erros'
@@ -14,9 +15,11 @@ describe('DesativarUsuarioCasoDeUso', () => {
             buscarPorId: vi.fn().mockImplementation(async (id: string) => (id === administrador.id.valor ? administrador : usuario)),
             buscarPorEmail: vi.fn(),
             salvar: vi.fn(),
-            atualizar: vi.fn().mockResolvedValue(undefined)
+            atualizar: vi.fn().mockResolvedValue(undefined),
+            contarAdministradoresAtivos: vi.fn().mockResolvedValue(2)
         }
-        return { repositorio, caso: new DesativarUsuarioCasoDeUso(repositorio) }
+        const sessoes = { criar: vi.fn(), buscarAtiva: vi.fn(), rotacionar: vi.fn(), revogar: vi.fn(), revogarTodasDoUsuario: vi.fn().mockResolvedValue(undefined) }
+        return { repositorio, sessoes, caso: new DesativarUsuarioCasoDeUso(repositorio, sessoes) }
     }
 
     test('Deve registrar a data ao desativar um usuário ativo', async () => {
@@ -89,5 +92,43 @@ describe('DesativarUsuarioCasoDeUso', () => {
 
         await expect(caso.executar(dados, administrador.id.valor)).rejects.toMatchObject({ codigo: Erros.ACESSO_NEGADO })
         expect(repositorio.atualizar).not.toHaveBeenCalled()
+    })
+
+    test('Deve impedir a desativação do último administrador ativo, inclusive por ele mesmo', async () => {
+        const { repositorio, sessoes, caso } = preparar()
+        repositorio.buscarPorId.mockResolvedValue(administrador)
+        repositorio.contarAdministradoresAtivos.mockResolvedValue(1)
+
+        const resultado = caso.executar({ idUsuario: administrador.id.valor }, administrador.id.valor)
+        await expect(resultado).rejects.toBeInstanceOf(ErroRegraNegocio)
+        await expect(resultado).rejects.toMatchObject({ codigo: Erros.ULTIMO_ADMINISTRADOR })
+        expect(repositorio.atualizar).not.toHaveBeenCalled()
+        expect(sessoes.revogarTodasDoUsuario).not.toHaveBeenCalled()
+    })
+
+    test('Deve permitir desativar um administrador quando existe outro ativo', async () => {
+        const { repositorio, caso } = preparar()
+        repositorio.buscarPorId.mockResolvedValue(administrador)
+        repositorio.contarAdministradoresAtivos.mockResolvedValue(2)
+
+        await caso.executar({ idUsuario: administrador.id.valor }, administrador.id.valor)
+        expect(repositorio.atualizar).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: administrador.id, deletadoEm: expect.any(Date) }))
+    })
+
+    test('Deve revogar as sessões do usuário desativado', async () => {
+        const { repositorio, sessoes, caso } = preparar()
+
+        await caso.executar(dados, administrador.id.valor)
+
+        const desativado = repositorio.atualizar.mock.calls[0]![0] as Usuario
+        expect(sessoes.revogarTodasDoUsuario).toHaveBeenCalledExactlyOnceWith(usuario.id.valor, desativado.deletadoEm)
+    })
+
+    test('Deve manter as sessões quando o usuário já estiver desativado', async () => {
+        const { repositorio, sessoes, caso } = preparar()
+        repositorio.buscarPorId.mockResolvedValueOnce(administrador).mockResolvedValueOnce(usuario.desativar(new Date('2026-01-01')))
+
+        await caso.executar(dados, administrador.id.valor)
+        expect(sessoes.revogarTodasDoUsuario).not.toHaveBeenCalled()
     })
 })

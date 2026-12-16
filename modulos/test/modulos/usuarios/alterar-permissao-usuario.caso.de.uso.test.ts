@@ -20,6 +20,7 @@ describe('AlterarPermissaoUsuarioCasoDeUso', () => {
             buscarPorEmail: vi.fn(),
             salvar: vi.fn(),
             atualizar: vi.fn().mockResolvedValue(undefined),
+            contarAdministradoresAtivos: vi.fn().mockResolvedValue(2)
         }
         return { repositorio, caso: new AlterarPermissaoUsuarioCasoDeUso(repositorio) }
     }
@@ -87,5 +88,32 @@ describe('AlterarPermissaoUsuarioCasoDeUso', () => {
 
         await expect(caso.executar({ idUsuario: usuario.id.valor, novaPermissao: 'ADMIN' }, administrador.id.valor)).rejects.toMatchObject({ codigo: Erros.ACESSO_NEGADO })
         expect(repositorio.atualizar).not.toHaveBeenCalled()
+    })
+
+    test('Deve impedir o rebaixamento do último administrador ativo', async () => {
+        const alvo = usuario.alterarPermissao('ADMIN')
+        const { repositorio, caso } = preparar(alvo)
+        repositorio.contarAdministradoresAtivos.mockResolvedValue(1)
+
+        const resultado = caso.executar({ idUsuario: alvo.id.valor, novaPermissao: 'MEMBRO' }, administrador.id.valor)
+        await expect(resultado).rejects.toBeInstanceOf(ErroRegraNegocio)
+        await expect(resultado).rejects.toMatchObject({ codigo: Erros.ULTIMO_ADMINISTRADOR })
+        expect(repositorio.atualizar).not.toHaveBeenCalled()
+    })
+
+    test('Deve permitir rebaixar um administrador quando existe outro ativo', async () => {
+        const alvo = usuario.alterarPermissao('ADMIN')
+        const { repositorio, caso } = preparar(alvo)
+        repositorio.contarAdministradoresAtivos.mockResolvedValue(2)
+
+        await caso.executar({ idUsuario: alvo.id.valor, novaPermissao: 'MEMBRO' }, administrador.id.valor)
+        expect(repositorio.atualizar).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: alvo.id, permissao: 'MEMBRO' }))
+    })
+
+    test('Deve alterar a permissão sem contar administradores quando o alvo continuar ou passar a ser administrador', async () => {
+        const { repositorio, caso } = preparar()
+
+        await caso.executar({ idUsuario: usuario.id.valor, novaPermissao: 'ADMIN' }, administrador.id.valor)
+        expect(repositorio.contarAdministradoresAtivos).not.toHaveBeenCalled()
     })
 })

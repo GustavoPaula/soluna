@@ -43,6 +43,7 @@ describe('Rotas de usuário', () => {
             salvar: vi.fn().mockResolvedValue(undefined),
             atualizar: vi.fn().mockResolvedValue(undefined),
             listar: vi.fn().mockResolvedValue({ usuarios: [], proximoCursor: null }),
+            contarAdministradoresAtivos: vi.fn().mockResolvedValue(2),
             buscarPorEmail: vi.fn().mockResolvedValue(usuario),
             buscarPorId: vi.fn().mockResolvedValue(usuario)
         }
@@ -291,6 +292,22 @@ describe('Rotas de usuário', () => {
         const resposta = await app.inject({ method: 'DELETE', url: `/usuarios/${usuario.id.valor}`, headers: { authorization: `Bearer ${login.json().accessToken}` } })
         expect(resposta.statusCode).toBe(204)
         expect(repositorio.atualizar).toHaveBeenCalledWith(expect.objectContaining({ id: usuario.id, deletadoEm: expect.any(Date) }))
+        await app.close()
+    })
+
+    test('Deve revogar as sessões do usuário desativado', async () => {
+        const { app, repositorio } = await preparar()
+        const administrador = usuario.clonar({ permissao: 'ADMIN' })
+        repositorio.buscarPorEmail.mockResolvedValue(administrador)
+        repositorio.buscarPorId.mockResolvedValue(administrador)
+        const login = await app.inject({ method: 'POST', url: '/autenticacao/login', payload: { email: usuario.email, senha: 'senha123' } })
+        const refreshToken = login.cookies[0]!.value
+
+        const resposta = await app.inject({ method: 'DELETE', url: `/usuarios/${usuario.id.valor}`, headers: { authorization: `Bearer ${login.json().accessToken}` } })
+        expect(resposta.statusCode).toBe(204)
+
+        const renovacao = await app.inject({ method: 'POST', url: '/autenticacao/renovar', cookies: { refreshToken } })
+        expect(renovacao.statusCode).toBe(401)
         await app.close()
     })
 

@@ -13,7 +13,7 @@ export async function rotasUsuario(app: FastifyInstance) {
     const criptografia = new BcryptRepositorio()
     const sessoes = new SessaoPrisma()
     const autenticacao = new AutenticacaoController(repositorio, criptografia, sessoes)
-    const usuario = new UsuarioController(repositorio, criptografia)
+    const usuario = new UsuarioController(repositorio, criptografia, sessoes)
     const autenticar = verificarJwt(new ValidarSessaoUsuarioCasoDeUso(repositorio), new ValidarSessaoCasoDeUso(sessoes))
     app.decorateRequest('usuarioAutenticado', null)
 
