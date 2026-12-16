@@ -40,6 +40,14 @@ describe('AutenticacaoUsuarioCasoDeUso', () => {
         expect(repositorio.salvar).not.toHaveBeenCalled()
     })
 
+    test('Deve autenticar o usuário quando o e-mail é informado com outra capitalização', async () => {
+        const { repositorio, caso } = preparar()
+        const resultado = await caso.executar({ ...dados, email: `  ${dados.email.toUpperCase()} ` })
+
+        expect(repositorio.buscarPorEmail).toHaveBeenCalledWith(dados.email)
+        expect(resultado.paraJSON()).toEqual(usuario.paraJSON())
+    })
+
     test('Deve rejeitar credenciais quando o usuário não existir sem comparar senha', async () => {
         const { repositorio, criptografia, caso } = preparar()
         repositorio.buscarPorEmail.mockResolvedValue(null)

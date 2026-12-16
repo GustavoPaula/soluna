@@ -46,6 +46,24 @@ describe('AdicionarUsuarioCasoDeUso', () => {
         expect(usuario.senha).toBe(hash)
     })
 
+    test('Deve rejeitar o cadastro de e-mail já existente com outra capitalização', async () => {
+        const { repositorio, caso } = preparar()
+        repositorio.buscarPorEmail.mockImplementation(async (email: string) => (email === dados.email ? Usuario.criar({ ...dados, senha: hash }) : null))
+
+        const resultado = caso.executar({ ...dados, email: 'Maria@Example.COM' })
+        await expect(resultado).rejects.toBeInstanceOf(ErroDuplicidade)
+        await expect(resultado).rejects.toMatchObject({ codigo: Erros.EMAIL_JA_CADASTRADO })
+        expect(repositorio.salvar).not.toHaveBeenCalled()
+    })
+
+    test('Deve salvar o e-mail em minúsculas', async () => {
+        const { repositorio, caso } = preparar()
+        await caso.executar({ ...dados, email: 'Maria@Example.COM' })
+
+        const usuario = repositorio.salvar.mock.calls[0]?.[0] as Usuario
+        expect(usuario.email).toBe('maria@example.com')
+    })
+
     test('Deve cadastrar usuário ativo', async () => {
         const { repositorio, caso } = preparar()
         await caso.executar(dados)

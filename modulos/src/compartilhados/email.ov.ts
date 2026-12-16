@@ -8,8 +8,9 @@ export class Email extends ObjetoValor<Email, string> {
     }
 
     public static criar(email: string): Email {
-        this.validar(email)
-        return new Email(email)
+        const valor = email.trim().toLowerCase()
+        this.validar(valor)
+        return new Email(valor)
     }
 
     public parteLocal(): string {

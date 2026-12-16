@@ -23,6 +23,15 @@ describe('Email', () => {
         expect(Email.criar('fulano@zmail.com').igual(Email.criar('fulano@zmail.com'))).toBe(true)
     })
 
+    test('Deve converter o email para minúsculas e remover espaços das pontas', () => {
+        expect(Email.criar('  Fulano.Silva@ZMail.COM  ').valor).toBe('fulano.silva@zmail.com')
+        expect(Email.criar('fulano@zmail.com\n').valor).toBe('fulano@zmail.com')
+    })
+
+    test('Deve considerar iguais emails que diferem apenas em maiúsculas', () => {
+        expect(Email.criar('Fulano@ZMail.com').igual(Email.criar('fulano@zmail.com'))).toBe(true)
+    })
+
     test('Deve rejeitar um email vazio', () => {
         expect(() => Email.criar('')).toThrow(ErroValidacao)
         expect(() => Email.criar('')).toThrow('O e-mail não pode ser vazio')
@@ -36,7 +45,6 @@ describe('Email', () => {
         expect(() => Email.criar('usuario@-exemplo.com')).toThrow(expect.objectContaining({ codigo: Erros.EMAIL_INVALIDO }))
         expect(() => Email.criar('usuario@exemplo..com')).toThrow(expect.objectContaining({ codigo: Erros.EMAIL_INVALIDO }))
         expect(() => Email.criar('usuario nome@exemplo.com')).toThrow(expect.objectContaining({ codigo: Erros.EMAIL_INVALIDO }))
-        expect(() => Email.criar('usuario@exemplo.com\n')).toThrow(expect.objectContaining({ codigo: Erros.EMAIL_INVALIDO }))
     })
 
     test('Deve rejeitar pontos consecutivos na parte local', () => {

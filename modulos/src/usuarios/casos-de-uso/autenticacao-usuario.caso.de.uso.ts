@@ -1,3 +1,4 @@
+import { Email } from '@/compartilhados/email.ov'
 import CasoDeUso from '@/compartilhados/caso-de-uso'
 import UsuarioRepositorio from '@/usuarios/provedores/usuario.repositorio'
 import CriptografiaRepositorio from '@/usuarios/provedores/criptografia.repositorio'
@@ -17,7 +18,7 @@ export default class AutenticacaoUsuarioCasoDeUso implements CasoDeUso<DadosEntr
     ) {}
 
     async executar(dados: DadosEntrada): Promise<Usuario> {
-        const usuario = await this.repositorio.buscarPorEmail(dados.email)
+        const usuario = await this.repositorio.buscarPorEmail(Email.criar(dados.email).valor)
         if (!usuario?.senha || usuario.deletadoEm !== null) {
             throw new ErroNaoAutenticado(Erros.CREDENCIAIS_INVALIDAS, 'Credenciais inválidas')
         }

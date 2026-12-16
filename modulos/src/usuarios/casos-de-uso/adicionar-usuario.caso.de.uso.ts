@@ -1,3 +1,4 @@
+import { Email } from '@/compartilhados/email.ov'
 import CasoDeUso from '@/compartilhados/caso-de-uso'
 import UsuarioRepositorio from '@/usuarios/provedores/usuario.repositorio'
 import CriptografiaRepositorio from '@/usuarios/provedores/criptografia.repositorio'
@@ -22,7 +23,7 @@ export default class AdicionarUsuarioCasoDeUso implements CasoDeUso<DadosEntrada
     async executar(usuario: DadosEntrada): Promise<void> {
         const senhaValida = Senha.criar(usuario.senha).valor
 
-        const usuarioExistente = await this.repositorio.buscarPorEmail(usuario.email)
+        const usuarioExistente = await this.repositorio.buscarPorEmail(Email.criar(usuario.email).valor)
         if (usuarioExistente) {
             throw new ErroDuplicidade(Erros.EMAIL_JA_CADASTRADO, 'O e-mail já está cadastrado')
         }
