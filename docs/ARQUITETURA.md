@@ -176,7 +176,7 @@ As verificações compartilhadas ficam em [`verificacoes-usuario.ts`](../modulos
 - Tabelas em snake_case mapeadas para campos camelCase:
     - `usuarios` — `email` único (o domínio grava sempre normalizado), enum `PermissaoUsuario`, `deletado_em` para desativação lógica.
     - `sessoes` — FK para `usuarios` (`ON DELETE RESTRICT`), índices em `usuario_id` e `expira_em`.
-- Migrações SQL em `prisma/migrations/` com prefixo de data (`AAAAMMDDhhmmss_descricao`). A migração `20261216000000_normalizar_email_usuarios` converte os e-mails existentes para minúsculas e falha se houver duplicados ao ignorar maiúsculas.
+- Migrações SQL em `prisma/migrations/` com prefixo de data (`AAAAMMDDhhmmss_descricao`).
 - O pacote exporta `@soluna/bd/prisma/client`, uma instância única de `PrismaClient` com o adaptador `pg`.
 
 ## API — `apps/backend`
@@ -275,5 +275,4 @@ Regras do [`AGENTS.md`](../AGENTS.md): a descrição de todo teste começa com *
 ## Pontos de atenção
 
 - Troque a senha do administrador criado pela migração inicial em qualquer ambiente que não seja local.
-- Depois de atualizar o código, aplique as migrações com `npm run prisma:migrate:up`. Se a normalização de e-mails falhar por duplicidade, resolva os registros duplicados e aplique de novo.
 - A regra do último administrador não usa transação (veja [Regras de negócio](#regras-de-negócio)).

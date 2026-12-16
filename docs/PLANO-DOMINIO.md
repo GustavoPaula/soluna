@@ -15,7 +15,7 @@
 > | T9 | `0c22866` refactor(usuarios): renomear provedor de hash de senha |
 > | T10 | limpeza e documentação |
 >
-> Diferenças em relação ao plano: a conversão de `BuscarPerfilUsuario`, `ValidarSessaoUsuario` e `ListarUsuarios` para `DadosEntrada` foi feita na T6, junto com as demais mudanças nesses casos de uso. Em vez de manter só os getters `$...` em uso, todos foram removidos, porque `ehAdmin()` passou a usar `PermissaoUsuario` diretamente.
+> Diferenças em relação ao plano: a migração de normalização de e-mails da T2 foi removida depois, porque o projeto está em desenvolvimento e o banco não tem registros. a conversão de `BuscarPerfilUsuario`, `ValidarSessaoUsuario` e `ListarUsuarios` para `DadosEntrada` foi feita na T6, junto com as demais mudanças nesses casos de uso. Em vez de manter só os getters `$...` em uso, todos foram removidos, porque `ehAdmin()` passou a usar `PermissaoUsuario` diretamente.
 
 Objetivo: corrigir os bugs e as inconsistências encontrados na revisão do domínio e deixar as regras de negócio dentro de `modulos`, testadas e independentes do backend HTTP.
 
