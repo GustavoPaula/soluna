@@ -1,4 +1,5 @@
 import { Email } from '@/compartilhados/email.ov'
+import { exigirAdministrador } from '@/usuarios/casos-de-uso/verificacoes-usuario'
 import CasoDeUso from '@/compartilhados/caso-de-uso'
 import UsuarioRepositorio from '@/usuarios/provedores/usuario.repositorio'
 import CriptografiaRepositorio from '@/usuarios/provedores/criptografia.repositorio'
@@ -20,7 +21,8 @@ export default class AdicionarUsuarioCasoDeUso implements CasoDeUso<DadosEntrada
         private readonly criptografia: CriptografiaRepositorio
     ) {}
 
-    async executar(usuario: DadosEntrada): Promise<void> {
+    async executar(usuario: DadosEntrada, idUsuarioLogado: string): Promise<void> {
+        await exigirAdministrador(this.repositorio, idUsuarioLogado)
         const senhaValida = Senha.criar(usuario.senha).valor
 
         const usuarioExistente = await this.repositorio.buscarPorEmail(Email.criar(usuario.email).valor)

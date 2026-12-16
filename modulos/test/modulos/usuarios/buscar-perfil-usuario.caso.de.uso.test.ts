@@ -26,7 +26,7 @@ describe('BuscarPerfilUsuarioCasoDeUso', () => {
 
     test('Deve buscar o usuário pelo ID informado e retornar seu perfil sem senha', async () => {
         const { repositorio, caso } = preparar()
-        const resultado = await caso.executar(usuario.id.valor)
+        const resultado = await caso.executar({ idUsuario: usuario.id.valor })
 
         expect(repositorio.buscarPorId).toHaveBeenCalledExactlyOnceWith(usuario.id.valor)
         expect(resultado).toBeInstanceOf(Usuario)
@@ -38,7 +38,7 @@ describe('BuscarPerfilUsuarioCasoDeUso', () => {
     test('Deve lançar erro quando o usuário não for encontrado', async () => {
         const { repositorio, caso } = preparar()
         repositorio.buscarPorId.mockResolvedValue(null)
-        const resultado = caso.executar(usuario.id.valor)
+        const resultado = caso.executar({ idUsuario: usuario.id.valor })
         await expect(resultado).rejects.toBeInstanceOf(ErroNaoEncontrado)
         await expect(resultado).rejects.toMatchObject({ codigo: Erros.USUARIO_NAO_ENCONTRADO })
     })
@@ -47,6 +47,13 @@ describe('BuscarPerfilUsuarioCasoDeUso', () => {
         const { repositorio, caso } = preparar()
         const erro = new Error('Falha no repositório')
         repositorio.buscarPorId.mockRejectedValue(erro)
-        await expect(caso.executar(usuario.id.valor)).rejects.toBe(erro)
+        await expect(caso.executar({ idUsuario: usuario.id.valor })).rejects.toBe(erro)
+    })
+
+    test('Deve rejeitar a busca quando o usuário estiver desativado', async () => {
+        const { repositorio, caso } = preparar()
+        repositorio.buscarPorId.mockResolvedValue(usuario.desativar(new Date('2026-01-01')))
+
+        await expect(caso.executar({ idUsuario: usuario.id.valor })).rejects.toMatchObject({ codigo: Erros.USUARIO_DESATIVADO })
     })
 })

@@ -1,9 +1,8 @@
 import CasoDeUso from '@/compartilhados/caso-de-uso'
+import { buscarUsuarioAtivo } from '@/usuarios/casos-de-uso/verificacoes-usuario'
 import { Senha } from '@/usuarios/modelo/senha.ov'
 import UsuarioRepositorio from '@/usuarios/provedores/usuario.repositorio'
 import CriptografiaRepositorio from '@/usuarios/provedores/criptografia.repositorio'
-import { ErroNaoEncontrado } from '@/compartilhados/erros/erro-nao-encontrado'
-import Erros from '@/compartilhados/erros/constantes-erros'
 
 export type DadosEntrada = {
     novaSenha: string
@@ -16,10 +15,7 @@ export default class AlterarSenhaCasoDeUso implements CasoDeUso<DadosEntrada, vo
     ) {}
 
     async executar(dados: DadosEntrada, idUsuarioLogado: string): Promise<void> {
-        const usuario = await this.repositorio.buscarPorId(idUsuarioLogado)
-        if (!usuario) {
-            throw new ErroNaoEncontrado(Erros.USUARIO_NAO_ENCONTRADO, 'Usuário não encontrado')
-        }
+        const usuario = await buscarUsuarioAtivo(this.repositorio, idUsuarioLogado)
 
         const senha = Senha.criar(dados.novaSenha).valor
         const hash = await this.criptografia.criptografar(senha)

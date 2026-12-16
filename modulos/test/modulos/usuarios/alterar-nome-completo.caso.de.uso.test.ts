@@ -61,4 +61,12 @@ describe('AlterarNomeCompletoCasoDeUso', () => {
         repositorio.atualizar.mockRejectedValue(erro)
         await expect(caso.executar({ novoNomeCompleto: 'Maria Oliveira' }, usuario.id.valor)).rejects.toBe(erro)
     })
+
+    test('Deve rejeitar a alteração quando o usuário logado estiver desativado', async () => {
+        const { repositorio, caso } = preparar()
+        repositorio.buscarPorId.mockResolvedValue(usuario.desativar(new Date('2026-01-01')))
+
+        await expect(caso.executar({ novoNomeCompleto: 'Maria Oliveira' }, usuario.id.valor)).rejects.toMatchObject({ codigo: Erros.USUARIO_DESATIVADO })
+        expect(repositorio.atualizar).not.toHaveBeenCalled()
+    })
 })

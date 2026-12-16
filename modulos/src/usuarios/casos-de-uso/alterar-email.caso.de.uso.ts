@@ -1,7 +1,7 @@
 import CasoDeUso from '@/compartilhados/caso-de-uso'
+import { buscarUsuarioAtivo } from '@/usuarios/casos-de-uso/verificacoes-usuario'
 import UsuarioRepositorio from '@/usuarios/provedores/usuario.repositorio'
 import { ErroDuplicidade } from '@/compartilhados/erros/erro-duplicidade'
-import { ErroNaoEncontrado } from '@/compartilhados/erros/erro-nao-encontrado'
 import Erros from '@/compartilhados/erros/constantes-erros'
 
 export type DadosEntrada = {
@@ -12,10 +12,7 @@ export default class AlterarEmailCasoDeUso implements CasoDeUso<DadosEntrada, vo
     constructor(private readonly repositorio: UsuarioRepositorio) {}
 
     async executar(dados: DadosEntrada, idUsuarioLogado: string): Promise<void> {
-        const usuario = await this.repositorio.buscarPorId(idUsuarioLogado)
-        if (!usuario) {
-            throw new ErroNaoEncontrado(Erros.USUARIO_NAO_ENCONTRADO, 'Usuário não encontrado')
-        }
+        const usuario = await buscarUsuarioAtivo(this.repositorio, idUsuarioLogado)
 
         const atualizado = usuario.alterarEmail(dados.novoEmail)
         if (atualizado.email === usuario.email) return

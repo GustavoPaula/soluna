@@ -80,4 +80,13 @@ describe('AlterarSenhaCasoDeUso', () => {
         repositorio.atualizar.mockRejectedValue(erro)
         await expect(caso.executar({ novaSenha: 'novaSenha123' }, usuario.id.valor)).rejects.toBe(erro)
     })
+
+    test('Deve rejeitar a alteração quando o usuário logado estiver desativado', async () => {
+        const { repositorio, criptografia, caso } = preparar()
+        repositorio.buscarPorId.mockResolvedValue(usuario.desativar(new Date('2026-01-01')))
+
+        await expect(caso.executar({ novaSenha: 'novaSenha123' }, usuario.id.valor)).rejects.toMatchObject({ codigo: Erros.USUARIO_DESATIVADO })
+        expect(criptografia.criptografar).not.toHaveBeenCalled()
+        expect(repositorio.atualizar).not.toHaveBeenCalled()
+    })
 })

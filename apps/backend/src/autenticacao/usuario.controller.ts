@@ -27,21 +27,24 @@ export default class UsuarioController {
 
     async cadastrar(request: FastifyRequest, reply: FastifyReply) {
         const dados = z.object({ nomeCompleto: z.string(), email: z.string(), senha: z.string(), permissao: z.string() }).strict().parse(request.body)
-        await new AdicionarUsuario(this.repositorio, this.criptografia).executar(dados)
+        await new AdicionarUsuario(this.repositorio, this.criptografia).executar(dados, request.user.sub)
         return reply.status(201).send()
     }
 
     async perfil(request: FastifyRequest) {
-        const usuario = await new BuscarPerfilUsuario(this.repositorio).executar(request.user.sub)
+        const usuario = await new BuscarPerfilUsuario(this.repositorio).executar({ idUsuario: request.user.sub })
         return usuario.paraJSON()
     }
 
     async listar(request: FastifyRequest) {
         const dados = esquemaListagemUsuarios.parse(request.query)
-        const resultado = await new ListarUsuarios(this.repositorio).executar({
-            limite: dados.limite,
-            ...(dados.cursor && { cursor: dados.cursor })
-        })
+        const resultado = await new ListarUsuarios(this.repositorio).executar(
+            {
+                limite: dados.limite,
+                ...(dados.cursor && { cursor: dados.cursor })
+            },
+            request.user.sub
+        )
         return {
             usuarios: resultado.usuarios.map((usuario) => usuario.paraJSON()),
             proximoCursor: resultado.proximoCursor ? codificarCursor(resultado.proximoCursor) : null,
@@ -74,19 +77,13 @@ export default class UsuarioController {
             .strict()
             .parse(request.body)
 
-        await new AlterarPermissaoUsuario(this.repositorio).executar({
-            idUsuario,
-            novaPermissao
-        })
+        await new AlterarPermissaoUsuario(this.repositorio).executar({ idUsuario, novaPermissao }, request.user.sub)
         return reply.status(204).send()
     }
 
     async desativar(request: FastifyRequest, reply: FastifyReply) {
         const { id: idUsuario } = z.object({ id: z.uuid() }).parse(request.params)
-        await new DesativarUsuario(this.repositorio).executar({
-            idUsuario,
-            idSolicitante: request.user.sub
-        })
+        await new DesativarUsuario(this.repositorio).executar({ idUsuario }, request.user.sub)
         return reply.status(204).send()
     }
 }

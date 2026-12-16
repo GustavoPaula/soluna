@@ -13,7 +13,7 @@ export function verificarJwt(validarUsuario: ValidarSessaoUsuarioCasoDeUso, vali
             throw new ErroNaoAutenticado(Erros.CREDENCIAIS_INVALIDAS, 'Token inválido.')
         }
         await validarSessao.executar(request.user.sid, request.user.sub)
-        request.usuarioAutenticado = await validarUsuario.executar(request.user.sub)
+        request.usuarioAutenticado = await validarUsuario.executar({ idUsuario: request.user.sub })
     }
 }
 

@@ -11,10 +11,12 @@ describe('AlterarPermissaoUsuarioCasoDeUso', () => {
         permissao: 'MEMBRO'
     })
 
+    const administrador = Usuario.criar({ nomeCompleto: 'Ana Oliveira', email: 'ana@example.com', permissao: 'ADMIN' })
+
     function preparar(alvo: Usuario = usuario) {
         const repositorio = {
             listar: vi.fn(),
-            buscarPorId: vi.fn().mockResolvedValue(alvo),
+            buscarPorId: vi.fn().mockImplementation(async (id: string) => (id === administrador.id.valor ? administrador : alvo)),
             buscarPorEmail: vi.fn(),
             salvar: vi.fn(),
             atualizar: vi.fn().mockResolvedValue(undefined),
@@ -29,24 +31,24 @@ describe('AlterarPermissaoUsuarioCasoDeUso', () => {
         const alvo = usuario.clonar({ permissao: anterior })
         const { repositorio, caso } = preparar(alvo)
 
-        await expect(caso.executar({ idUsuario: alvo.id.valor, novaPermissao: nova })).resolves.toBeUndefined()
-        expect(repositorio.buscarPorId).toHaveBeenCalledExactlyOnceWith(alvo.id.valor)
+        await expect(caso.executar({ idUsuario: alvo.id.valor, novaPermissao: nova }, administrador.id.valor)).resolves.toBeUndefined()
+        expect(repositorio.buscarPorId).toHaveBeenLastCalledWith(alvo.id.valor)
         expect(repositorio.atualizar).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: alvo.id, permissao: nova }))
         expect(alvo.permissao).toBe(anterior)
     })
 
     test('Deve rejeitar alteração quando o usuário não existir', async () => {
         const { repositorio, caso } = preparar()
-        repositorio.buscarPorId.mockResolvedValue(null)
+        repositorio.buscarPorId.mockResolvedValueOnce(administrador).mockResolvedValueOnce(null)
 
-        await expect(caso.executar({ idUsuario: usuario.id.valor, novaPermissao: 'ADMIN' })).rejects.toMatchObject({ codigo: Erros.USUARIO_NAO_ENCONTRADO })
+        await expect(caso.executar({ idUsuario: usuario.id.valor, novaPermissao: 'ADMIN' }, administrador.id.valor)).rejects.toMatchObject({ codigo: Erros.USUARIO_NAO_ENCONTRADO })
         expect(repositorio.atualizar).not.toHaveBeenCalled()
     })
 
     test('Deve lançar erro de regra de negócio ao alterar a permissão de um usuário desativado', async () => {
         const { repositorio, caso } = preparar(usuario.clonar({ deletadoEm: new Date('2026-01-01') }))
 
-        const resultado = caso.executar({ idUsuario: usuario.id.valor, novaPermissao: 'ADMIN' })
+        const resultado = caso.executar({ idUsuario: usuario.id.valor, novaPermissao: 'ADMIN' }, administrador.id.valor)
         await expect(resultado).rejects.toBeInstanceOf(ErroRegraNegocio)
         await expect(resultado).rejects.toMatchObject({ codigo: Erros.USUARIO_DESATIVADO })
         expect(repositorio.atualizar).not.toHaveBeenCalled()
@@ -58,7 +60,7 @@ describe('AlterarPermissaoUsuarioCasoDeUso', () => {
     ])('Deve rejeitar a permissão inválida $permissao', async ({ permissao, codigo }) => {
         const { repositorio, caso } = preparar()
 
-        await expect(caso.executar({ idUsuario: usuario.id.valor, novaPermissao: permissao })).rejects.toMatchObject({ codigo })
+        await expect(caso.executar({ idUsuario: usuario.id.valor, novaPermissao: permissao }, administrador.id.valor)).rejects.toMatchObject({ codigo })
         expect(repositorio.atualizar).not.toHaveBeenCalled()
     })
 
@@ -67,7 +69,7 @@ describe('AlterarPermissaoUsuarioCasoDeUso', () => {
         const erro = new Error('Falha na busca')
         repositorio.buscarPorId.mockRejectedValue(erro)
 
-        await expect(caso.executar({ idUsuario: usuario.id.valor, novaPermissao: 'ADMIN' })).rejects.toBe(erro)
+        await expect(caso.executar({ idUsuario: usuario.id.valor, novaPermissao: 'ADMIN' }, administrador.id.valor)).rejects.toBe(erro)
         expect(repositorio.atualizar).not.toHaveBeenCalled()
     })
 
@@ -76,6 +78,14 @@ describe('AlterarPermissaoUsuarioCasoDeUso', () => {
         const erro = new Error('Falha ao salvar')
         repositorio.atualizar.mockRejectedValue(erro)
 
-        await expect(caso.executar({ idUsuario: usuario.id.valor, novaPermissao: 'ADMIN' })).rejects.toBe(erro)
+        await expect(caso.executar({ idUsuario: usuario.id.valor, novaPermissao: 'ADMIN' }, administrador.id.valor)).rejects.toBe(erro)
+    })
+
+    test('Deve rejeitar a alteração quando o solicitante não for administrador ativo', async () => {
+        const { repositorio, caso } = preparar()
+        repositorio.buscarPorId.mockResolvedValueOnce(administrador.desativar(new Date('2026-01-01')))
+
+        await expect(caso.executar({ idUsuario: usuario.id.valor, novaPermissao: 'ADMIN' }, administrador.id.valor)).rejects.toMatchObject({ codigo: Erros.ACESSO_NEGADO })
+        expect(repositorio.atualizar).not.toHaveBeenCalled()
     })
 })

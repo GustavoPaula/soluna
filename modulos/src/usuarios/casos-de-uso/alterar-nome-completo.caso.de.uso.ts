@@ -1,7 +1,6 @@
 import CasoDeUso from '@/compartilhados/caso-de-uso'
+import { buscarUsuarioAtivo } from '@/usuarios/casos-de-uso/verificacoes-usuario'
 import UsuarioRepositorio from '@/usuarios/provedores/usuario.repositorio'
-import { ErroNaoEncontrado } from '@/compartilhados/erros/erro-nao-encontrado'
-import Erros from '@/compartilhados/erros/constantes-erros'
 
 export type DadosEntrada = {
     novoNomeCompleto: string
@@ -11,10 +10,7 @@ export default class AlterarNomeCompletoCasoDeUso implements CasoDeUso<DadosEntr
     constructor(private readonly repositorio: UsuarioRepositorio) {}
 
     async executar(dados: DadosEntrada, idUsuarioLogado: string): Promise<void> {
-        const usuario = await this.repositorio.buscarPorId(idUsuarioLogado)
-        if (!usuario) {
-            throw new ErroNaoEncontrado(Erros.USUARIO_NAO_ENCONTRADO, 'Usuário não encontrado')
-        }
+        const usuario = await buscarUsuarioAtivo(this.repositorio, idUsuarioLogado)
 
         await this.repositorio.atualizar(usuario.alterarNomeCompleto(dados.novoNomeCompleto))
     }

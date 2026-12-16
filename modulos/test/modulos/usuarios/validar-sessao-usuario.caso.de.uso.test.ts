@@ -24,7 +24,7 @@ describe('ValidarSessaoUsuarioCasoDeUso', () => {
 
     test('Deve retornar o usuário ativo sem a senha', async () => {
         const { repositorio, caso } = preparar()
-        const resultado = await caso.executar(usuario.id.valor)
+        const resultado = await caso.executar({ idUsuario: usuario.id.valor })
         expect(repositorio.buscarPorId).toHaveBeenCalledExactlyOnceWith(usuario.id.valor)
         expect(resultado.paraJSON()).toEqual(usuario.paraJSON())
         expect(resultado.senha).toBeUndefined()
@@ -34,19 +34,19 @@ describe('ValidarSessaoUsuarioCasoDeUso', () => {
     test('Deve rejeitar sessão de usuário inexistente', async () => {
         const { repositorio, caso } = preparar()
         repositorio.buscarPorId.mockResolvedValue(null)
-        await expect(caso.executar(usuario.id.valor)).rejects.toMatchObject({ codigo: Erros.SESSAO_INVALIDA })
+        await expect(caso.executar({ idUsuario: usuario.id.valor })).rejects.toMatchObject({ codigo: Erros.SESSAO_INVALIDA })
     })
 
     test('Deve rejeitar sessão de usuário desativado', async () => {
         const { repositorio, caso } = preparar()
         repositorio.buscarPorId.mockResolvedValue(usuario.clonar({ deletadoEm: new Date() }))
-        await expect(caso.executar(usuario.id.valor)).rejects.toMatchObject({ codigo: Erros.SESSAO_INVALIDA })
+        await expect(caso.executar({ idUsuario: usuario.id.valor })).rejects.toMatchObject({ codigo: Erros.SESSAO_INVALIDA })
     })
 
     test('Deve propagar falha ao consultar o usuário', async () => {
         const { repositorio, caso } = preparar()
         const erro = new Error('Falha no repositório')
         repositorio.buscarPorId.mockRejectedValue(erro)
-        await expect(caso.executar(usuario.id.valor)).rejects.toBe(erro)
+        await expect(caso.executar({ idUsuario: usuario.id.valor })).rejects.toBe(erro)
     })
 })

@@ -6,7 +6,7 @@ import Erros from '@/compartilhados/erros/constantes-erros'
 describe('DesativarUsuarioCasoDeUso', () => {
     const usuario = Usuario.criar({ nomeCompleto: 'Maria Silva', email: 'maria@example.com', permissao: 'MEMBRO' })
     const administrador = Usuario.criar({ nomeCompleto: 'Ana Oliveira', email: 'ana@example.com', permissao: 'ADMIN' })
-    const dados = { idUsuario: usuario.id.valor, idSolicitante: administrador.id.valor }
+    const dados = { idUsuario: usuario.id.valor }
 
     function preparar() {
         const repositorio = {
@@ -22,7 +22,7 @@ describe('DesativarUsuarioCasoDeUso', () => {
     test('Deve registrar a data ao desativar um usuário ativo', async () => {
         const { repositorio, caso } = preparar()
         const antes = Date.now()
-        await caso.executar(dados)
+        await caso.executar(dados, administrador.id.valor)
         const depois = Date.now()
 
         expect(repositorio.buscarPorId).toHaveBeenNthCalledWith(1, administrador.id.valor)
@@ -37,7 +37,7 @@ describe('DesativarUsuarioCasoDeUso', () => {
         const { repositorio, caso } = preparar()
         repositorio.buscarPorId.mockResolvedValueOnce(administrador).mockResolvedValueOnce(usuario.clonar({ deletadoEm: new Date('2026-01-01') }))
 
-        await expect(caso.executar(dados)).resolves.toBeUndefined()
+        await expect(caso.executar(dados, administrador.id.valor)).resolves.toBeUndefined()
         expect(repositorio.atualizar).not.toHaveBeenCalled()
     })
 
@@ -45,7 +45,7 @@ describe('DesativarUsuarioCasoDeUso', () => {
         const { repositorio, caso } = preparar()
         repositorio.buscarPorId.mockResolvedValueOnce(administrador).mockResolvedValueOnce(null)
 
-        await expect(caso.executar(dados)).rejects.toMatchObject({ codigo: Erros.USUARIO_NAO_ENCONTRADO })
+        await expect(caso.executar(dados, administrador.id.valor)).rejects.toMatchObject({ codigo: Erros.USUARIO_NAO_ENCONTRADO })
         expect(repositorio.atualizar).not.toHaveBeenCalled()
     })
 
@@ -54,7 +54,7 @@ describe('DesativarUsuarioCasoDeUso', () => {
         const erro = new Error('Falha na consulta')
         repositorio.buscarPorId.mockRejectedValue(erro)
 
-        await expect(caso.executar(dados)).rejects.toBe(erro)
+        await expect(caso.executar(dados, administrador.id.valor)).rejects.toBe(erro)
         expect(repositorio.atualizar).not.toHaveBeenCalled()
     })
 
@@ -63,14 +63,14 @@ describe('DesativarUsuarioCasoDeUso', () => {
         const erro = new Error('Falha ao desativar')
         repositorio.atualizar.mockRejectedValue(erro)
 
-        await expect(caso.executar(dados)).rejects.toBe(erro)
+        await expect(caso.executar(dados, administrador.id.valor)).rejects.toBe(erro)
     })
 
     test('Deve impedir que um membro desative outro usuário', async () => {
         const { repositorio, caso } = preparar()
         repositorio.buscarPorId.mockResolvedValueOnce(administrador.clonar({ permissao: 'MEMBRO' }))
 
-        await expect(caso.executar(dados)).rejects.toMatchObject({ codigo: Erros.ACESSO_NEGADO })
+        await expect(caso.executar(dados, administrador.id.valor)).rejects.toMatchObject({ codigo: Erros.ACESSO_NEGADO })
         expect(repositorio.buscarPorId).toHaveBeenCalledExactlyOnceWith(administrador.id.valor)
         expect(repositorio.atualizar).not.toHaveBeenCalled()
     })
@@ -79,7 +79,7 @@ describe('DesativarUsuarioCasoDeUso', () => {
         const { repositorio, caso } = preparar()
         repositorio.buscarPorId.mockResolvedValueOnce(administrador.clonar({ deletadoEm: new Date('2026-01-01') }))
 
-        await expect(caso.executar(dados)).rejects.toMatchObject({ codigo: Erros.ACESSO_NEGADO })
+        await expect(caso.executar(dados, administrador.id.valor)).rejects.toMatchObject({ codigo: Erros.ACESSO_NEGADO })
         expect(repositorio.atualizar).not.toHaveBeenCalled()
     })
 
@@ -87,7 +87,7 @@ describe('DesativarUsuarioCasoDeUso', () => {
         const { repositorio, caso } = preparar()
         repositorio.buscarPorId.mockResolvedValueOnce(null)
 
-        await expect(caso.executar(dados)).rejects.toMatchObject({ codigo: Erros.ACESSO_NEGADO })
+        await expect(caso.executar(dados, administrador.id.valor)).rejects.toMatchObject({ codigo: Erros.ACESSO_NEGADO })
         expect(repositorio.atualizar).not.toHaveBeenCalled()
     })
 })

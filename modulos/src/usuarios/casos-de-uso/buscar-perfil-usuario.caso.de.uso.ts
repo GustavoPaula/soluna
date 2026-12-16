@@ -1,17 +1,17 @@
 import CasoDeUso from '@/compartilhados/caso-de-uso'
 import UsuarioRepositorio from '@/usuarios/provedores/usuario.repositorio'
 import { Usuario } from '@/usuarios/modelo/usuario.entidade'
-import { ErroNaoEncontrado } from '@/compartilhados/erros/erro-nao-encontrado'
-import Erros from '@/compartilhados/erros/constantes-erros'
+import { buscarUsuarioAtivo } from '@/usuarios/casos-de-uso/verificacoes-usuario'
 
-export default class BuscarPerfilUsuarioCasoDeUso implements CasoDeUso<string, Usuario> {
+export type DadosEntrada = {
+    idUsuario: string
+}
+
+export default class BuscarPerfilUsuarioCasoDeUso implements CasoDeUso<DadosEntrada, Usuario> {
     constructor(private readonly repositorio: UsuarioRepositorio) {}
 
-    async executar(idUsuarioLogado: string): Promise<Usuario> {
-        const usuario = await this.repositorio.buscarPorId(idUsuarioLogado)
-        if (!usuario) {
-            throw new ErroNaoEncontrado(Erros.USUARIO_NAO_ENCONTRADO, 'Usuário não encontrado')
-        }
+    async executar(dados: DadosEntrada): Promise<Usuario> {
+        const usuario = await buscarUsuarioAtivo(this.repositorio, dados.idUsuario)
         return usuario.semSenha()
     }
 }
