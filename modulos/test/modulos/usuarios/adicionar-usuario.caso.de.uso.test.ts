@@ -1,3 +1,4 @@
+import { ErroRegraNegocio } from '@/compartilhados/erros/erro-regra-negocio'
 import { describe, expect, test, vi } from 'vitest'
 import Erros from '@/compartilhados/erros/constantes-erros'
 import { ErroDuplicidade } from '@/compartilhados/erros/erro-duplicidade'
@@ -62,6 +63,24 @@ describe('AdicionarUsuarioCasoDeUso', () => {
 
         const usuario = repositorio.salvar.mock.calls[0]?.[0] as Usuario
         expect(usuario.email).toBe('maria@example.com')
+    })
+
+    test('Deve impedir o cadastro de um usuário com a permissão SUPER', async () => {
+        const { repositorio, hashSenha, caso } = preparar()
+
+        const resultado = caso.executar({ ...dados, permissao: 'SUPER' }, administrador.id.valor)
+        await expect(resultado).rejects.toBeInstanceOf(ErroRegraNegocio)
+        await expect(resultado).rejects.toMatchObject({ codigo: Erros.PERMISSAO_NAO_ATRIBUIVEL })
+        expect(hashSenha.gerar).not.toHaveBeenCalled()
+        expect(repositorio.salvar).not.toHaveBeenCalled()
+    })
+
+    test('Deve permitir que o usuário SUPER cadastre usuários', async () => {
+        const { repositorio, caso } = preparar()
+        repositorio.buscarPorId.mockResolvedValue(administrador.clonar({ permissao: 'SUPER' }))
+
+        await caso.executar(dados, administrador.id.valor)
+        expect(repositorio.salvar).toHaveBeenCalledOnce()
     })
 
     test('Deve cadastrar usuário ativo', async () => {

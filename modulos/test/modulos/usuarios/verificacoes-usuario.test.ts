@@ -4,7 +4,7 @@ import { ErroNaoAutenticado } from '@/compartilhados/erros/erro-nao-autenticado'
 import { ErroNaoAutorizado } from '@/compartilhados/erros/erro-nao-autorizado'
 import { ErroNaoEncontrado } from '@/compartilhados/erros/erro-nao-encontrado'
 import { Usuario } from '@/usuarios/modelo/usuario.entidade'
-import { buscarUsuarioAtivo, exigirAdministrador, impedirRemocaoUltimoAdministrador } from '@/usuarios/casos-de-uso/verificacoes-usuario'
+import { buscarUsuarioAtivo, exigirAdministrador } from '@/usuarios/casos-de-uso/verificacoes-usuario'
 
 describe('Verificações de usuário', () => {
     const membro = Usuario.criar({ nomeCompleto: 'Maria Silva', email: 'maria@example.com', permissao: 'MEMBRO' })
@@ -12,7 +12,7 @@ describe('Verificações de usuário', () => {
     const desativadoEm = new Date('2026-01-01')
 
     function repositorio(usuario: Usuario | null) {
-        return { salvar: vi.fn(), atualizar: vi.fn(), buscarPorEmail: vi.fn(), listar: vi.fn(), buscarPorId: vi.fn().mockResolvedValue(usuario), contarAdministradoresAtivos: vi.fn().mockResolvedValue(1) }
+        return { salvar: vi.fn(), atualizar: vi.fn(), buscarPorEmail: vi.fn(), listar: vi.fn(), buscarPorId: vi.fn().mockResolvedValue(usuario) }
     }
 
     test('Deve retornar o usuário logado quando ele existir e estiver ativo', async () => {
@@ -48,11 +48,8 @@ describe('Verificações de usuário', () => {
         }
     })
 
-    test('Deve ignorar a contagem de administradores quando o usuário não for administrador ativo', async () => {
-        for (const usuario of [membro, administrador.desativar(desativadoEm)]) {
-            const repo = repositorio(usuario)
-            await expect(impedirRemocaoUltimoAdministrador(repo, usuario)).resolves.toBeUndefined()
-            expect(repo.contarAdministradoresAtivos).not.toHaveBeenCalled()
-        }
+    test('Deve aceitar o usuário SUPER como administrador', async () => {
+        const superUsuario = Usuario.criar({ nomeCompleto: 'Administrador Sistema', email: 'admin@admin.com', permissao: 'SUPER' })
+        await expect(exigirAdministrador(repositorio(superUsuario), superUsuario.id.valor)).resolves.toBe(superUsuario)
     })
 })

@@ -19,8 +19,7 @@ describe('AlterarPermissaoUsuarioCasoDeUso', () => {
             buscarPorId: vi.fn().mockImplementation(async (id: string) => (id === administrador.id.valor ? administrador : alvo)),
             buscarPorEmail: vi.fn(),
             salvar: vi.fn(),
-            atualizar: vi.fn().mockResolvedValue(undefined),
-            contarAdministradoresAtivos: vi.fn().mockResolvedValue(2)
+            atualizar: vi.fn().mockResolvedValue(undefined)
         }
         return { repositorio, caso: new AlterarPermissaoUsuarioCasoDeUso(repositorio) }
     }
@@ -90,30 +89,32 @@ describe('AlterarPermissaoUsuarioCasoDeUso', () => {
         expect(repositorio.atualizar).not.toHaveBeenCalled()
     })
 
-    test('Deve impedir o rebaixamento do último administrador ativo', async () => {
+    test('Deve permitir rebaixar um administrador para membro', async () => {
         const alvo = usuario.alterarPermissao('ADMIN')
         const { repositorio, caso } = preparar(alvo)
-        repositorio.contarAdministradoresAtivos.mockResolvedValue(1)
-
-        const resultado = caso.executar({ idUsuario: alvo.id.valor, novaPermissao: 'MEMBRO' }, administrador.id.valor)
-        await expect(resultado).rejects.toBeInstanceOf(ErroRegraNegocio)
-        await expect(resultado).rejects.toMatchObject({ codigo: Erros.ULTIMO_ADMINISTRADOR })
-        expect(repositorio.atualizar).not.toHaveBeenCalled()
-    })
-
-    test('Deve permitir rebaixar um administrador quando existe outro ativo', async () => {
-        const alvo = usuario.alterarPermissao('ADMIN')
-        const { repositorio, caso } = preparar(alvo)
-        repositorio.contarAdministradoresAtivos.mockResolvedValue(2)
 
         await caso.executar({ idUsuario: alvo.id.valor, novaPermissao: 'MEMBRO' }, administrador.id.valor)
         expect(repositorio.atualizar).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: alvo.id, permissao: 'MEMBRO' }))
     })
 
-    test('Deve alterar a permissão sem contar administradores quando o alvo continuar ou passar a ser administrador', async () => {
+    test('Deve impedir a alteração da permissão do usuário SUPER', async () => {
+        const superUsuario = Usuario.criar({ nomeCompleto: 'Administrador Sistema', email: 'admin@admin.com', permissao: 'SUPER' })
+        const { repositorio, caso } = preparar(superUsuario)
+
+        for (const novaPermissao of ['ADMIN', 'MEMBRO']) {
+            const resultado = caso.executar({ idUsuario: superUsuario.id.valor, novaPermissao }, administrador.id.valor)
+            await expect(resultado).rejects.toBeInstanceOf(ErroRegraNegocio)
+            await expect(resultado).rejects.toMatchObject({ codigo: Erros.SUPER_PROTEGIDO })
+        }
+        expect(repositorio.atualizar).not.toHaveBeenCalled()
+    })
+
+    test('Deve impedir que a permissão SUPER seja atribuída', async () => {
         const { repositorio, caso } = preparar()
 
-        await caso.executar({ idUsuario: usuario.id.valor, novaPermissao: 'ADMIN' }, administrador.id.valor)
-        expect(repositorio.contarAdministradoresAtivos).not.toHaveBeenCalled()
+        const resultado = caso.executar({ idUsuario: usuario.id.valor, novaPermissao: 'SUPER' }, administrador.id.valor)
+        await expect(resultado).rejects.toBeInstanceOf(ErroRegraNegocio)
+        await expect(resultado).rejects.toMatchObject({ codigo: Erros.PERMISSAO_NAO_ATRIBUIVEL })
+        expect(repositorio.atualizar).not.toHaveBeenCalled()
     })
 })

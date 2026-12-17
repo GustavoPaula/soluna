@@ -11,5 +11,4 @@ export default interface UsuarioRepositorio {
     buscarPorEmail(email: string): Promise<Usuario | null>
     buscarPorId(id: string): Promise<Usuario | null>
     listar(dados: ListarUsuariosEntrada): Promise<ListarUsuariosSaida>
-    contarAdministradoresAtivos(): Promise<number>
 }

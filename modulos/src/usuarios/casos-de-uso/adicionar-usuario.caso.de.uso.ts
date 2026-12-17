@@ -1,3 +1,5 @@
+import { PermissaoUsuario } from '@/usuarios/modelo/permissao-usuario.ov'
+import { ErroRegraNegocio } from '@/compartilhados/erros/erro-regra-negocio'
 import { Email } from '@/compartilhados/email.ov'
 import { exigirAdministrador } from '@/usuarios/casos-de-uso/verificacoes-usuario'
 import CasoDeUso from '@/compartilhados/caso-de-uso'
@@ -23,6 +25,9 @@ export default class AdicionarUsuarioCasoDeUso implements CasoDeUso<DadosEntrada
 
     async executar(usuario: DadosEntrada, idUsuarioLogado: string): Promise<void> {
         await exigirAdministrador(this.repositorio, idUsuarioLogado)
+        if (!PermissaoUsuario.criar(usuario.permissao).ehAtribuivel()) {
+            throw new ErroRegraNegocio(Erros.PERMISSAO_NAO_ATRIBUIVEL, 'Esta permissão não pode ser atribuída')
+        }
         const senhaValida = Senha.criar(usuario.senha).valor
 
         const usuarioExistente = await this.repositorio.buscarPorEmail(Email.criar(usuario.email).valor)

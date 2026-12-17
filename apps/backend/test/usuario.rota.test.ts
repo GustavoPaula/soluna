@@ -43,7 +43,6 @@ describe('Rotas de usuário', () => {
             salvar: vi.fn().mockResolvedValue(undefined),
             atualizar: vi.fn().mockResolvedValue(undefined),
             listar: vi.fn().mockResolvedValue({ usuarios: [], proximoCursor: null }),
-            contarAdministradoresAtivos: vi.fn().mockResolvedValue(2),
             buscarPorEmail: vi.fn().mockResolvedValue(usuario),
             buscarPorId: vi.fn().mockResolvedValue(usuario)
         }
@@ -330,6 +329,64 @@ describe('Rotas de usuário', () => {
         })
         expect(resposta.statusCode).toBe(403)
         expect(repositorio.atualizar).not.toHaveBeenCalled()
+        await app.close()
+    })
+
+    test('Deve permitir que o usuário SUPER acesse as rotas administrativas', async () => {
+        const { app, repositorio } = await preparar()
+        const superUsuario = usuario.clonar({ permissao: 'SUPER' })
+        repositorio.buscarPorEmail.mockResolvedValue(superUsuario)
+        repositorio.buscarPorId.mockResolvedValue(superUsuario)
+        const login = await app.inject({ method: 'POST', url: '/autenticacao/login', payload: { email: usuario.email, senha: 'senha123' } })
+
+        const resposta = await app.inject({ method: 'GET', url: '/usuarios', headers: { authorization: `Bearer ${login.json().accessToken}` } })
+
+        expect(resposta.statusCode).toBe(200)
+        await app.close()
+    })
+
+    test('Deve impedir que o usuário SUPER seja rebaixado ou desativado', async () => {
+        const { app, repositorio } = await preparar()
+        const superUsuario = usuario.clonar({ permissao: 'SUPER' })
+        repositorio.buscarPorEmail.mockResolvedValue(superUsuario)
+        repositorio.buscarPorId.mockResolvedValue(superUsuario)
+        const login = await app.inject({ method: 'POST', url: '/autenticacao/login', payload: { email: usuario.email, senha: 'senha123' } })
+        const headers = { authorization: `Bearer ${login.json().accessToken}` }
+
+        const rebaixamento = await app.inject({ method: 'PATCH', url: `/usuarios/${usuario.id.valor}/permissao`, headers, payload: { novaPermissao: 'ADMIN' } })
+        const desativacao = await app.inject({ method: 'DELETE', url: `/usuarios/${usuario.id.valor}`, headers })
+
+        for (const resposta of [rebaixamento, desativacao]) {
+            expect(resposta.statusCode).toBe(422)
+            expect(resposta.json()).toMatchObject({ codigo: 'SUPER_PROTEGIDO' })
+        }
+        expect(repositorio.atualizar).not.toHaveBeenCalled()
+        await app.close()
+    })
+
+    test('Deve impedir que a permissão SUPER seja atribuída pela API', async () => {
+        const { app, repositorio } = await preparar()
+        const administrador = usuario.clonar({ permissao: 'ADMIN' })
+        repositorio.buscarPorEmail.mockResolvedValue(administrador)
+        repositorio.buscarPorId.mockResolvedValue(administrador)
+        const login = await app.inject({ method: 'POST', url: '/autenticacao/login', payload: { email: usuario.email, senha: 'senha123' } })
+        const headers = { authorization: `Bearer ${login.json().accessToken}` }
+
+        const alteracao = await app.inject({ method: 'PATCH', url: `/usuarios/${usuario.id.valor}/permissao`, headers, payload: { novaPermissao: 'SUPER' } })
+        repositorio.buscarPorEmail.mockResolvedValue(null)
+        const cadastro = await app.inject({
+            method: 'POST',
+            url: '/usuarios',
+            headers,
+            payload: { nomeCompleto: 'Joana Souza', email: 'joana@example.com', senha: 'senha123', permissao: 'SUPER' }
+        })
+
+        for (const resposta of [alteracao, cadastro]) {
+            expect(resposta.statusCode).toBe(422)
+            expect(resposta.json()).toMatchObject({ codigo: 'PERMISSAO_NAO_ATRIBUIVEL' })
+        }
+        expect(repositorio.atualizar).not.toHaveBeenCalled()
+        expect(repositorio.salvar).not.toHaveBeenCalled()
         await app.close()
     })
 

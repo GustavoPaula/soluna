@@ -17,9 +17,10 @@ export function verificarJwt(validarUsuario: ValidarSessaoUsuarioCasoDeUso, vali
     }
 }
 
-export function verificarPermissaoUsuario(permissao: 'ADMIN' | 'MEMBRO') {
+/** Primeira barreira para rotas administrativas; o SUPER também é administrador. */
+export function verificarAdministrador() {
     return async (request: FastifyRequest) => {
-        if (request.usuarioAutenticado?.permissao !== permissao) {
+        if (!request.usuarioAutenticado?.ehAdmin()) {
             throw new ErroNaoAutorizado(Erros.ACESSO_NEGADO, 'Permissão insuficiente.')
         }
     }

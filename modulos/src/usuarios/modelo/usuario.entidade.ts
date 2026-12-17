@@ -4,6 +4,8 @@ import { SenhaHash } from '@/usuarios/modelo/senha-hash.ov'
 import { NomeCompleto } from '@/usuarios/modelo/nome-completo.ov'
 import { PermissaoUsuario, type Permissao } from '@/usuarios/modelo/permissao-usuario.ov'
 import { DataDesativacao } from '@/usuarios/modelo/data-desativacao.ov'
+import { ErroRegraNegocio } from '@/compartilhados/erros/erro-regra-negocio'
+import Erros from '@/compartilhados/erros/constantes-erros'
 
 export interface UsuarioPropriedades extends EntidadePropriedades<string> {
     nomeCompleto: string
@@ -37,6 +39,10 @@ export class Usuario extends Entidade<Usuario, UsuarioPropriedades> {
         return PermissaoUsuario.criar(this.permissao).ehAdmin()
     }
 
+    ehSuper(): boolean {
+        return PermissaoUsuario.criar(this.permissao).ehSuper()
+    }
+
     estaAtivo(): boolean {
         return this.deletadoEm === null
     }
@@ -53,11 +59,18 @@ export class Usuario extends Entidade<Usuario, UsuarioPropriedades> {
         return this.clonar({ senha: senhaHash })
     }
 
+    /** O SUPER não muda de permissão, e a SUPER não pode ser atribuída pela aplicação. */
     alterarPermissao(permissao: string): Usuario {
+        this.impedirAlteracaoDoSuper()
+        if (!PermissaoUsuario.criar(permissao).ehAtribuivel()) {
+            throw new ErroRegraNegocio(Erros.PERMISSAO_NAO_ATRIBUIVEL, 'Esta permissão não pode ser atribuída')
+        }
         return this.clonar({ permissao })
     }
 
+    /** O SUPER não pode ser desativado. */
     desativar(agora: Date): Usuario {
+        this.impedirAlteracaoDoSuper()
         if (!this.estaAtivo()) return this
         return this.clonar({ deletadoEm: agora })
     }
@@ -68,6 +81,12 @@ export class Usuario extends Entidade<Usuario, UsuarioPropriedades> {
 
     get senha(): string | undefined {
         return this.#senha
+    }
+
+    private impedirAlteracaoDoSuper(): void {
+        if (this.ehSuper()) {
+            throw new ErroRegraNegocio(Erros.SUPER_PROTEGIDO, 'O usuário SUPER não pode ser rebaixado nem desativado')
+        }
     }
 
     paraJSON() {

@@ -69,7 +69,7 @@ O domínio (`modulos`) não conhece o backend, o Prisma nem o Fastify. O backend
     | `npm run build` | compila todos os pacotes |
     | `npm test` | executa os testes via Turborepo |
 
-3. A migração inicial cria um **administrador** (`admin@admin.com`). Use-o para o primeiro login e cadastre os demais usuários pela API — não existe cadastro público.
+3. As migrações criam o usuário **SUPER** (`admin@admin.com`), o único com essa permissão. Use-o para o primeiro login e cadastre os demais usuários pela API — não existe cadastro público.
 
 ### Pipeline do Turborepo
 
@@ -112,7 +112,7 @@ O pacote é exportado como `@soluna/modulos/<caminho>` (ex.: `@soluna/modulos/us
 | `NomeCompleto` | usuários | remove espaços das pontas; só letras e espaços, sem espaços duplos, com sobrenome, 10–100 caracteres |
 | `Senha` | usuários | 6–50 caracteres, sem espaços, ≤ 72 bytes (limite do bcrypt) |
 | `SenhaHash` | usuários | formato de hash bcrypt |
-| `PermissaoUsuario` | usuários | `ADMIN` ou `MEMBRO` (tipo `Permissao`); `ehAdmin()` |
+| `PermissaoUsuario` | usuários | `SUPER`, `ADMIN` ou `MEMBRO` (tipo `Permissao`); `ehAdmin()` (verdadeiro para `SUPER` e `ADMIN`), `ehSuper()`, `ehAtribuivel()` (só `ADMIN` e `MEMBRO`) |
 | `DataDesativacao` | usuários | data válida ou `null` (usuário ativo) |
 | `RefreshTokenHash` | sessões | SHA-256 em hexadecimal (64 caracteres) |
 | `DataCriacaoSessao`, `DataExpiracaoSessao`, `DataRevogacaoSessao` | sessões | datas válidas; expiração posterior à criação; revogação opcional |
@@ -120,8 +120,8 @@ O pacote é exportado como `@soluna/modulos/<caminho>` (ex.: `@soluna/modulos/us
 **Entidade** ([`entidade.ts`](../modulos/src/compartilhados/entidade.ts)) — identidade por `Id`, propriedades congeladas, igualdade por id e `clonar(novasPropriedades)`, que passa pelo construtor e portanto **revalida** tudo. As entidades concretas usam construtor privado + `static criar`, validam cada atributo com o respectivo objeto de valor e expõem métodos de comportamento que retornam uma **nova instância**.
 
 - `Usuario`: `nomeCompleto`, `email`, `senha` (hash, opcional e privada), `permissao`, `deletadoEm`.
-    - Consultas: `ehAdmin()`, `estaAtivo()`.
-    - Alterações: `alterarNomeCompleto`, `alterarEmail`, `alterarSenha(hash)`, `alterarPermissao`, `desativar(agora)` (não altera um usuário já desativado).
+    - Consultas: `ehAdmin()` (inclui o SUPER), `ehSuper()`, `estaAtivo()`.
+    - Alterações: `alterarNomeCompleto`, `alterarEmail`, `alterarSenha(hash)`, `alterarPermissao`, `desativar(agora)` (não altera um usuário já desativado). `alterarPermissao` e `desativar` lançam `SUPER_PROTEGIDO` para o SUPER.
     - `semSenha()` devolve um clone sem o hash; `paraJSON()` expõe apenas `id`, `nomeCompleto`, `email` e `permissao`.
 - `Sessao`: `usuarioId`, `refreshTokenHash`, `criadaEm`, `expiraEm`, `revogadaEm`.
     - `Sessao.iniciar({ usuarioId, refreshTokenHash, agora })` cria uma sessão que expira em `DURACAO_SESSAO_EM_SEGUNDOS` (7 dias).
@@ -131,7 +131,7 @@ O pacote é exportado como `@soluna/modulos/<caminho>` (ex.: `@soluna/modulos/us
 
 **Provedores** (`<contexto>/provedores/`) — interfaces que o backend implementa:
 
-- `UsuarioRepositorio`: `salvar`, `atualizar(usuario)` (preserva o hash quando o usuário vem sem senha), `buscarPorEmail`, `buscarPorId`, `listar`, `contarAdministradoresAtivos`.
+- `UsuarioRepositorio`: `salvar`, `atualizar(usuario)` (preserva o hash quando o usuário vem sem senha), `buscarPorEmail`, `buscarPorId`, `listar`.
 - `SessaoRepositorio`: `criar`, `buscarAtiva`, `rotacionar`, `revogar`, `revogarTodasDoUsuario`.
 - `ProvedorHashSenha`: `gerar(senha)` e `comparar(senha, hash)`.
 
@@ -144,13 +144,13 @@ O pacote é exportado como `@soluna/modulos/<caminho>` (ex.: `@soluna/modulos/us
 | `ErroNaoAutorizado` | 403 | solicitante não é administrador ativo |
 | `ErroNaoEncontrado` | 404 | usuário inexistente |
 | `ErroDuplicidade` | 409 | e-mail já cadastrado |
-| `ErroRegraNegocio` | 422 | alterar um usuário desativado, remover o último administrador |
+| `ErroRegraNegocio` | 422 | alterar um usuário desativado, rebaixar ou desativar o SUPER, atribuir a permissão SUPER |
 
 ### Regras de negócio
 
 - **Autorização no domínio**: cadastrar, listar, alterar permissão e desativar usuários exigem um administrador ativo (`exigirAdministrador`). O middleware do backend continua como primeira barreira.
 - **Usuário ativo**: as operações sobre o próprio perfil exigem que o usuário logado exista e esteja ativo (`buscarUsuarioAtivo`). Usuários desativados não fazem login.
-- **Último administrador**: não é possível rebaixar nem desativar o último administrador ativo, nem ele mesmo (`impedirRemocaoUltimoAdministrador`). A contagem e a gravação não rodam numa transação; dois pedidos simultâneos podem passar.
+- **Usuário SUPER**: existe um único usuário `SUPER`, criado por migração. Ele tem todas as permissões de administrador, só ele altera os próprios dados (pelas rotas de perfil) e não pode ser rebaixado nem desativado (`SUPER_PROTEGIDO`). A permissão `SUPER` não pode ser atribuída pela aplicação (`PERMISSAO_NAO_ATRIBUIVEL`). Como o SUPER sempre existe e está ativo, o sistema nunca fica sem administrador, sem precisar contar administradores nem usar transação.
 - **Desativação**: grava `deletadoEm` (*soft delete*), é idempotente e revoga todas as sessões ativas do usuário.
 - **E-mail único**: a unicidade considera o e-mail normalizado (minúsculas, sem espaços nas pontas).
 
@@ -160,12 +160,12 @@ As verificações compartilhadas ficam em [`verificacoes-usuario.ts`](../modulos
 
 | Contexto | Caso de uso | Resumo |
 | --- | --- | --- |
-| usuários | `AdicionarUsuario` | admin; valida senha, rejeita e-mail duplicado, gera hash e salva |
+| usuários | `AdicionarUsuario` | admin; recusa a permissão SUPER, valida senha, rejeita e-mail duplicado, gera hash e salva |
 | usuários | `AutenticacaoUsuario` | confere e-mail/senha; usuários desativados não entram |
 | usuários | `BuscarPerfilUsuario` | retorna o usuário ativo sem senha |
 | usuários | `AlterarNomeCompleto`, `AlterarEmail`, `AlterarSenha` | alteram dados do próprio usuário ativo (e-mail continua único) |
-| usuários | `AlterarPermissaoUsuario` | admin; recusa usuários desativados e o rebaixamento do último administrador |
-| usuários | `DesativarUsuario` | admin; desativa, revoga sessões, protege o último administrador; idempotente |
+| usuários | `AlterarPermissaoUsuario` | admin; recusa usuários desativados, o SUPER como alvo e a atribuição de SUPER |
+| usuários | `DesativarUsuario` | admin; desativa e revoga sessões; recusa o SUPER; idempotente |
 | usuários | `ListarUsuarios` | admin; lista ativos com paginação por cursor |
 | usuários | `ValidarSessaoUsuario` | garante que o usuário do token existe e está ativo |
 | sessões | `CriarSessao`, `ValidarSessao`, `RenovarSessao`, `EncerrarSessao` | ciclo de vida da sessão de refresh token |
@@ -175,6 +175,7 @@ As verificações compartilhadas ficam em [`verificacoes-usuario.ts`](../modulos
 - Schema em [`schema.prisma`](../apps/bd/prisma/schema.prisma); o cliente é gerado em CommonJS em `prisma/generated` (não versionado).
 - Tabelas em snake_case mapeadas para campos camelCase:
     - `usuarios` — `email` único (o domínio grava sempre normalizado), enum `PermissaoUsuario`, `deletado_em` para desativação lógica.
+      A migração `20261217000001_definir_usuario_super` cria um índice único parcial (no máximo um `SUPER`) e um `CHECK` que impede o `SUPER` de ficar desativado. O schema do Prisma não representa esses dois itens; preserve-os se gerar migrações com `prisma migrate dev`.
     - `sessoes` — FK para `usuarios` (`ON DELETE RESTRICT`), índices em `usuario_id` e `expira_em`.
 - Migrações SQL em `prisma/migrations/` com prefixo de data (`AAAAMMDDhhmmss_descricao`).
 - O pacote exporta `@soluna/bd/prisma/client`, uma instância única de `PrismaClient` com o adaptador `pg`.
@@ -194,7 +195,7 @@ src/
     ├── usuario.rota.ts           composição (instancia adaptadores/controllers) e rotas
     ├── autenticacao.controller.ts login, renovação, logout
     ├── usuario.controller.ts     endpoints de usuários; valida entrada com Zod
-    ├── autenticacao.middleware.ts verificarJwt e verificarPermissaoUsuario
+    ├── autenticacao.middleware.ts verificarJwt e verificarAdministrador
     ├── usuario.prisma.ts         UsuarioRepositorio → Prisma
     ├── sessao.prisma.ts          SessaoRepositorio → Prisma
     ├── bcrypt-hash-senha.ts      ProvedorHashSenha → bcryptjs (custo 10)
@@ -210,14 +211,14 @@ Fluxo de uma requisição: **rota → hooks `onRequest` (JWT, permissão) → co
 | POST | `/autenticacao/login` | público | `200 { accessToken }` + cookie `refreshToken` |
 | POST | `/autenticacao/renovar` | cookie de renovação | `200 { accessToken }` + novo cookie |
 | POST | `/autenticacao/logout` | cookie de renovação | `204`, remove o cookie |
-| POST | `/usuarios` | ADMIN | `201` |
-| GET | `/usuarios?limite=&cursor=` | ADMIN | `{ usuarios, proximoCursor, temProximaPagina }` |
+| POST | `/usuarios` | ADMIN ou SUPER | `201`; `422` para permissão SUPER |
+| GET | `/usuarios?limite=&cursor=` | ADMIN ou SUPER | `{ usuarios, proximoCursor, temProximaPagina }` |
 | GET | `/usuarios/perfil` | autenticado | dados do usuário |
 | PATCH | `/usuarios/perfil/nome` | autenticado | `204` (`{ novoNomeCompleto }`) |
 | PATCH | `/usuarios/perfil/email` | autenticado | `204` (`{ novoEmail }`) |
 | PATCH | `/usuarios/perfil/senha` | autenticado | `204` (`{ novaSenha }`) |
-| PATCH | `/usuarios/:id/permissao` | ADMIN | `204` (`{ novaPermissao }`); `422` para usuário desativado ou último administrador |
-| DELETE | `/usuarios/:id` | ADMIN | `204` (desativação lógica e revogação das sessões); `422` para o último administrador |
+| PATCH | `/usuarios/:id/permissao` | ADMIN ou SUPER | `204` (`{ novaPermissao }`); `422` para usuário desativado, alvo SUPER ou `novaPermissao` SUPER |
+| DELETE | `/usuarios/:id` | ADMIN ou SUPER | `204` (desativação lógica e revogação das sessões); `422` para o SUPER |
 
 Os corpos são validados com `z.object(...).strict()`: campos extras geram `400 DADOS_INVALIDOS`. A listagem aceita `limite` de 1 a 100 (padrão 20).
 
@@ -227,7 +228,7 @@ Os corpos são validados com `z.object(...).strict()`: campos extras geram `400 
 - **Refresh token** (namespace `refresh`): JWT com `sub`, `sid` e `jti` aleatório; enviado **apenas** no cookie `refreshToken` (`httpOnly`, `sameSite=strict`, `secure` em produção). A sessão dura 7 dias a partir do login (`Sessao.iniciar` no domínio).
 - No banco fica apenas o **SHA-256 do `jti`**. Cada renovação gera um novo `jti` e troca o hash de forma atômica (`updateMany` condicionado ao hash atual): um refresh token reutilizado é rejeitado.
 - `verificarJwt` valida o access token, a sessão (`sid` ativa e não revogada) e o usuário (existe e não está desativado) em toda requisição protegida, preenchendo `request.usuarioAutenticado`. Logout e desativação têm efeito imediato, e a desativação também revoga as sessões no banco.
-- `verificarPermissaoUsuario('ADMIN')` lança `403 ACESSO_NEGADO` para outras permissões. É a primeira barreira: os casos de uso repetem a verificação no domínio.
+- `verificarAdministrador()` lança `403 ACESSO_NEGADO` se o usuário não for `ADMIN` nem `SUPER`. É a primeira barreira: os casos de uso repetem a verificação no domínio.
 
 ### Formato de erro
 
@@ -274,5 +275,5 @@ Regras do [`AGENTS.md`](../AGENTS.md): a descrição de todo teste começa com *
 
 ## Pontos de atenção
 
-- Troque a senha do administrador criado pela migração inicial em qualquer ambiente que não seja local.
-- A regra do último administrador não usa transação (veja [Regras de negócio](#regras-de-negócio)).
+- Troque a senha do usuário SUPER criado pelas migrações em qualquer ambiente que não seja local.
+- Ainda não existe transferência da permissão SUPER. Se for preciso trocar o SUPER, a mudança é feita direto no banco, respeitando o índice único (rebaixe o atual antes de promover o novo, na mesma transação).

@@ -1,7 +1,6 @@
 import { ErroNaoAutenticado } from '@/compartilhados/erros/erro-nao-autenticado'
 import { ErroNaoAutorizado } from '@/compartilhados/erros/erro-nao-autorizado'
 import { ErroNaoEncontrado } from '@/compartilhados/erros/erro-nao-encontrado'
-import { ErroRegraNegocio } from '@/compartilhados/erros/erro-regra-negocio'
 import Erros from '@/compartilhados/erros/constantes-erros'
 import type { Usuario } from '@/usuarios/modelo/usuario.entidade'
 import type UsuarioRepositorio from '@/usuarios/provedores/usuario.repositorio'
@@ -25,14 +24,4 @@ export async function exigirAdministrador(repositorio: UsuarioRepositorio, idSol
         throw new ErroNaoAutorizado(Erros.ACESSO_NEGADO, 'Somente administradores ativos podem realizar esta operação')
     }
     return solicitante
-}
-
-/** Impede que a operação deixe o sistema sem nenhum administrador ativo. */
-export async function impedirRemocaoUltimoAdministrador(repositorio: UsuarioRepositorio, usuario: Usuario): Promise<void> {
-    if (!usuario.ehAdmin() || !usuario.estaAtivo()) return
-
-    const administradoresAtivos = await repositorio.contarAdministradoresAtivos()
-    if (administradoresAtivos <= 1) {
-        throw new ErroRegraNegocio(Erros.ULTIMO_ADMINISTRADOR, 'O sistema precisa de pelo menos um administrador ativo')
-    }
 }

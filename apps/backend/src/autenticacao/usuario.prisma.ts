@@ -66,8 +66,4 @@ export class UsuarioPrisma implements UsuarioRepositorio {
             proximoCursor: registros.length > limite && ultimo ? { criadoEm: ultimo.criadoEm, id: ultimo.id } : null
         }
     }
-
-    async contarAdministradoresAtivos(): Promise<number> {
-        return prisma.usuario.count({ where: { permissao: 'ADMIN', deletadoEm: null } })
-    }
 }

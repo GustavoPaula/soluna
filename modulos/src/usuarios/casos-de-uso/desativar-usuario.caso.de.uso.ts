@@ -3,7 +3,7 @@ import { ErroNaoEncontrado } from '@/compartilhados/erros/erro-nao-encontrado'
 import Erros from '@/compartilhados/erros/constantes-erros'
 import UsuarioRepositorio from '@/usuarios/provedores/usuario.repositorio'
 import type SessaoRepositorio from '@/sessoes/provedores/sessao.repositorio'
-import { exigirAdministrador, impedirRemocaoUltimoAdministrador } from '@/usuarios/casos-de-uso/verificacoes-usuario'
+import { exigirAdministrador } from '@/usuarios/casos-de-uso/verificacoes-usuario'
 
 export type DadosEntrada = {
     idUsuario: string
@@ -26,8 +26,6 @@ export default class DesativarUsuarioCasoDeUso implements CasoDeUso<DadosEntrada
         if (!usuario.estaAtivo()) {
             return
         }
-
-        await impedirRemocaoUltimoAdministrador(this.repositorio, usuario)
 
         const agora = new Date()
         await this.repositorio.atualizar(usuario.desativar(agora))

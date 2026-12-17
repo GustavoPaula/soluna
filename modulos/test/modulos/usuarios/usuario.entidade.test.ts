@@ -116,6 +116,29 @@ describe('Usuario', () => {
         expect(Usuario.criar({ ...dados, permissao: 'MEMBRO' }).ehAdmin()).toBe(false)
     })
 
+    test('Deve informar se o usuário é SUPER e tratá-lo como administrador', () => {
+        const superUsuario = Usuario.criar({ ...dados, permissao: 'SUPER' })
+        expect(superUsuario.ehSuper()).toBe(true)
+        expect(superUsuario.ehAdmin()).toBe(true)
+        expect(Usuario.criar({ ...dados, permissao: 'ADMIN' }).ehSuper()).toBe(false)
+    })
+
+    test('Deve impedir que o usuário SUPER seja rebaixado ou desativado', () => {
+        const superUsuario = Usuario.criar({ ...dados, permissao: 'SUPER' })
+        expect(() => superUsuario.alterarPermissao('ADMIN')).toThrow(expect.objectContaining({ codigo: Erros.SUPER_PROTEGIDO }))
+        expect(() => superUsuario.desativar(new Date('2026-12-16'))).toThrow(expect.objectContaining({ codigo: Erros.SUPER_PROTEGIDO }))
+    })
+
+    test('Deve permitir que o usuário SUPER altere os próprios dados', () => {
+        const superUsuario = Usuario.criar({ ...dados, permissao: 'SUPER' })
+        expect(superUsuario.alterarNomeCompleto('Maria Oliveira').nomeCompleto).toBe('Maria Oliveira')
+        expect(superUsuario.alterarEmail('nova@example.com').email).toBe('nova@example.com')
+    })
+
+    test('Deve impedir que a permissão SUPER seja atribuída a um usuário', () => {
+        expect(() => Usuario.criar(dados).alterarPermissao('SUPER')).toThrow(expect.objectContaining({ codigo: Erros.PERMISSAO_NAO_ATRIBUIVEL }))
+    })
+
     test('Deve informar se o usuário está ativo', () => {
         expect(Usuario.criar(dados).estaAtivo()).toBe(true)
         expect(Usuario.criar({ ...dados, deletadoEm: new Date('2026-01-01') }).estaAtivo()).toBe(false)

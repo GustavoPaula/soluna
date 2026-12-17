@@ -15,8 +15,7 @@ describe('DesativarUsuarioCasoDeUso', () => {
             buscarPorId: vi.fn().mockImplementation(async (id: string) => (id === administrador.id.valor ? administrador : usuario)),
             buscarPorEmail: vi.fn(),
             salvar: vi.fn(),
-            atualizar: vi.fn().mockResolvedValue(undefined),
-            contarAdministradoresAtivos: vi.fn().mockResolvedValue(2)
+            atualizar: vi.fn().mockResolvedValue(undefined)
         }
         const sessoes = { criar: vi.fn(), buscarAtiva: vi.fn(), rotacionar: vi.fn(), revogar: vi.fn(), revogarTodasDoUsuario: vi.fn().mockResolvedValue(undefined) }
         return { repositorio, sessoes, caso: new DesativarUsuarioCasoDeUso(repositorio, sessoes) }
@@ -94,22 +93,21 @@ describe('DesativarUsuarioCasoDeUso', () => {
         expect(repositorio.atualizar).not.toHaveBeenCalled()
     })
 
-    test('Deve impedir a desativação do último administrador ativo, inclusive por ele mesmo', async () => {
+    test('Deve impedir a desativação do usuário SUPER, inclusive por ele mesmo', async () => {
+        const superUsuario = Usuario.criar({ nomeCompleto: 'Administrador Sistema', email: 'admin@admin.com', permissao: 'SUPER' })
         const { repositorio, sessoes, caso } = preparar()
-        repositorio.buscarPorId.mockResolvedValue(administrador)
-        repositorio.contarAdministradoresAtivos.mockResolvedValue(1)
+        repositorio.buscarPorId.mockResolvedValue(superUsuario)
 
-        const resultado = caso.executar({ idUsuario: administrador.id.valor }, administrador.id.valor)
+        const resultado = caso.executar({ idUsuario: superUsuario.id.valor }, superUsuario.id.valor)
         await expect(resultado).rejects.toBeInstanceOf(ErroRegraNegocio)
-        await expect(resultado).rejects.toMatchObject({ codigo: Erros.ULTIMO_ADMINISTRADOR })
+        await expect(resultado).rejects.toMatchObject({ codigo: Erros.SUPER_PROTEGIDO })
         expect(repositorio.atualizar).not.toHaveBeenCalled()
         expect(sessoes.revogarTodasDoUsuario).not.toHaveBeenCalled()
     })
 
-    test('Deve permitir desativar um administrador quando existe outro ativo', async () => {
+    test('Deve permitir que um administrador desative a si mesmo', async () => {
         const { repositorio, caso } = preparar()
         repositorio.buscarPorId.mockResolvedValue(administrador)
-        repositorio.contarAdministradoresAtivos.mockResolvedValue(2)
 
         await caso.executar({ idUsuario: administrador.id.valor }, administrador.id.valor)
         expect(repositorio.atualizar).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: administrador.id, deletadoEm: expect.any(Date) }))

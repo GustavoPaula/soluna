@@ -1,11 +1,12 @@
 import '@fastify/jwt'
 import type fastifyJwt from '@fastify/jwt'
 import type { Usuario } from '@soluna/modulos/usuarios/modelo/usuario.entidade'
+import type { Permissao } from '@soluna/modulos/usuarios/modelo/permissao-usuario.ov'
 
 declare module '@fastify/jwt' {
     export interface FastifyJWT {
         user: {
-            permissao: 'ADMIN' | 'MEMBRO'
+            permissao: Permissao
             sub: string
             sid: string
         }

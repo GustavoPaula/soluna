@@ -11,6 +11,7 @@ import AlterarSenha from '@soluna/modulos/usuarios/casos-de-uso/alterar-senha.ca
 import AlterarPermissaoUsuario from '@soluna/modulos/usuarios/casos-de-uso/alterar-permissao-usuario.caso.de.uso'
 import DesativarUsuario from '@soluna/modulos/usuarios/casos-de-uso/desativar-usuario.caso.de.uso'
 import ListarUsuarios from '@soluna/modulos/usuarios/casos-de-uso/listar-usuarios.caso.de.uso'
+import { PERMISSOES } from '@soluna/modulos/usuarios/modelo/permissao-usuario.ov'
 import { codificarCursor, esquemaCursor } from '@/autenticacao/usuario.cursor'
 
 const esquemaListagemUsuarios = z
@@ -75,7 +76,7 @@ export default class UsuarioController {
     async alterarPermissao(request: FastifyRequest, reply: FastifyReply) {
         const { id: idUsuario } = z.object({ id: z.uuid() }).parse(request.params)
         const { novaPermissao } = z
-            .object({ novaPermissao: z.enum(['ADMIN', 'MEMBRO']) })
+            .object({ novaPermissao: z.enum(PERMISSOES) })
             .strict()
             .parse(request.body)
 
