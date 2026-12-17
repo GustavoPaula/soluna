@@ -1,25 +1,38 @@
-import Fastify from 'fastify'
-import fastifyCookie from '@fastify/cookie'
-import fastifyJwt from '@fastify/jwt'
+import { prisma } from '@soluna/bd/prisma/client'
 import { env } from '@/compartilhados/env'
-import { tratarErros } from '@/compartilhados/tratador-erros'
-import { rotasUsuario } from '@/autenticacao/usuario.rota'
+import { construirApp } from '@/app'
 
-const app = Fastify()
+async function iniciar() {
+    const app = await construirApp({
+        segredoAcesso: env.JWT_ACESSO_SEGREDO,
+        segredoRenovacao: env.JWT_RENOVACAO_SEGREDO,
+        logger: { level: 'info' },
+        aoFechar: () => prisma.$disconnect()
+    })
 
-app.setErrorHandler(tratarErros)
-app.register(fastifyCookie)
-app.register(fastifyJwt, {
-    secret: env.JWT_ACESSO_SEGREDO,
-    namespace: 'access'
-})
-app.register(fastifyJwt, {
-    secret: env.JWT_RENOVACAO_SEGREDO,
-    namespace: 'refresh',
-    cookie: { cookieName: 'refreshToken', signed: false }
-})
-app.register(rotasUsuario)
+    const encerrar = async (sinal: NodeJS.Signals) => {
+        app.log.info(`Sinal ${sinal} recebido, encerrando o servidor.`)
+        try {
+            await app.close()
+            process.exit(0)
+        } catch (erro) {
+            app.log.error(erro, 'Falha ao encerrar o servidor.')
+            process.exit(1)
+        }
+    }
+    process.once('SIGINT', encerrar)
+    process.once('SIGTERM', encerrar)
 
-app.listen({ host: '0.0.0.0', port: env.PORTA }).then(() => {
-    console.log(`Servidor HTTP executando na porta: ${env.PORTA}!`)
+    try {
+        await app.listen({ host: '0.0.0.0', port: env.PORTA })
+    } catch (erro) {
+        app.log.error(erro, 'Falha ao iniciar o servidor.')
+        await app.close()
+        process.exit(1)
+    }
+}
+
+iniciar().catch((erro: unknown) => {
+    console.error('Falha ao criar o servidor.', erro)
+    process.exit(1)
 })

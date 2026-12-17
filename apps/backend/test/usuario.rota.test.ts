@@ -1,11 +1,7 @@
 import { describe, expect, test, vi } from 'vitest'
-import Fastify from 'fastify'
-import fastifyCookie from '@fastify/cookie'
-import fastifyJwt from '@fastify/jwt'
 import { Usuario } from '@soluna/modulos/usuarios/modelo/usuario.entidade'
-import { rotasUsuario } from '@/autenticacao/usuario.rota'
-import { tratarErros } from '@/compartilhados/tratador-erros'
 import { SessaoMemoria } from '@/test/sessao.memoria'
+import { construirAppTeste } from '@/test/construir-app-teste'
 
 const dependencias = vi.hoisted(() => ({ repositorio: {} as object, hashSenha: {} as object, sessoes: {} as object }))
 vi.mock('@/autenticacao/usuario.prisma', () => ({
@@ -50,16 +46,7 @@ describe('Rotas de usuário', () => {
         dependencias.repositorio = repositorio
         dependencias.hashSenha = hashSenha
         dependencias.sessoes = new SessaoMemoria()
-        const app = Fastify()
-        app.setErrorHandler(tratarErros)
-        app.register(fastifyCookie)
-        app.register(fastifyJwt, { secret: 'segredo-de-acesso-para-testes-123', namespace: 'access' })
-        app.register(fastifyJwt, {
-            secret: 'segredo-de-renovacao-para-testes-123',
-            namespace: 'refresh',
-            cookie: { cookieName: 'refreshToken', signed: false }
-        })
-        await app.register(rotasUsuario)
+        const app = await construirAppTeste()
         return { app, repositorio }
     }
 

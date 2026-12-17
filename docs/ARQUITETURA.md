@@ -185,7 +185,8 @@ Estrutura (arquitetura hexagonal simplificada):
 
 ```
 src/
-├── servidor.ts                   cria o Fastify, registra plugins, tratador de erros e rotas
+├── app.ts                        construirApp(): cria o Fastify com logger, plugins, tratador de erros e rotas, sem abrir a porta
+├── servidor.ts                   chama construirApp, abre a porta e encerra com app.close() (desconecta o Prisma) em SIGINT/SIGTERM
 ├── compartilhados/
 │   ├── env.ts                    validação das variáveis de ambiente
 │   ├── tratador-erros.ts         converte erros em respostas { codigo, mensagem }
@@ -202,6 +203,8 @@ src/
 ```
 
 Fluxo de uma requisição: **rota → hooks `onRequest` (JWT, permissão) → controller (Zod) → caso de uso → repositório (Prisma)**. Erros sobem até `tratarErros`.
+
+O logger do Fastify (pino, em JSON) fica ligado no servidor e desligado nos testes. Os testes criam o app com `construirAppTeste()` (`test/construir-app-teste.ts`), que usa a mesma configuração do servidor com segredos próprios.
 
 ### Endpoints
 
@@ -249,7 +252,7 @@ Hoje a web usa só o cookie de renovação; o `accessToken` retornado ainda não
 | Pacote | Onde | Observações |
 | --- | --- | --- |
 | `modulos` | `modulos/test/modulos/**` | unitários de objetos de valor, entidades e casos de uso, com repositórios falsos (`vi.fn`); `vitest run --coverage` |
-| `backend` | `apps/backend/test/**` | rotas testadas com `app.inject`, Prisma/bcrypt substituídos via `vi.mock` e `SessaoMemoria`; teste de integração com PostgreSQL só roda com `TESTAR_POSTGRES=1` |
+| `backend` | `apps/backend/test/**` | rotas testadas com `app.inject` sobre o app real (`construirAppTeste`), Prisma/bcrypt substituídos via `vi.mock` e `SessaoMemoria`; teste de integração com PostgreSQL só roda com `TESTAR_POSTGRES=1` |
 | `web` | `apps/web/test/**` | cliente de sessão com `fetch` simulado |
 
 Regras do [`AGENTS.md`](../AGENTS.md): a descrição de todo teste começa com **"Deve"**, e cada teste verifica uma única regra.

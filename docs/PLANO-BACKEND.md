@@ -1,0 +1,283 @@
+# Plano de ação — backend (`apps/backend`)
+
+> **Status: planejado em 17/12/2026.** Ao concluir cada tarefa, registre o commit na tabela abaixo. O estado atual da API está descrito em [ARQUITETURA.md](ARQUITETURA.md).
+>
+> | Tarefa | Commit |
+> | --- | --- |
+> | T1 | concluída, aguardando commit |
+> | T2 | — |
+> | T3 | — |
+> | T4 | — |
+> | T5 | — |
+> | T6 | — |
+> | T7 | — |
+> | T8 | — |
+> | T9 | — |
+> | T10 | — |
+
+Objetivo: organizar o backend por contexto, como o domínio, tirar dos controllers as regras de negócio e de infraestrutura, padronizar validação e erros e deixar a API pronta para rodar fora do ambiente de desenvolvimento.
+
+Situação no início do plano: `npm test --workspace=@soluna/backend` passa (42 testes; 3 de integração pulados sem `TESTAR_POSTGRES=1`) e `tsc --noEmit` não aponta erros.
+
+Cada tarefa é entregue em **um commit** (Conventional Commits), com testes que começam com "Deve" e com `npm test` passando na raiz. Quando uma tarefa muda a interface de um caso de uso ou de um repositório, o domínio (`modulos`) e o backend são ajustados **no mesmo commit**, para que a `main` nunca fique quebrada.
+
+## Decisões (recomendações)
+
+Estas regras ainda não estão definidas no código. As tarefas seguem as recomendações abaixo. Se alguma for recusada, ajuste a tarefa indicada antes de começar.
+
+| # | Decisão | Recomendação | Tarefa |
+| --- | --- | --- | --- |
+| D1 | O que o Zod valida nos controllers? | Só tipo e formato (string, número, UUID de rota, inteiro da paginação). O conteúdo (e-mail, senha, nome, permissão) fica com o domínio, que devolve os códigos específicos | T3 |
+| D2 | O logout com refresh token já rotacionado ou revogado deve responder 401? | Não: o logout é idempotente e responde sempre `204`, limpando o cookie | T5 |
+| D3 | Alterar a senha ou o e-mail deve exigir a senha atual? | Sim, nos dois casos. Alterar a senha também revoga as outras sessões do usuário | T7 |
+| D4 | O `POST /usuarios` deve retornar o usuário criado? | Sim: `201 { id }` | T8 |
+| D5 | Como padronizar os códigos de erro de autenticação? | `TOKEN_INVALIDO` para JWT ausente, malformado ou expirado; `SESSAO_INVALIDA` para sessão revogada ou expirada e para usuário inexistente ou desativado; `CREDENCIAIS_INVALIDAS` só para falha no login | T5 |
+
+## Ordem e dependências
+
+```
+T1 Separar app e servidor ─▶ T2 Pastas por contexto ─▶ T3 Controllers ─▶ T4 Renovação ─▶ T5 Erros
+                                                                                              │
+T6 Configuração  (depois de T2) ──────────────────────────────────────────────────────────────┤
+                                                                                              ▼
+                                                     T7 Segurança ─▶ T8 Produção ─▶ T9 Testes ─▶ T10 Documentação
+```
+
+T2, T3, T4 e T5 mexem nos mesmos controllers, rotas e testes de rota. Por isso **devem ser feitas em sequência**. Só a T6 pode rodar ao mesmo tempo que outra tarefa, desde que a T2 já esteja concluída.
+
+---
+
+## T1 — Separar a criação do app da subida do servidor
+
+**Problemas:**
+- [`servidor.ts`](../apps/backend/src/servidor.ts) cria o Fastify, registra os plugins e já chama `listen`. Os testes não conseguem usar o app real e repetem a configuração de JWT e cookie ([`usuario.rota.test.ts`](../apps/backend/test/usuario.rota.test.ts)); uma mudança no servidor não é percebida pelos testes.
+- `Fastify()` é criado sem logger, então `request.log.error` no tratador de erros não registra nada, embora a documentação diga que os erros 500 vão para o log.
+- Não há encerramento controlado nem tratamento de falha no `listen`.
+
+**O que fazer:**
+- Criar `src/app.ts` com `construirApp(opcoes)`, que registra o tratador de erros, os plugins de cookie e JWT e as rotas, e recebe os segredos por parâmetro (os testes passam segredos próprios).
+- Ativar o logger do Fastify (nível configurável na T6; por enquanto `info`, desligado nos testes).
+- `servidor.ts` passa só a chamar `construirApp`, fazer o `listen` com `.catch` (registra e encerra com código 1) e tratar `SIGINT`/`SIGTERM` com `app.close()` e `prisma.$disconnect()` (hook `onClose`).
+- Os testes de rota e de controller passam a usar `construirApp`.
+
+**Testes:**
+- Deve registrar no log o erro interno inesperado.
+- Deve desconectar o banco ao fechar o app.
+
+**Pronto quando:** nenhum teste monta Fastify, JWT e cookie manualmente.
+
+**Commit:** `refactor(backend): separar criacao do app da subida do servidor`
+
+---
+
+## T2 — Organizar as pastas por contexto
+
+**Problemas:**
+- A pasta `autenticacao/` guarda tudo: rotas e controller de usuários, os repositórios Prisma de usuário e de sessão, o cursor e o bcrypt. O domínio é separado por contexto, o backend não.
+- `rotasUsuario` registra também as rotas de login, renovação e logout, e é ela que monta as dependências.
+- Os padrões variam: controllers com `export default`, adaptadores com exportação nomeada; `bcrypt-hash-senha.ts` sem sufixo de papel; casos de uso importados como `XxxCasoDeUso` em um controller e sem o sufixo no outro.
+
+**O que fazer (somente mover e renomear, sem mudar comportamento):**
+
+| Destino | Conteúdo |
+| --- | --- |
+| `src/compartilhados/` | `env.ts`, `tratador-erros.ts`, `@types/` |
+| `src/autenticacao/` | `autenticacao.rota.ts` (`rotasAutenticacao`: login, renovar, logout), `autenticacao.controller.ts`, `autenticacao.middleware.ts` |
+| `src/usuarios/` | `usuario.rota.ts` (`rotasUsuarios`), `usuario.controller.ts`, `usuario.prisma.ts`, `usuario.cursor.ts`, `bcrypt-hash-senha.provedor.ts` |
+| `src/sessoes/` | `sessao.prisma.ts` |
+| `src/dependencias.ts` | único lugar que instancia repositórios, provedores e casos de uso e os entrega às rotas |
+
+- Padronizar: classes de adaptadores e controllers com exportação nomeada; casos de uso importados sempre com o sufixo `CasoDeUso`.
+- `decorateRequest('usuarioAutenticado', null)` vai para um plugin de autenticação registrado uma vez no app (com `fastify-plugin`, para não ficar preso ao escopo de um plugin de rotas).
+- Mover os testes para `test/autenticacao/`, `test/usuarios/` e `test/sessoes/`.
+
+**Pronto quando:** `npm test` e `npm run build` passam, cada arquivo está na pasta do seu contexto e nenhuma rota instancia dependências.
+
+**Commit:** `refactor(backend): organizar pastas por contexto`
+
+---
+
+## T3 — Padronizar os controllers
+
+**Problemas:**
+- Os controllers criam `new CasoDeUso(...)` a cada requisição, enquanto o middleware recebe casos de uso já criados.
+- Esquemas Zod ora são constantes do arquivo, ora são escritos dentro dos métodos.
+- O login usa `z.email()` (e-mail inválido vira `DADOS_INVALIDOS`), as demais rotas usam `z.string()` e deixam o domínio responder `EMAIL_INVALIDO`. `alterarPermissao` usa `z.enum(PERMISSOES)`, mas `cadastrar` aceita qualquer texto na permissão.
+- O login não usa `.strict()`, embora a documentação diga que todos os corpos usam.
+- Os controllers leem `request.user.sub` mesmo com `request.usuarioAutenticado` preenchido pelo middleware.
+
+**O que fazer:**
+- Controllers recebem os casos de uso prontos no construtor (vindos de `dependencias.ts`).
+- Todos os esquemas viram constantes no topo do controller, com `.strict()` em todos os corpos.
+- Aplicar D1: login passa a `z.object({ email: z.string(), senha: z.string() }).strict()`; `alterarPermissao` passa a `z.string()` (o domínio responde `PERMISSAO_USUARIO_INVALIDA`).
+- Ler o id do usuário logado de `request.usuarioAutenticado` (criar um auxiliar que lança `SESSAO_INVALIDA` se estiver vazio, para não usar `!`).
+
+**Testes:**
+- Deve rejeitar campos extras no corpo do login.
+- Deve responder com o código do domínio quando o e-mail do login tiver formato inválido.
+- Deve responder com o código do domínio quando a nova permissão não existir.
+
+**Commit:** `refactor(backend): padronizar validacao e injecao nos controllers`
+
+---
+
+## T4 — Tirar as regras do fluxo de renovação
+
+**Problemas:**
+- `renovarToken` testa `usuario.deletadoEm !== null` direto, em vez de usar `ValidarSessaoUsuarioCasoDeUso`, que já existe para isso.
+- A verificação de `segundosRestantes` aparece em `renovarToken` e de novo em `emitirTokens`.
+- A geração do `jti` e o SHA-256 ficam no controller: são detalhes de infraestrutura.
+
+**O que fazer:**
+- Domínio: criar a porta `ProvedorTokenRenovacao` em `sessoes/provedores/` com `gerar(): string` e `hash(token: string): string`.
+- Backend: implementar `CryptoTokenRenovacao` em `src/sessoes/` (`randomBytes(32)` em base64url e SHA-256 em hexadecimal).
+- `CriarSessao`, `RenovarSessao` e `EncerrarSessao` passam a receber o token puro e gerar o hash pelo provedor; `RenovarSessao` passa a devolver o novo token e a sessão.
+- O controller de renovação usa `ValidarSessaoUsuarioCasoDeUso` para o usuário e deixa a verificação de expiração só em `emitirTokens`.
+
+**Testes (domínio):**
+- Deve gravar somente o hash do token de renovação ao criar a sessão.
+- Deve devolver um novo token diferente do anterior ao renovar a sessão.
+
+**Testes (backend):**
+- Deve gerar tokens de renovação diferentes a cada chamada.
+- Deve rejeitar a renovação de usuário desativado com `SESSAO_INVALIDA`.
+
+**Commit:** `refactor(sessoes): mover geracao e hash do token de renovacao para provedor`
+
+---
+
+## T5 — Arrumar o tratamento de erros
+
+**Problemas:**
+- O tratador escolhe o status pelo **nome** da classe ([`tratador-erros.ts`](../apps/backend/src/compartilhados/tratador-erros.ts)). Como `ErroAplicacao` faz `name = new.target.name`, uma subclasse nova de `ErroValidacao` cairia em 500, embora a documentação diga que basta estender uma classe mapeada.
+- Erros do Prisma não são convertidos: dois cadastros simultâneos com o mesmo e-mail (P2002) e `update` em registro inexistente (P2025) respondem 500. `UsuarioPrisma.salvar` sem senha lança um `Error` genérico.
+- Códigos diferentes para a mesma situação (ver D5) e códigos do backend (`TOKEN_INVALIDO`, `DADOS_INVALIDOS`, `REQUISICAO_INVALIDA`, `ERRO_INTERNO`) escritos como texto solto.
+- O logout responde 204 para cookie inválido ou expirado, mas 401 para token já rotacionado.
+
+**O que fazer:**
+- Mapear o status com `instanceof` sobre as classes do domínio, da mais específica para a mais geral.
+- Criar `src/compartilhados/codigos-erro-http.ts` com os códigos próprios do backend.
+- Converter `PrismaClientKnownRequestError`: P2002 em `email` → `409 EMAIL_JA_CADASTRADO`; P2025 → `404 USUARIO_NAO_ENCONTRADO`. Trocar o `Error` genérico de `salvar` por um erro de aplicação.
+- Aplicar D5 no middleware, nos casos de uso de sessão e no tratador.
+- Aplicar D2 no logout.
+
+**Testes:**
+- Deve responder com o status da classe base para uma subclasse de erro de domínio.
+- Deve responder 409 quando o banco recusar e-mail duplicado.
+- Deve responder 404 quando o usuário a atualizar não existir no banco.
+- Deve responder `TOKEN_INVALIDO` para access token malformado.
+- Deve responder 204 no logout com refresh token já rotacionado.
+
+**Commit:** `fix(backend): mapear erros por classe e padronizar codigos de autenticacao`
+
+---
+
+## T6 — Arrumar a configuração
+
+**Problemas:**
+- [`env.ts`](../apps/backend/src/compartilhados/env.ts) exige `BD_USUARIO`, `BD_SENHA` e `BD_BANCO_DE_DADOS`, que só o Docker usa.
+- `NODE_ENV` é lido direto de `process.env` no controller, sem validação.
+- A validade do access token (15 min) e o custo do bcrypt (10) estão fixos no código.
+- O `.env` é carregado em três lugares: `env.ts`, `apps/bd/prisma/client.ts` e `apps/bd/prisma.config.ts`.
+
+**O que fazer:**
+- `env.ts` valida só o que o backend usa: `DATABASE_URL`, `PORTA`, segredos JWT, `NODE_ENV` (`development` | `test` | `production`, padrão `development`), `NIVEL_LOG`, `ACESSO_TOKEN_SEGUNDOS` (padrão 900) e `BCRYPT_CUSTO` (padrão 10, entre 10 e 14).
+- `BcryptHashSenha` e `emitirTokens` recebem esses valores por construtor ou por `construirApp`.
+- `@soluna/bd` exporta uma fábrica `criarPrisma(url)` em vez de ler o `.env`; o backend passa `env.DATABASE_URL`. O `prisma.config.ts` continua lendo o `.env` (só é usado pela CLI do Prisma).
+- Atualizar `.env.example` e a tabela de variáveis da documentação.
+
+**Testes:**
+- Deve aceitar o ambiente sem as variáveis do banco usadas só pelo Docker.
+- Deve recusar custo de bcrypt fora do intervalo permitido.
+- Deve marcar o cookie como `secure` em produção.
+
+**Commit:** `refactor(backend): centralizar e validar a configuracao`
+
+---
+
+## T7 — Segurança da autenticação
+
+**Problemas:**
+- O login não tem limite de tentativas (força bruta).
+- O login responde mais rápido quando o e-mail não existe, porque pula o bcrypt: dá para descobrir e-mails cadastrados pelo tempo de resposta.
+- Alterar a senha ou o e-mail não pede a senha atual nem revoga as outras sessões: um access token roubado basta para tomar a conta.
+
+**O que fazer:**
+- Registrar `@fastify/rate-limit` só nas rotas de `/autenticacao` (por exemplo, 5 tentativas de login por minuto por IP e e-mail).
+- Domínio — `AutenticacaoUsuario`: quando o usuário não existir ou estiver desativado, comparar a senha com um hash fixo antes de lançar o erro.
+- Domínio — aplicar D3: `AlterarSenha` e `AlterarEmail` recebem `senhaAtual` e lançam `CREDENCIAIS_INVALIDAS` se ela não conferir; `AlterarSenha` recebe `SessaoRepositorio` e revoga as sessões do usuário, exceto a atual (nova operação `revogarOutrasDoUsuario(usuarioId, sessaoAtualId, agora)`).
+- Backend: ajustar os corpos de `PATCH /usuarios/perfil/senha` e `/email` para `{ senhaAtual, ... }`.
+
+**Testes (domínio):**
+- Deve comparar a senha mesmo quando o e-mail não estiver cadastrado.
+- Deve rejeitar a alteração de senha com a senha atual incorreta.
+- Deve rejeitar a alteração de e-mail com a senha atual incorreta.
+- Deve revogar as outras sessões ao alterar a senha e manter a sessão atual.
+
+**Testes (backend):**
+- Deve responder 429 após exceder o limite de tentativas de login.
+
+**Commit:** `feat(autenticacao): exigir senha atual e limitar tentativas de login`
+
+---
+
+## T8 — Preparar para produção
+
+**Problemas:**
+- Não existe script `start`; o backend só roda com `tsx`. O `@soluna/bd` exporta arquivos `.ts`, e não foi verificado se o `dist` roda com `node`.
+- Não há rota de verificação de saúde.
+- Sessões expiradas ou revogadas nunca são apagadas.
+- `POST /usuarios` responde 201 sem corpo (D4).
+
+**O que fazer:**
+- `@soluna/bd`: adicionar `build` (compila `prisma/client.ts` e o cliente gerado para `dist/`) e apontar `exports` para o JavaScript compilado; ajustar `turbo.json` (`@soluna/bd#build` depende de `@soluna/bd#generate`).
+- Backend: adicionar `"start": "node dist/servidor.js"` e o comando `npm run start:backend` na raiz.
+- Criar `GET /saude`, que responde `200 { status: "ok" }` e confere a conexão com o banco (`SELECT 1`); `503` se o banco não responder.
+- Domínio: `SessaoRepositorio.removerEncerradas(antesDe: Date)`; backend: executar a limpeza ao subir o servidor e a cada 24 h (sessões expiradas ou revogadas há mais de 7 dias).
+- Aplicar D4: `AdicionarUsuario` retorna o `Usuario` criado e a rota responde `201 { id }`.
+
+**Testes:**
+- Deve responder 200 na verificação de saúde quando o banco estiver disponível.
+- Deve responder 503 na verificação de saúde quando o banco não responder.
+- Deve retornar o id do usuário cadastrado.
+- Deve remover somente sessões encerradas antes da data informada.
+
+**Pronto quando:** `npm run build` seguido de `npm run start:backend` sobe a API sem `tsx`.
+
+**Commit:** `feat(backend): adicionar start, verificacao de saude e limpeza de sessoes`
+
+---
+
+## T9 — Completar os testes
+
+**Problemas:**
+- O `tsconfig` do backend só inclui `src`: os testes não passam pela checagem de tipos.
+- Não há teste de integração para `SessaoPrisma` (rotação atômica, revogação).
+- Faltam cenários de rota: alterar e-mail e senha pelo perfil, e-mail duplicado na alteração, desativar usuário inexistente (404), desativar usuário já desativado (idempotente).
+
+**O que fazer:**
+- Criar `tsconfig.test.json` (inclui `src` e `test`, `noEmit`) e um script `typecheck` executado pelo Turborepo.
+- Criar `test/sessoes/sessao.prisma.integracao.test.ts` (roda com `TESTAR_POSTGRES=1`).
+- Adicionar os cenários de rota que faltam.
+
+**Testes:**
+- Deve rotacionar o hash somente quando o hash atual conferir.
+- Deve aceitar somente uma de duas rotações simultâneas com o mesmo hash.
+- Deve revogar todas as sessões ativas do usuário.
+- Deve alterar o próprio e-mail pela rota de perfil.
+- Deve rejeitar a alteração para um e-mail já cadastrado por outro usuário.
+- Deve responder 404 ao desativar um usuário inexistente.
+- Deve responder 204 ao desativar um usuário já desativado.
+
+**Commit:** `test(backend): checar tipos dos testes e cobrir sessoes no banco`
+
+---
+
+## T10 — Atualizar a documentação
+
+**O que fazer:**
+- `docs/ARQUITETURA.md`: nova estrutura de pastas, `construirApp`, tabela de variáveis, endpoints (`/saude`, corpos com `senhaAtual`, resposta do cadastro), códigos de erro e limite de tentativas.
+- `README.md`: comandos `build` e `start:backend`.
+- Preencher a tabela de commits no topo deste arquivo e marcar o plano como concluído.
+
+**Commit:** `docs(backend): atualizar arquitetura apos reorganizacao`
