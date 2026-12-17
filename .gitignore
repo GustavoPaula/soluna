@@ -7,3 +7,4 @@ apps/bd/postgres
 /apps/bd/prisma/generated
 
 .turbo/
+bruno
