@@ -5,8 +5,7 @@ import { ErroNaoEncontrado } from '@soluna/modulos/compartilhados/erros/erro-nao
 import { UsuarioPrisma } from '@/usuarios/usuario.prisma'
 import { usuarioTeste } from '@/test/construir-app-teste'
 
-const banco = vi.hoisted(() => ({ create: vi.fn(), update: vi.fn() }))
-vi.mock('@soluna/bd/prisma/client', () => ({ prisma: { usuario: banco } }))
+const banco = { create: vi.fn(), update: vi.fn() }
 
 /** Erro no formato que o Prisma 7 com o adaptador `pg` lança (conferido contra o PostgreSQL). */
 function erroPrisma(code: string, meta: Record<string, unknown>) {
@@ -16,7 +15,7 @@ function erroPrisma(code: string, meta: Record<string, unknown>) {
 const violacaoUnica = (indice: string) => erroPrisma('P2002', { modelName: 'Usuario', driverAdapterError: { cause: { kind: 'UniqueConstraintViolation', constraint: { index: indice } } } })
 
 describe('UsuarioPrisma: conversão de erros do banco', () => {
-    const repositorio = new UsuarioPrisma()
+    const repositorio = new UsuarioPrisma({ usuario: banco } as unknown as ConstructorParameters<typeof UsuarioPrisma>[0])
 
     beforeEach(() => {
         banco.create.mockReset()

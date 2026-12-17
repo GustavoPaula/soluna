@@ -11,6 +11,23 @@ describe('Rotas de autenticação', () => {
         await app.close()
     })
 
+    test('Deve marcar o cookie de renovação como secure só quando configurado para produção', async () => {
+        for (const cookieSeguro of [true, false]) {
+            const { app } = await construirAppTeste({ cookieSeguro })
+            const resposta = await app.inject({ method: 'POST', url: '/autenticacao/login', payload: { email: usuario.email, senha: 'senha123' } })
+            expect(resposta.cookies[0]?.secure ?? false).toBe(cookieSeguro)
+            await app.close()
+        }
+    })
+
+    test('Deve emitir o access token com a validade configurada', async () => {
+        const { app } = await construirAppTeste({ acessoTokenSegundos: 120 })
+        const resposta = await app.inject({ method: 'POST', url: '/autenticacao/login', payload: { email: usuario.email, senha: 'senha123' } })
+        const conteudo = JSON.parse(Buffer.from(resposta.json().accessToken.split('.')[1], 'base64url').toString())
+        expect(conteudo.exp - conteudo.iat).toBe(120)
+        await app.close()
+    })
+
     test('Deve rejeitar credenciais incorretas sem emitir tokens', async () => {
         const { app, hashSenha } = await construirAppTeste()
         hashSenha.comparar.mockResolvedValue(false)

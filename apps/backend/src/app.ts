@@ -10,6 +10,10 @@ export type OpcoesApp = {
     segredoAcesso: string
     segredoRenovacao: string
     adaptadores: Adaptadores
+    /** Validade do access token em segundos. Padrão: 900 (15 minutos). */
+    acessoTokenSegundos?: number
+    /** Marca o cookie de renovação como `secure`. Padrão: `false`; o servidor liga em produção. */
+    cookieSeguro?: boolean
     /** Configuração do logger do Fastify. Desligado quando omitido. */
     logger?: FastifyServerOptions['logger']
     /** Executado quando o app é fechado, por exemplo para desconectar o banco. */
@@ -19,7 +23,10 @@ export type OpcoesApp = {
 /** Cria o app com plugins, tratador de erros e rotas, sem abrir a porta. */
 export async function construirApp(opcoes: OpcoesApp): Promise<FastifyInstance> {
     const app = Fastify({ logger: opcoes.logger ?? false })
-    const dependencias = montarDependencias(opcoes.adaptadores)
+    const dependencias = montarDependencias(opcoes.adaptadores, {
+        acessoTokenSegundos: opcoes.acessoTokenSegundos ?? 900,
+        cookieSeguro: opcoes.cookieSeguro ?? false
+    })
 
     app.setErrorHandler(tratarErros)
     app.decorateRequest('usuarioAutenticado', null)

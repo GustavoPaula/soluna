@@ -28,8 +28,18 @@ export type CasosDeUsoAutenticacao = {
     encerrarSessao: EncerrarSessaoCasoDeUso
 }
 
+export type OpcoesTokens = {
+    /** Validade máxima do access token; nunca passa do fim da sessão. */
+    acessoTokenSegundos: number
+    /** Envia o cookie de renovação só por HTTPS (produção). */
+    cookieSeguro: boolean
+}
+
 export class AutenticacaoController {
-    constructor(private readonly casos: CasosDeUsoAutenticacao) {}
+    constructor(
+        private readonly casos: CasosDeUsoAutenticacao,
+        private readonly opcoes: OpcoesTokens
+    ) {}
 
     async login(request: FastifyRequest, reply: FastifyReply) {
         const usuario = await this.casos.autenticarUsuario.executar(esquemaLogin.parse(request.body))
@@ -82,14 +92,14 @@ export class AutenticacaoController {
                 sid: sessao.id.valor,
                 permissao: usuario.permissao
             },
-            { expiresIn: Math.min(15 * 60, segundosRestantes) }
+            { expiresIn: Math.min(this.opcoes.acessoTokenSegundos, segundosRestantes) }
         )
 
         const tokenDeRenovacao = await reply.refreshJwtSign({ sub: usuario.id.valor, sid: sessao.id.valor, jti: tokenRenovacao }, { expiresIn: segundosRestantes })
         return reply
             .setCookie('refreshToken', tokenDeRenovacao, {
                 httpOnly: true,
-                secure: process.env.NODE_ENV === 'production',
+                secure: this.opcoes.cookieSeguro,
                 sameSite: 'strict',
                 path: '/',
                 maxAge: segundosRestantes

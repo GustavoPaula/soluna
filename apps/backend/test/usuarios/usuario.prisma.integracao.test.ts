@@ -1,22 +1,23 @@
 import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
-import type { prisma as clientePrisma } from '@soluna/bd/prisma/client'
+import type { ClientePrisma } from '@soluna/bd/prisma/client'
 import { Usuario } from '@soluna/modulos/usuarios/modelo/usuario.entidade'
 import { ErroDuplicidade } from '@soluna/modulos/compartilhados/erros/erro-duplicidade'
 import { ErroNaoEncontrado } from '@soluna/modulos/compartilhados/erros/erro-nao-encontrado'
 import type { UsuarioPrisma as RepositorioPrisma } from '@/usuarios/usuario.prisma'
 
 describe.skipIf(process.env.TESTAR_POSTGRES !== '1')('Repositório de usuários no PostgreSQL', () => {
-    let prisma: typeof clientePrisma
+    let prisma: ClientePrisma
     let repositorio: RepositorioPrisma
     const ids = [randomUUID(), randomUUID(), randomUUID()].sort()
     const referencia = randomUUID()
     let criadoEm: Date
 
     beforeAll(async () => {
-        prisma = (await import('@soluna/bd/prisma/client')).prisma
+        const { env } = await import('@/compartilhados/env')
+        prisma = (await import('@soluna/bd/prisma/client')).criarPrisma(env.DATABASE_URL)
         const { UsuarioPrisma } = await import('@/usuarios/usuario.prisma')
-        repositorio = new UsuarioPrisma()
+        repositorio = new UsuarioPrisma(prisma)
         const maiorData = await prisma.usuario.aggregate({ _max: { criadoEm: true } })
         criadoEm = new Date(Math.max(Date.now(), maiorData._max.criadoEm?.getTime() ?? 0) + 10000)
         await prisma.usuario.createMany({

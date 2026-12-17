@@ -46,14 +46,18 @@ O domínio (`modulos`) não conhece o backend, o Prisma nem o Fastify. O backend
 
 1. Copie `.env.example` para `.env` na raiz e preencha:
 
-    | Variável | Uso |
-    | --- | --- |
-    | `BD_USUARIO`, `BD_SENHA`, `BD_BANCO_DE_DADOS` | credenciais do container PostgreSQL (e exigidas pela validação do backend) |
-    | `DATABASE_URL` | string de conexão usada pelo Prisma |
-    | `PORTA` | porta do backend (padrão `3333`); também usada pelo proxy do Vite |
-    | `JWT_ACESSO_SEGREDO`, `JWT_RENOVACAO_SEGREDO` | segredos dos tokens; mínimo de 32 caracteres e **devem ser diferentes** |
+    | Variável | Obrigatória | Uso |
+    | --- | --- | --- |
+    | `BD_USUARIO`, `BD_SENHA`, `BD_BANCO_DE_DADOS` | só para o Docker | credenciais do container PostgreSQL; o backend não as usa |
+    | `DATABASE_URL` | sim | URL do PostgreSQL (`postgresql://...`), usada pelo backend e pela CLI do Prisma |
+    | `JWT_ACESSO_SEGREDO`, `JWT_RENOVACAO_SEGREDO` | sim | segredos dos tokens; mínimo de 32 caracteres e **devem ser diferentes** |
+    | `NODE_ENV` | não | `development` (padrão), `test` ou `production`; em `production` o cookie de renovação é `secure` |
+    | `PORTA` | não | porta do backend (padrão `3333`); também usada pelo proxy do Vite |
+    | `NIVEL_LOG` | não | nível do log do Fastify: `fatal`, `error`, `warn`, `info` (padrão), `debug`, `trace` ou `silent` |
+    | `ACESSO_TOKEN_SEGUNDOS` | não | validade do access token, de 60 a 3600 (padrão `900`) |
+    | `BCRYPT_CUSTO` | não | custo do bcrypt, de 10 a 14 (padrão `10`); hashes antigos continuam válidos |
 
-    O backend valida essas variáveis com Zod em [`env.ts`](../apps/backend/src/compartilhados/env.ts) e encerra com erro se algo estiver inválido. Todos os pacotes leem o mesmo `.env` da raiz.
+    Variáveis vazias usam o padrão. O backend valida tudo com Zod em [`configuracao.ts`](../apps/backend/src/compartilhados/configuracao.ts) e encerra com uma mensagem que aponta a variável inválida. Só [`env.ts`](../apps/backend/src/compartilhados/env.ts) lê o `.env` da raiz; o restante do backend recebe os valores já validados. O pacote `@soluna/bd` não lê o `.env`: quem lê é só a CLI do Prisma, em `prisma.config.ts`.
 
 2. Comandos principais (na raiz):
 
@@ -181,7 +185,7 @@ As verificações compartilhadas ficam em [`verificacoes-usuario.ts`](../modulos
       A migração `20261206000000_criar_tabela_usuarios` cria um índice único parcial (no máximo um `SUPER`) e um `CHECK` que impede o `SUPER` de ficar desativado. O schema do Prisma não representa esses dois itens; preserve-os se gerar migrações com `prisma migrate dev`.
     - `sessoes` — FK para `usuarios` (`ON DELETE RESTRICT`), índices em `usuario_id` e `expira_em`.
 - Migrações SQL em `prisma/migrations/` com prefixo de data (`AAAAMMDDhhmmss_descricao`).
-- O pacote exporta `@soluna/bd/prisma/client`, uma instância única de `PrismaClient` com o adaptador `pg`.
+- O pacote exporta `@soluna/bd/prisma/client` com `criarPrisma(urlConexao)`, que cria o `PrismaClient` com o adaptador `pg`, e o tipo `ClientePrisma`. O backend cria um cliente em `servidor.ts` com `DATABASE_URL` validada e o passa aos repositórios pelo construtor.
 
 ## API — `apps/backend`
 
@@ -193,7 +197,8 @@ src/
 ├── servidor.ts                   cria os adaptadores (Prisma, bcrypt), chama construirApp, abre a porta e encerra com app.close() (desconecta o Prisma) em SIGINT/SIGTERM
 ├── dependencias.ts               tipo Adaptadores e montarDependencias(): liga os adaptadores aos controllers e à verificação de JWT
 ├── compartilhados/
-│   ├── env.ts                    validação das variáveis de ambiente
+│   ├── env.ts                    lê o .env da raiz e exporta a configuração validada
+│   ├── configuracao.ts           esquema e validação das variáveis de ambiente (validarConfiguracao)
 │   ├── tratador-erros.ts         converte erros em respostas { codigo, mensagem }
 │   ├── codigos-erro-http.ts      códigos que só existem na camada HTTP (DADOS_INVALIDOS, TOKEN_INVALIDO, ...)
 │   ├── erros-prisma.ts           identifica erros conhecidos do Prisma e a restrição única violada
@@ -207,7 +212,7 @@ src/
 │   ├── usuario.controller.ts     endpoints de usuários; valida a forma da entrada com Zod
 │   ├── usuario.prisma.ts         UsuarioRepositorio → Prisma
 │   ├── usuario.cursor.ts         codificação/validação do cursor em base64url
-│   └── bcrypt-hash-senha.provedor.ts ProvedorHashSenha → bcryptjs (custo 10)
+│   └── bcrypt-hash-senha.provedor.ts ProvedorHashSenha → bcryptjs (custo em BCRYPT_CUSTO)
 └── sessoes/
     ├── sessao.prisma.ts          SessaoRepositorio → Prisma
     └── crypto-token-renovacao.provedor.ts ProvedorTokenRenovacao → node:crypto (32 bytes em base64url, SHA-256)
@@ -241,8 +246,8 @@ Os corpos são validados com `z.object(...).strict()`, em esquemas declarados no
 
 ### Autenticação e sessões
 
-- **Access token** (namespace `access`): JWT com `sub` (usuário), `sid` (sessão) e `permissao`; validade de até 15 minutos; enviado em `Authorization: Bearer`.
-- **Refresh token** (namespace `refresh`): JWT com `sub`, `sid` e `jti` aleatório; enviado **apenas** no cookie `refreshToken` (`httpOnly`, `sameSite=strict`, `secure` em produção). A sessão dura 7 dias a partir do login (`Sessao.iniciar` no domínio).
+- **Access token** (namespace `access`): JWT com `sub` (usuário), `sid` (sessão) e `permissao`; validade de `ACESSO_TOKEN_SEGUNDOS` (padrão 15 minutos), nunca além do fim da sessão; enviado em `Authorization: Bearer`.
+- **Refresh token** (namespace `refresh`): JWT com `sub`, `sid` e `jti` aleatório; enviado **apenas** no cookie `refreshToken` (`httpOnly`, `sameSite=strict`, `secure` quando `NODE_ENV=production`). A sessão dura 7 dias a partir do login (`Sessao.iniciar` no domínio).
 - O `jti` é o token de renovação gerado pelo domínio (`ProvedorTokenRenovacao`). No banco fica apenas o **SHA-256 do `jti`**. Cada renovação gera um novo `jti` e troca o hash de forma atômica (`updateMany` condicionado ao hash atual): um refresh token reutilizado é rejeitado.
 - Na renovação, o controller só lê o JWT do cookie, confere o usuário com `ValidarSessaoUsuario` (`401 SESSAO_INVALIDA` se não existir ou estiver desativado) e chama `RenovarSessao`. A verificação de tempo restante de sessão fica só em `emitirTokens`.
 - `verificarJwt` valida o access token, a sessão (`sid` ativa e não revogada) e o usuário (existe e não está desativado) em toda requisição protegida, preenchendo `request.usuarioAutenticado`. Logout e desativação têm efeito imediato, e a desativação também revoga as sessões no banco.

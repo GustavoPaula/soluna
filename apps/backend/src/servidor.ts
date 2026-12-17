@@ -1,4 +1,4 @@
-import { prisma } from '@soluna/bd/prisma/client'
+import { criarPrisma } from '@soluna/bd/prisma/client'
 import { env } from '@/compartilhados/env'
 import { construirApp } from '@/app'
 import { UsuarioPrisma } from '@/usuarios/usuario.prisma'
@@ -7,16 +7,19 @@ import { SessaoPrisma } from '@/sessoes/sessao.prisma'
 import { CryptoTokenRenovacao } from '@/sessoes/crypto-token-renovacao.provedor'
 
 async function iniciar() {
+    const prisma = criarPrisma(env.DATABASE_URL)
     const app = await construirApp({
         segredoAcesso: env.JWT_ACESSO_SEGREDO,
         segredoRenovacao: env.JWT_RENOVACAO_SEGREDO,
+        acessoTokenSegundos: env.ACESSO_TOKEN_SEGUNDOS,
+        cookieSeguro: env.NODE_ENV === 'production',
         adaptadores: {
-            usuarios: new UsuarioPrisma(),
-            hashSenha: new BcryptHashSenha(),
-            sessoes: new SessaoPrisma(),
+            usuarios: new UsuarioPrisma(prisma),
+            hashSenha: new BcryptHashSenha(env.BCRYPT_CUSTO),
+            sessoes: new SessaoPrisma(prisma),
             tokensRenovacao: new CryptoTokenRenovacao()
         },
-        logger: { level: 'info' },
+        logger: { level: env.NIVEL_LOG },
         aoFechar: () => prisma.$disconnect()
     })
 

@@ -1,4 +1,4 @@
-import { prisma } from '@soluna/bd/prisma/client'
+import type { ClientePrisma } from '@soluna/bd/prisma/client'
 import { Usuario } from '@soluna/modulos/usuarios/modelo/usuario.entidade'
 import type UsuarioRepositorio from '@soluna/modulos/usuarios/provedores/usuario.repositorio'
 import type { ListarUsuariosEntrada, ListarUsuariosSaida } from '@soluna/modulos/usuarios/provedores/listagem-usuarios'
@@ -25,13 +25,15 @@ function converterErroGravacao(erro: unknown): never {
 }
 
 export class UsuarioPrisma implements UsuarioRepositorio {
+    constructor(private readonly prisma: ClientePrisma) {}
+
     async salvar(usuario: Usuario): Promise<void> {
         // Só acontece por erro de programação: o domínio sempre cria o usuário com o hash. Por isso responde 500.
         if (usuario.senha === undefined) {
             throw new Error('A senha é obrigatória para salvar o usuário.')
         }
 
-        await prisma.usuario
+        await this.prisma.usuario
             .create({
                 data: {
                     id: usuario.id.valor,
@@ -47,7 +49,7 @@ export class UsuarioPrisma implements UsuarioRepositorio {
     }
 
     async atualizar(usuario: Usuario): Promise<void> {
-        await prisma.usuario
+        await this.prisma.usuario
             .update({
                 where: { id: usuario.id.valor },
                 data: {
@@ -62,17 +64,17 @@ export class UsuarioPrisma implements UsuarioRepositorio {
     }
 
     async buscarPorEmail(email: string): Promise<Usuario | null> {
-        const usuario = await prisma.usuario.findUnique({ where: { email } })
+        const usuario = await this.prisma.usuario.findUnique({ where: { email } })
         return usuario ? Usuario.criar(usuario) : null
     }
 
     async buscarPorId(id: string): Promise<Usuario | null> {
-        const usuario = await prisma.usuario.findUnique({ where: { id } })
+        const usuario = await this.prisma.usuario.findUnique({ where: { id } })
         return usuario ? Usuario.criar(usuario) : null
     }
 
     async listar({ limite, cursor }: ListarUsuariosEntrada): Promise<ListarUsuariosSaida> {
-        const registros = await prisma.usuario.findMany({
+        const registros = await this.prisma.usuario.findMany({
             where: {
                 deletadoEm: null,
                 ...(cursor && {

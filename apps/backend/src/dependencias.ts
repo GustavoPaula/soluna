@@ -16,7 +16,7 @@ import CriarSessaoCasoDeUso from '@soluna/modulos/sessoes/casos-de-uso/criar-ses
 import ValidarSessaoCasoDeUso from '@soluna/modulos/sessoes/casos-de-uso/validar-sessao.caso.de.uso'
 import RenovarSessaoCasoDeUso from '@soluna/modulos/sessoes/casos-de-uso/renovar-sessao.caso.de.uso'
 import EncerrarSessaoCasoDeUso from '@soluna/modulos/sessoes/casos-de-uso/encerrar-sessao.caso.de.uso'
-import { AutenticacaoController } from '@/autenticacao/autenticacao.controller'
+import { AutenticacaoController, type OpcoesTokens } from '@/autenticacao/autenticacao.controller'
 import { verificarJwt, type VerificacaoJwt } from '@/autenticacao/autenticacao.middleware'
 import { UsuarioController } from '@/usuarios/usuario.controller'
 
@@ -35,16 +35,19 @@ export type Dependencias = {
 }
 
 /** Único lugar que cria os casos de uso e os liga aos controllers e à verificação de JWT. */
-export function montarDependencias({ usuarios, hashSenha, sessoes, tokensRenovacao }: Adaptadores): Dependencias {
+export function montarDependencias({ usuarios, hashSenha, sessoes, tokensRenovacao }: Adaptadores, opcoesTokens: OpcoesTokens): Dependencias {
     const validarUsuario = new ValidarSessaoUsuarioCasoDeUso(usuarios)
 
-    const autenticacaoController = new AutenticacaoController({
-        autenticarUsuario: new AutenticacaoUsuarioCasoDeUso(usuarios, hashSenha),
-        criarSessao: new CriarSessaoCasoDeUso(sessoes, tokensRenovacao),
-        validarUsuario,
-        renovarSessao: new RenovarSessaoCasoDeUso(sessoes, tokensRenovacao),
-        encerrarSessao: new EncerrarSessaoCasoDeUso(sessoes, tokensRenovacao)
-    })
+    const autenticacaoController = new AutenticacaoController(
+        {
+            autenticarUsuario: new AutenticacaoUsuarioCasoDeUso(usuarios, hashSenha),
+            criarSessao: new CriarSessaoCasoDeUso(sessoes, tokensRenovacao),
+            validarUsuario,
+            renovarSessao: new RenovarSessaoCasoDeUso(sessoes, tokensRenovacao),
+            encerrarSessao: new EncerrarSessaoCasoDeUso(sessoes, tokensRenovacao)
+        },
+        opcoesTokens
+    )
 
     const usuarioController = new UsuarioController({
         adicionarUsuario: new AdicionarUsuarioCasoDeUso(usuarios, hashSenha),

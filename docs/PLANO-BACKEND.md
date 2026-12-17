@@ -8,8 +8,8 @@
 > | T2 | `99696e6` refactor(backend): organizar pastas por contexto |
 > | T3 | `6b153d3` refactor(backend): padronizar validacao e injecao nos controllers |
 > | T4 | `f9f64ce` refactor(sessoes): mover geracao e hash do token de renovacao para provedor |
-> | T5 | concluída, aguardando commit |
-> | T6 | — |
+> | T5 | `95969a5` fix(backend): mapear erros por classe e padronizar codigos de autenticacao |
+> | T6 | concluída, aguardando commit |
 > | T7 | — |
 > | T8 | — |
 > | T9 | — |
@@ -218,6 +218,13 @@ T2, T3, T4 e T5 mexem nos mesmos controllers, rotas e testes de rota. Por isso *
 - Deve aceitar o ambiente sem as variáveis do banco usadas só pelo Docker.
 - Deve recusar custo de bcrypt fora do intervalo permitido.
 - Deve marcar o cookie como `secure` em produção.
+
+**Como foi feito:**
+- O esquema e a validação ficaram em `src/compartilhados/configuracao.ts` (`validarConfiguracao`), testáveis sem ler o `.env`. `env.ts` só carrega o `.env` (com `quiet: true`, sem a mensagem do dotenv no log) e exporta `env`.
+- Variáveis vazias (`PORTA=`) contam como ausentes e recebem o padrão. `DATABASE_URL` precisa começar com `postgres://` ou `postgresql://`; `ACESSO_TOKEN_SEGUNDOS` vai de 60 a 3600. A mensagem de erro aponta a variável inválida (`z.prettifyError`).
+- `UsuarioPrisma` e `SessaoPrisma` recebem o cliente pelo construtor, então o teste de conversão de erros não precisa mais de `vi.mock`. O teste de integração cria o cliente com `criarPrisma(env.DATABASE_URL)`.
+- `construirApp` ganhou `acessoTokenSegundos` (padrão 900) e `cookieSeguro` (padrão `false`), repassados ao `AutenticacaoController` por `montarDependencias`.
+- Testes a mais que os planejados: padrões para variáveis vazias, conversão de números, limites da validade do token, `NODE_ENV` desconhecido, URL que não é do PostgreSQL, segredos curtos ou iguais, variáveis obrigatórias, validade configurada do access token, custo do bcrypt aplicado e senhas com hash de outro custo.
 
 **Commit:** `refactor(backend): centralizar e validar a configuracao`
 
