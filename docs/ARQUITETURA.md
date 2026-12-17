@@ -14,7 +14,6 @@ soluna/
 │   ├── bd/           @soluna/bd       – schema Prisma, migrações e cliente do PostgreSQL
 │   ├── web/          @soluna/web      – SPA React + Vite + Tailwind (base TailAdmin)
 │   └── mobile/       reservado (sem código)
-├── bruno/soluna/     coleção Bruno para testar a API manualmente
 ├── .claude/skills/   skills do Claude Code para gerar entidades, objetos de valor e casos de uso
 ├── docker-compose.yml PostgreSQL 16 para desenvolvimento
 ├── tsconfig.json     configuração TypeScript compartilhada (strict)
@@ -264,14 +263,14 @@ Regras do [`AGENTS.md`](../AGENTS.md): a descrição de todo teste começa com *
 - **Imports**: alias `@/` para o `src` do próprio pacote; `@soluna/<pacote>/...` entre pacotes.
 - **Commits**: Conventional Commits, ex.: `feat(usuarios): listar usuarios com paginacao por cursor`.
 - **Skills do Claude Code** (`.claude/skills/`): `entidade`, `objeto-valor` e `caso-de-uso` descrevem o passo a passo para criar cada tipo de artefato. Novas skills do projeto ficam em `.claude/skills/<nome>/SKILL.md`. O `CLAUDE.md` importa o `AGENTS.md`, então as regras do projeto valem também para o Claude Code.
-- **Coleção Bruno** (`bruno/soluna`): uma requisição por endpoint, ambiente `Local`; não salve senhas ou tokens nela.
+- **Coleção Bruno**: a pasta `bruno/` fica só na máquina de cada pessoa e é ignorada pelo Git (`.gitignore`), porque costuma guardar tokens e senhas de teste.
 
 ## Como adicionar uma funcionalidade
 
 1. **Domínio**: crie ou reutilize objetos de valor em `modulos/src/<contexto>/modelo` (ou em `compartilhados`, se mais de um contexto os usar), a entidade em `modulos/src/<contexto>/modelo`, a interface de repositório em `provedores/` e o caso de uso em `casos-de-uso/` (com `DadosEntrada`; regras de comportamento ficam na entidade), com testes em `modulos/test/modulos/<contexto>`.
 2. **Banco**: altere `schema.prisma`, crie a migração em `apps/bd/prisma/migrations` e rode `npm run prisma:generate`.
 3. **API**: implemente o repositório Prisma no backend, um controller que valide a entrada com Zod e chame o caso de uso, e registre as rotas com os hooks `onRequest` adequados. Novos erros de domínio devem estender uma classe já mapeada em `tratador-erros.ts`.
-4. **Documentação manual**: adicione a requisição à coleção Bruno.
+4. **Teste manual**: se usar o Bruno, adicione a requisição à sua coleção local.
 
 ## Pontos de atenção
 
