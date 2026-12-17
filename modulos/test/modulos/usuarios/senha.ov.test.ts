@@ -3,9 +3,12 @@ import Erros from '@/compartilhados/erros/constantes-erros'
 import { Senha } from '@/usuarios/modelo/senha.ov'
 
 describe('Senha', () => {
-    test('Deve preservar uma senha válida e compará-la pelo valor', () => {
+    test('Deve preservar uma senha válida', () => {
+        expect(Senha.criar('abc123!').valor).toBe('abc123!')
+    })
+
+    test('Deve comparar senhas pelo valor', () => {
         const senha = Senha.criar('abc123!')
-        expect(senha.valor).toBe('abc123!')
         expect(senha.igual(Senha.criar('abc123!'))).toBe(true)
         expect(senha.diferente(Senha.criar('outra123'))).toBe(true)
     })

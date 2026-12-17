@@ -4,10 +4,15 @@ import { ErroValidacao } from '@/compartilhados/erros/erro-validacao'
 import Erros from '@/compartilhados/erros/constantes-erros'
 
 describe('RefreshTokenHash', () => {
-    test('Deve criar e comparar hashes hexadecimais válidos', () => {
+    test('Deve aceitar um hash hexadecimal válido', () => {
         const hash = 'a1'.repeat(32)
         expect(RefreshTokenHash.criar(hash).valor).toBe(hash)
+    })
+
+    test('Deve comparar hashes pelo valor', () => {
+        const hash = 'a1'.repeat(32)
         expect(RefreshTokenHash.criar(hash).igual(RefreshTokenHash.criar(hash))).toBe(true)
+        expect(RefreshTokenHash.criar(hash).igual(RefreshTokenHash.criar('b2'.repeat(32)))).toBe(false)
     })
 
     test('Deve rejeitar hashes com tamanho diferente de 64 caracteres', () => {

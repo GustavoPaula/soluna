@@ -1,4 +1,4 @@
-import { describe, expect, test, vi } from 'vitest'
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest'
 import Erros from '@/compartilhados/erros/constantes-erros'
 import { ErroNaoAutenticado } from '@/compartilhados/erros/erro-nao-autenticado'
 import { Sessao } from '@/sessoes/modelo/sessao.entidade'
@@ -63,7 +63,7 @@ describe('Casos de uso de sessão', () => {
         expect(repo.rotacionar).toHaveBeenCalledExactlyOnceWith(sessao.id.valor, usuarioId, hashAtual, novoHash, agora)
     })
 
-    test('Deve lançar erro ao renovar uma sessão inexistente, revogada ou expirada', async () => {
+    test('Deve rejeitar a renovação de uma sessão inexistente, revogada ou expirada', async () => {
         const repo = repositorio()
         repo.rotacionar.mockResolvedValue(false)
 
@@ -81,5 +81,48 @@ describe('Casos de uso de sessão', () => {
 
         repo.revogar.mockResolvedValue(false)
         await expect(encerrar.executar({ id: sessao.id.valor, usuarioId, hashAtual, agora })).resolves.toBe(false)
+    })
+    describe('quando a data não for informada', () => {
+        const momentoAtual = new Date('2026-03-10T12:00:00Z')
+
+        beforeEach(() => {
+            vi.useFakeTimers()
+            vi.setSystemTime(momentoAtual)
+        })
+
+        afterEach(() => {
+            vi.useRealTimers()
+        })
+
+        test('Deve iniciar a sessão no momento atual ao criar', async () => {
+            const criada = await new CriarSessaoCasoDeUso(repositorio()).executar({ usuarioId, refreshTokenHash: hashAtual })
+
+            expect(criada.criadaEm).toEqual(momentoAtual)
+        })
+
+        test('Deve validar a sessão no momento atual', async () => {
+            const repo = repositorio()
+            repo.buscarAtiva.mockResolvedValue(Sessao.iniciar({ usuarioId, refreshTokenHash: hashAtual, agora: momentoAtual }))
+
+            await new ValidarSessaoCasoDeUso(repo).executar({ id: sessao.id.valor, usuarioId })
+
+            expect(repo.buscarAtiva).toHaveBeenCalledExactlyOnceWith(sessao.id.valor, usuarioId, momentoAtual)
+        })
+
+        test('Deve renovar a sessão no momento atual', async () => {
+            const repo = repositorio()
+
+            await new RenovarSessaoCasoDeUso(repo).executar({ id: sessao.id.valor, usuarioId, hashAtual, novoHash })
+
+            expect(repo.rotacionar).toHaveBeenCalledExactlyOnceWith(sessao.id.valor, usuarioId, hashAtual, novoHash, momentoAtual)
+        })
+
+        test('Deve encerrar a sessão no momento atual', async () => {
+            const repo = repositorio()
+
+            await new EncerrarSessaoCasoDeUso(repo).executar({ id: sessao.id.valor, usuarioId, hashAtual })
+
+            expect(repo.revogar).toHaveBeenCalledExactlyOnceWith(sessao.id.valor, usuarioId, hashAtual, momentoAtual)
+        })
     })
 })

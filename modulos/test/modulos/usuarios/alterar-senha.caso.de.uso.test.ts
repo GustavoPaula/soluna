@@ -66,9 +66,9 @@ describe('AlterarSenhaCasoDeUso', () => {
         expect(repositorio.atualizar).not.toHaveBeenCalled()
     })
 
-    test('Deve propagar falha na hashSenha sem alterar o usuário', async () => {
+    test('Deve propagar falha ao gerar o hash sem alterar o usuário', async () => {
         const { repositorio, hashSenha, caso } = preparar()
-        const erro = new Error('Falha na hashSenha')
+        const erro = new Error('Falha ao gerar o hash')
         hashSenha.gerar.mockRejectedValue(erro)
         await expect(caso.executar({ novaSenha: 'novaSenha123' }, usuario.id.valor)).rejects.toBe(erro)
         expect(repositorio.atualizar).not.toHaveBeenCalled()

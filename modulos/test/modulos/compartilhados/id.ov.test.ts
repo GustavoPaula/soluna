@@ -10,7 +10,7 @@ describe('Id', () => {
         expect(validate(Id.criar().valor)).toBe(true)
     })
 
-    test('Deve normalizar e expôr o valor informado', () => {
+    test('Deve normalizar o valor informado', () => {
         const id = Id.criar(`  ${valor.toUpperCase()}  `)
         expect(id.valor).toBe(valor)
     })
@@ -22,7 +22,10 @@ describe('Id', () => {
         expect(id.igual({ valor } as Id)).toBe(false)
         expect(id.diferente(Id.criar(valor))).toBe(false)
         expect(id.diferente(Id.criar('550e8400-e29b-41d4-a716-446655440001'))).toBe(true)
-        expect(id.paraString()).toBe(valor)
+    })
+
+    test('Deve converter o identificador para texto', () => {
+        expect(Id.criar(valor).paraString()).toBe(valor)
     })
 
     test('Deve rejeitar um identificador inválido ou vazio', () => {

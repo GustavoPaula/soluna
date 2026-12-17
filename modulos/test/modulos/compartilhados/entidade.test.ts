@@ -23,19 +23,27 @@ describe('Entidade', () => {
     const id = '550e8400-e29b-41d4-a716-446655440000'
     const outroId = '550e8400-e29b-41d4-a716-446655440001'
 
-    test('Deve gerar um ID e preserva as propriedades sem alterar o objeto original', () => {
-        const propriedades: PessoaPropriedades = { nome: 'Ana' }
-        const pessoa = new Pessoa(propriedades)
+    test('Deve gerar um ID quando nenhum for informado', () => {
+        const pessoa = new Pessoa({ nome: 'Ana' })
 
         expect(validate(pessoa.id.valor)).toBe(true)
-        expect(pessoa.clonar({}).id.valor).toBe(pessoa.id.valor)
+    })
+
+    test('Deve manter inalterado o objeto de propriedades informado', () => {
+        const propriedades: PessoaPropriedades = { nome: 'Ana' }
+
+        new Pessoa(propriedades)
+
         expect(propriedades).toEqual({ nome: 'Ana' })
     })
 
-    test('Deve normalizar o ID informado e rejeitar IDs inválidos', () => {
+    test('Deve normalizar o ID informado', () => {
         const pessoa = new Pessoa({ id: ` ${id.toUpperCase()} `, nome: 'Ana' })
+
         expect(pessoa.id.valor).toBe(id)
-        expect(pessoa.clonar({}).id.valor).toBe(id)
+    })
+
+    test('Deve rejeitar um ID inválido', () => {
         expect(() => new Pessoa({ id: 'inválido', nome: 'Ana' })).toThrow(ErroValidacao)
     })
 
@@ -50,19 +58,36 @@ describe('Entidade', () => {
         expect(pessoa.diferente(idDiferente)).toBe(true)
     })
 
-    test('Deve clonar a entidade, mescla propriedades e repassar argumentos ao construtor', () => {
+    test('Deve criar uma nova instância da mesma classe ao clonar', () => {
         const pessoa = new Pessoa({ id, nome: 'Ana' })
-        const clonar = pessoa.clonar({ nome: 'Bia' }, 'importada')
 
-        expect(clonar).toBeInstanceOf(Pessoa)
-        expect(clonar).not.toBe(pessoa)
-        expect(clonar.id.valor).toBe(id)
-        expect(clonar.nome).toBe('Bia')
-        expect(clonar.origem).toBe('importada')
-        expect(pessoa.id.valor).toBe(id)
+        const clone = pessoa.clonar({})
+
+        expect(clone).toBeInstanceOf(Pessoa)
+        expect(clone).not.toBe(pessoa)
+        expect(clone.id.valor).toBe(id)
+    })
+
+    test('Deve mesclar as propriedades alteradas ao clonar sem modificar a original', () => {
+        const pessoa = new Pessoa({ id, nome: 'Ana' })
+
+        const clone = pessoa.clonar({ nome: 'Bia' })
+
+        expect(clone.nome).toBe('Bia')
         expect(pessoa.nome).toBe('Ana')
+    })
 
-        const comNovoId = pessoa.clonar({ id: outroId, nome: 'Bia' })
+    test('Deve repassar argumentos adicionais ao construtor ao clonar', () => {
+        const pessoa = new Pessoa({ id, nome: 'Ana' })
+
+        expect(pessoa.clonar({}, 'importada').origem).toBe('importada')
+    })
+
+    test('Deve permitir informar outro ID ao clonar', () => {
+        const pessoa = new Pessoa({ id, nome: 'Ana' })
+
+        const comNovoId = pessoa.clonar({ id: outroId })
+
         expect(comNovoId.id.valor).toBe(outroId)
         expect(comNovoId.diferente(pessoa)).toBe(true)
     })

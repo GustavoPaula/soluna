@@ -116,11 +116,13 @@ describe('Usuario', () => {
         expect(Usuario.criar({ ...dados, permissao: 'MEMBRO' }).ehAdmin()).toBe(false)
     })
 
-    test('Deve informar se o usuário é SUPER e tratá-lo como administrador', () => {
-        const superUsuario = Usuario.criar({ ...dados, permissao: 'SUPER' })
-        expect(superUsuario.ehSuper()).toBe(true)
-        expect(superUsuario.ehAdmin()).toBe(true)
+    test('Deve informar se o usuário é SUPER', () => {
+        expect(Usuario.criar({ ...dados, permissao: 'SUPER' }).ehSuper()).toBe(true)
         expect(Usuario.criar({ ...dados, permissao: 'ADMIN' }).ehSuper()).toBe(false)
+    })
+
+    test('Deve tratar o usuário SUPER como administrador', () => {
+        expect(Usuario.criar({ ...dados, permissao: 'SUPER' }).ehAdmin()).toBe(true)
     })
 
     test('Deve impedir que o usuário SUPER seja rebaixado ou desativado', () => {
