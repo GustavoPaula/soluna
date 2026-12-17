@@ -2,7 +2,7 @@
 CREATE SCHEMA IF NOT EXISTS "public";
 
 -- CreateEnum
-CREATE TYPE "PermissaoUsuario" AS ENUM ('ADMIN', 'MEMBRO');
+CREATE TYPE "PermissaoUsuario" AS ENUM ('SUPER', 'ADMIN', 'MEMBRO');
 
 -- CreateTable
 CREATE TABLE "usuarios" (
@@ -21,12 +21,18 @@ CREATE TABLE "usuarios" (
 -- CreateIndex
 CREATE UNIQUE INDEX "usuarios_email_key" ON "usuarios"("email");
 
--- Criar o administrador inicial
+-- Garante que exista no máximo um usuário SUPER.
+CREATE UNIQUE INDEX "usuarios_permissao_super_key" ON "usuarios"("permissao") WHERE "permissao" = 'SUPER';
+
+-- Garante que o usuário SUPER nunca fique desativado.
+ALTER TABLE "usuarios" ADD CONSTRAINT "usuarios_super_ativo_check" CHECK ("permissao" <> 'SUPER' OR "deletado_em" IS NULL);
+
+-- Criar o super administrador inicial
 INSERT INTO "usuarios" ("id", "nome_completo", "email", "senha_hash", "permissao")
 VALUES (
     gen_random_uuid()::text,
     'administrador sistema',
     'admin@admin.com',
     '$2b$10$er5WacYHTBsrIRYvEQ3.oeP6OfyDwF0BwT0YOzf4.oSl3TMT7nChC',
-    'ADMIN'
+    'SUPER'
 );

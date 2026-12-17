@@ -69,7 +69,7 @@ O domínio (`modulos`) não conhece o backend, o Prisma nem o Fastify. O backend
     | `npm run build` | compila todos os pacotes |
     | `npm test` | executa os testes via Turborepo |
 
-3. As migrações criam o usuário **SUPER** (`admin@admin.com`), o único com essa permissão. Use-o para o primeiro login e cadastre os demais usuários pela API — não existe cadastro público.
+3. A migração inicial cria o usuário **SUPER** (`admin@admin.com`), o único com essa permissão. Use-o para o primeiro login e cadastre os demais usuários pela API — não existe cadastro público.
 
 ### Pipeline do Turborepo
 
@@ -175,7 +175,7 @@ As verificações compartilhadas ficam em [`verificacoes-usuario.ts`](../modulos
 - Schema em [`schema.prisma`](../apps/bd/prisma/schema.prisma); o cliente é gerado em CommonJS em `prisma/generated` (não versionado).
 - Tabelas em snake_case mapeadas para campos camelCase:
     - `usuarios` — `email` único (o domínio grava sempre normalizado), enum `PermissaoUsuario`, `deletado_em` para desativação lógica.
-      A migração `20261217000001_definir_usuario_super` cria um índice único parcial (no máximo um `SUPER`) e um `CHECK` que impede o `SUPER` de ficar desativado. O schema do Prisma não representa esses dois itens; preserve-os se gerar migrações com `prisma migrate dev`.
+      A migração `20261206000000_criar_tabela_usuarios` cria um índice único parcial (no máximo um `SUPER`) e um `CHECK` que impede o `SUPER` de ficar desativado. O schema do Prisma não representa esses dois itens; preserve-os se gerar migrações com `prisma migrate dev`.
     - `sessoes` — FK para `usuarios` (`ON DELETE RESTRICT`), índices em `usuario_id` e `expira_em`.
 - Migrações SQL em `prisma/migrations/` com prefixo de data (`AAAAMMDDhhmmss_descricao`).
 - O pacote exporta `@soluna/bd/prisma/client`, uma instância única de `PrismaClient` com o adaptador `pg`.
@@ -275,5 +275,5 @@ Regras do [`AGENTS.md`](../AGENTS.md): a descrição de todo teste começa com *
 
 ## Pontos de atenção
 
-- Troque a senha do usuário SUPER criado pelas migrações em qualquer ambiente que não seja local.
+- Troque a senha do usuário SUPER criado pela migração inicial em qualquer ambiente que não seja local.
 - Ainda não existe transferência da permissão SUPER. Se for preciso trocar o SUPER, a mudança é feita direto no banco, respeitando o índice único (rebaixe o atual antes de promover o novo, na mesma transação).

@@ -9,7 +9,7 @@ datasource db {
 }
 
 // SUPER: único usuário com essa permissão; não pode ser rebaixado nem desativado.
-// A unicidade e a regra de ativo ficam na migração 20261217000001_definir_usuario_super
+// A unicidade e a regra de ativo ficam na migração 20261206000000_criar_tabela_usuarios
 // (índice único parcial e CHECK, que o schema do Prisma não representa).
 enum PermissaoUsuario {
   SUPER  @map("SUPER")
