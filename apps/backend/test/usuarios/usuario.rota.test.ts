@@ -186,6 +186,24 @@ describe('Rotas de usuário', () => {
         await app.close()
     })
 
+    test('Deve responder com o código do domínio quando a nova permissão não existir', async () => {
+        const { app, repositorio } = await construirAppTeste()
+        const administrador = usuario.clonar({ permissao: 'ADMIN' })
+        repositorio.buscarPorEmail.mockResolvedValue(administrador)
+        repositorio.buscarPorId.mockResolvedValue(administrador)
+        const login = await app.inject({ method: 'POST', url: '/autenticacao/login', payload: { email: usuario.email, senha: 'senha123' } })
+        const resposta = await app.inject({
+            method: 'PATCH',
+            url: `/usuarios/${usuario.id.valor}/permissao`,
+            headers: { authorization: `Bearer ${login.json().accessToken}` },
+            payload: { novaPermissao: 'GERENTE' }
+        })
+        expect(resposta.statusCode).toBe(400)
+        expect(resposta.json()).toMatchObject({ codigo: 'PERMISSAO_USUARIO_INVALIDA' })
+        expect(repositorio.atualizar).not.toHaveBeenCalled()
+        await app.close()
+    })
+
     test('Deve permitir que o usuário SUPER acesse as rotas administrativas', async () => {
         const { app, repositorio } = await construirAppTeste()
         const superUsuario = usuario.clonar({ permissao: 'SUPER' })

@@ -1,20 +1,19 @@
 import { createHash, randomBytes } from 'node:crypto'
 import type { FastifyReply, FastifyRequest } from 'fastify'
 import { z } from 'zod'
-import AutenticacaoUsuarioCasoDeUso from '@soluna/modulos/usuarios/casos-de-uso/autenticacao-usuario.caso.de.uso'
-import CriarSessaoCasoDeUso from '@soluna/modulos/sessoes/casos-de-uso/criar-sessao.caso.de.uso'
-import ValidarSessaoCasoDeUso from '@soluna/modulos/sessoes/casos-de-uso/validar-sessao.caso.de.uso'
-import RenovarSessaoCasoDeUso from '@soluna/modulos/sessoes/casos-de-uso/renovar-sessao.caso.de.uso'
-import EncerrarSessaoCasoDeUso from '@soluna/modulos/sessoes/casos-de-uso/encerrar-sessao.caso.de.uso'
-import type SessaoRepositorio from '@soluna/modulos/sessoes/provedores/sessao.repositorio'
+import type AutenticacaoUsuarioCasoDeUso from '@soluna/modulos/usuarios/casos-de-uso/autenticacao-usuario.caso.de.uso'
+import type CriarSessaoCasoDeUso from '@soluna/modulos/sessoes/casos-de-uso/criar-sessao.caso.de.uso'
+import type ValidarSessaoCasoDeUso from '@soluna/modulos/sessoes/casos-de-uso/validar-sessao.caso.de.uso'
+import type RenovarSessaoCasoDeUso from '@soluna/modulos/sessoes/casos-de-uso/renovar-sessao.caso.de.uso'
+import type EncerrarSessaoCasoDeUso from '@soluna/modulos/sessoes/casos-de-uso/encerrar-sessao.caso.de.uso'
 import type { Sessao } from '@soluna/modulos/sessoes/modelo/sessao.entidade'
 import Erros from '@soluna/modulos/compartilhados/erros/constantes-erros'
 import type UsuarioRepositorio from '@soluna/modulos/usuarios/provedores/usuario.repositorio'
-import type ProvedorHashSenha from '@soluna/modulos/usuarios/provedores/hash-senha.provedor'
 import type { Usuario } from '@soluna/modulos/usuarios/modelo/usuario.entidade'
 import { ErroNaoAutenticado } from '@soluna/modulos/compartilhados/erros/erro-nao-autenticado'
 
-const esquemaLogin = z.object({ email: z.email(), senha: z.string().min(1) })
+/** O Zod confere só a forma do corpo; o conteúdo é validado pelo domínio. */
+const esquemaLogin = z.object({ email: z.string(), senha: z.string() }).strict()
 const esquemaRefresh = z.object({
     sub: z.uuid(),
     sid: z.uuid(),
@@ -23,17 +22,25 @@ const esquemaRefresh = z.object({
 const gerarJti = () => randomBytes(32).toString('base64url')
 const hash = (valor: string) => createHash('sha256').update(valor).digest('hex')
 
+export type CasosDeUsoAutenticacao = {
+    autenticarUsuario: AutenticacaoUsuarioCasoDeUso
+    criarSessao: CriarSessaoCasoDeUso
+    validarSessao: ValidarSessaoCasoDeUso
+    renovarSessao: RenovarSessaoCasoDeUso
+    encerrarSessao: EncerrarSessaoCasoDeUso
+}
+
 export class AutenticacaoController {
     constructor(
-        private readonly repositorio: UsuarioRepositorio,
-        private readonly hashSenha: ProvedorHashSenha,
-        private readonly sessoes: SessaoRepositorio
+        private readonly casos: CasosDeUsoAutenticacao,
+        // Usado só na renovação para conferir o usuário; sai na T4, com ValidarSessaoUsuario.
+        private readonly repositorio: UsuarioRepositorio
     ) {}
 
     async login(request: FastifyRequest, reply: FastifyReply) {
-        const usuario = await new AutenticacaoUsuarioCasoDeUso(this.repositorio, this.hashSenha).executar(esquemaLogin.parse(request.body))
+        const usuario = await this.casos.autenticarUsuario.executar(esquemaLogin.parse(request.body))
         const jti = gerarJti()
-        const sessao = await new CriarSessaoCasoDeUso(this.sessoes).executar({ usuarioId: usuario.id.valor, refreshTokenHash: hash(jti) })
+        const sessao = await this.casos.criarSessao.executar({ usuarioId: usuario.id.valor, refreshTokenHash: hash(jti) })
         return this.emitirTokens(reply, usuario, sessao, jti)
     }
 
@@ -51,13 +58,13 @@ export class AutenticacaoController {
             throw new ErroNaoAutenticado(Erros.CREDENCIAIS_INVALIDAS, 'Refresh token inválido.')
         }
 
-        const sessao = await new ValidarSessaoCasoDeUso(this.sessoes).executar({ id: sid, usuarioId: sub })
+        const sessao = await this.casos.validarSessao.executar({ id: sid, usuarioId: sub })
         if (sessao.segundosRestantes(new Date()) < 1) {
             throw new ErroNaoAutenticado(Erros.CREDENCIAIS_INVALIDAS, 'Sessão expirada.')
         }
 
         const novoJti = gerarJti()
-        await new RenovarSessaoCasoDeUso(this.sessoes).executar({ id: sid, usuarioId: sub, hashAtual: hash(jti), novoHash: hash(novoJti) })
+        await this.casos.renovarSessao.executar({ id: sid, usuarioId: sub, hashAtual: hash(jti), novoHash: hash(novoJti) })
         return this.emitirTokens(reply, usuario, sessao, novoJti)
     }
 
@@ -74,7 +81,7 @@ export class AutenticacaoController {
         const token = esquemaRefresh.safeParse(payload)
         if (token.success) {
             const { sub, sid, jti } = token.data
-            const revogada = await new EncerrarSessaoCasoDeUso(this.sessoes).executar({ id: sid, usuarioId: sub, hashAtual: hash(jti) })
+            const revogada = await this.casos.encerrarSessao.executar({ id: sid, usuarioId: sub, hashAtual: hash(jti) })
             if (!revogada) {
                 reply.clearCookie('refreshToken', { path: '/' })
                 throw new ErroNaoAutenticado(Erros.CREDENCIAIS_INVALIDAS, 'Não foi possível revogar a sessão.')

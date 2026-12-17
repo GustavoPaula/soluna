@@ -4,6 +4,7 @@ import { ErroNaoAutorizado } from '@soluna/modulos/compartilhados/erros/erro-nao
 import Erros from '@soluna/modulos/compartilhados/erros/constantes-erros'
 import type ValidarSessaoUsuarioCasoDeUso from '@soluna/modulos/usuarios/casos-de-uso/validar-sessao-usuario.caso.de.uso'
 import type ValidarSessaoCasoDeUso from '@soluna/modulos/sessoes/casos-de-uso/validar-sessao.caso.de.uso'
+import type { Usuario } from '@soluna/modulos/usuarios/modelo/usuario.entidade'
 import { z } from 'zod'
 
 export type VerificacaoJwt = (request: FastifyRequest) => Promise<void>
@@ -26,4 +27,12 @@ export function verificarAdministrador() {
             throw new ErroNaoAutorizado(Erros.ACESSO_NEGADO, 'Permissão insuficiente.')
         }
     }
+}
+
+/** Usuário preenchido por `verificarJwt`. Use só em rotas protegidas por ela. */
+export function usuarioLogado(request: FastifyRequest): Usuario {
+    if (!request.usuarioAutenticado) {
+        throw new ErroNaoAutenticado(Erros.SESSAO_INVALIDA, 'Usuário não autenticado.')
+    }
+    return request.usuarioAutenticado
 }

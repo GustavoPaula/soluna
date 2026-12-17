@@ -5,8 +5,8 @@
 > | Tarefa | Commit |
 > | --- | --- |
 > | T1 | `fddd5ef` refactor(backend): separar criacao do app da subida do servidor |
-> | T2 | concluída, aguardando commit |
-> | T3 | — |
+> | T2 | `99696e6` refactor(backend): organizar pastas por contexto |
+> | T3 | concluída, aguardando commit |
 > | T4 | — |
 > | T5 | — |
 > | T6 | — |
@@ -122,6 +122,12 @@ T2, T3, T4 e T5 mexem nos mesmos controllers, rotas e testes de rota. Por isso *
 - Deve rejeitar campos extras no corpo do login.
 - Deve responder com o código do domínio quando o e-mail do login tiver formato inválido.
 - Deve responder com o código do domínio quando a nova permissão não existir.
+
+**Como foi feito:**
+- Cada controller recebe um objeto com seus casos de uso (`CasosDeUsoAutenticacao`, `CasosDeUsoUsuario`), criados uma vez em `montarDependencias`. `ValidarSessaoCasoDeUso` é a mesma instância no controller e na verificação de JWT.
+- O auxiliar é `usuarioLogado(request)`, em `autenticacao.middleware.ts`.
+- O antigo teste "Deve rejeitar dados de login inválidos" foi dividido: um teste para campos de tipo errado ou ausentes (`DADOS_INVALIDOS`) e o teste do e-mail com formato inválido (`EMAIL_INVALIDO`).
+- `AutenticacaoController` ainda recebe o `UsuarioRepositorio`, usado só na renovação para conferir o usuário. Ele sai na T4, quando a renovação passa a usar `ValidarSessaoUsuarioCasoDeUso`.
 
 **Commit:** `refactor(backend): padronizar validacao e injecao nos controllers`
 

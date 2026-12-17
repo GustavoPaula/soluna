@@ -1,8 +1,20 @@
 import type UsuarioRepositorio from '@soluna/modulos/usuarios/provedores/usuario.repositorio'
 import type ProvedorHashSenha from '@soluna/modulos/usuarios/provedores/hash-senha.provedor'
 import type SessaoRepositorio from '@soluna/modulos/sessoes/provedores/sessao.repositorio'
-import ValidarSessaoCasoDeUso from '@soluna/modulos/sessoes/casos-de-uso/validar-sessao.caso.de.uso'
+import AutenticacaoUsuarioCasoDeUso from '@soluna/modulos/usuarios/casos-de-uso/autenticacao-usuario.caso.de.uso'
+import AdicionarUsuarioCasoDeUso from '@soluna/modulos/usuarios/casos-de-uso/adicionar-usuario.caso.de.uso'
+import BuscarPerfilUsuarioCasoDeUso from '@soluna/modulos/usuarios/casos-de-uso/buscar-perfil-usuario.caso.de.uso'
+import ListarUsuariosCasoDeUso from '@soluna/modulos/usuarios/casos-de-uso/listar-usuarios.caso.de.uso'
+import AlterarNomeCompletoCasoDeUso from '@soluna/modulos/usuarios/casos-de-uso/alterar-nome-completo.caso.de.uso'
+import AlterarEmailCasoDeUso from '@soluna/modulos/usuarios/casos-de-uso/alterar-email.caso.de.uso'
+import AlterarSenhaCasoDeUso from '@soluna/modulos/usuarios/casos-de-uso/alterar-senha.caso.de.uso'
+import AlterarPermissaoUsuarioCasoDeUso from '@soluna/modulos/usuarios/casos-de-uso/alterar-permissao-usuario.caso.de.uso'
+import DesativarUsuarioCasoDeUso from '@soluna/modulos/usuarios/casos-de-uso/desativar-usuario.caso.de.uso'
 import ValidarSessaoUsuarioCasoDeUso from '@soluna/modulos/usuarios/casos-de-uso/validar-sessao-usuario.caso.de.uso'
+import CriarSessaoCasoDeUso from '@soluna/modulos/sessoes/casos-de-uso/criar-sessao.caso.de.uso'
+import ValidarSessaoCasoDeUso from '@soluna/modulos/sessoes/casos-de-uso/validar-sessao.caso.de.uso'
+import RenovarSessaoCasoDeUso from '@soluna/modulos/sessoes/casos-de-uso/renovar-sessao.caso.de.uso'
+import EncerrarSessaoCasoDeUso from '@soluna/modulos/sessoes/casos-de-uso/encerrar-sessao.caso.de.uso'
 import { AutenticacaoController } from '@/autenticacao/autenticacao.controller'
 import { verificarJwt, type VerificacaoJwt } from '@/autenticacao/autenticacao.middleware'
 import { UsuarioController } from '@/usuarios/usuario.controller'
@@ -20,11 +32,35 @@ export type Dependencias = {
     autenticar: VerificacaoJwt
 }
 
-/** Único lugar que liga os adaptadores aos controllers, casos de uso e verificações das rotas. */
+/** Único lugar que cria os casos de uso e os liga aos controllers e à verificação de JWT. */
 export function montarDependencias({ usuarios, hashSenha, sessoes }: Adaptadores): Dependencias {
+    const validarSessao = new ValidarSessaoCasoDeUso(sessoes)
+
+    const autenticacaoController = new AutenticacaoController(
+        {
+            autenticarUsuario: new AutenticacaoUsuarioCasoDeUso(usuarios, hashSenha),
+            criarSessao: new CriarSessaoCasoDeUso(sessoes),
+            validarSessao,
+            renovarSessao: new RenovarSessaoCasoDeUso(sessoes),
+            encerrarSessao: new EncerrarSessaoCasoDeUso(sessoes)
+        },
+        usuarios
+    )
+
+    const usuarioController = new UsuarioController({
+        adicionarUsuario: new AdicionarUsuarioCasoDeUso(usuarios, hashSenha),
+        buscarPerfil: new BuscarPerfilUsuarioCasoDeUso(usuarios),
+        listarUsuarios: new ListarUsuariosCasoDeUso(usuarios),
+        alterarNomeCompleto: new AlterarNomeCompletoCasoDeUso(usuarios),
+        alterarEmail: new AlterarEmailCasoDeUso(usuarios),
+        alterarSenha: new AlterarSenhaCasoDeUso(usuarios, hashSenha),
+        alterarPermissao: new AlterarPermissaoUsuarioCasoDeUso(usuarios),
+        desativarUsuario: new DesativarUsuarioCasoDeUso(usuarios, sessoes)
+    })
+
     return {
-        autenticacaoController: new AutenticacaoController(usuarios, hashSenha, sessoes),
-        usuarioController: new UsuarioController(usuarios, hashSenha, sessoes),
-        autenticar: verificarJwt(new ValidarSessaoUsuarioCasoDeUso(usuarios), new ValidarSessaoCasoDeUso(sessoes))
+        autenticacaoController,
+        usuarioController,
+        autenticar: verificarJwt(new ValidarSessaoUsuarioCasoDeUso(usuarios), validarSessao)
     }
 }

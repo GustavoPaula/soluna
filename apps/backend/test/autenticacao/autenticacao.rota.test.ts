@@ -20,10 +20,31 @@ describe('Rotas de autenticação', () => {
         await app.close()
     })
 
-    test('Deve rejeitar dados de login inválidos', async () => {
+    test('Deve rejeitar login com campos de tipo inválido ou ausentes', async () => {
         const { app, repositorio } = await construirAppTeste()
-        const resposta = await app.inject({ method: 'POST', url: '/autenticacao/login', payload: { email: 'inválido', senha: '' } })
+        for (const payload of [{ email: 123, senha: 'senha123' }, { email: usuario.email }]) {
+            const resposta = await app.inject({ method: 'POST', url: '/autenticacao/login', payload })
+            expect(resposta.statusCode).toBe(400)
+            expect(resposta.json()).toMatchObject({ codigo: 'DADOS_INVALIDOS' })
+        }
+        expect(repositorio.buscarPorEmail).not.toHaveBeenCalled()
+        await app.close()
+    })
+
+    test('Deve rejeitar campos extras no corpo do login', async () => {
+        const { app, repositorio } = await construirAppTeste()
+        const resposta = await app.inject({ method: 'POST', url: '/autenticacao/login', payload: { email: usuario.email, senha: 'senha123', lembrar: true } })
         expect(resposta.statusCode).toBe(400)
+        expect(resposta.json()).toMatchObject({ codigo: 'DADOS_INVALIDOS' })
+        expect(repositorio.buscarPorEmail).not.toHaveBeenCalled()
+        await app.close()
+    })
+
+    test('Deve responder com o código do domínio quando o e-mail do login tiver formato inválido', async () => {
+        const { app, repositorio } = await construirAppTeste()
+        const resposta = await app.inject({ method: 'POST', url: '/autenticacao/login', payload: { email: 'inválido', senha: 'senha123' } })
+        expect(resposta.statusCode).toBe(400)
+        expect(resposta.json()).toMatchObject({ codigo: 'EMAIL_INVALIDO' })
         expect(repositorio.buscarPorEmail).not.toHaveBeenCalled()
         await app.close()
     })

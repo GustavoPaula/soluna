@@ -198,7 +198,7 @@ src/
 │   └── autenticacao.middleware.ts verificarJwt e verificarAdministrador
 ├── usuarios/
 │   ├── usuario.rota.ts           rotasUsuarios: cadastro, listagem, perfil, permissão, desativação
-│   ├── usuario.controller.ts     endpoints de usuários; valida entrada com Zod
+│   ├── usuario.controller.ts     endpoints de usuários; valida a forma da entrada com Zod
 │   ├── usuario.prisma.ts         UsuarioRepositorio → Prisma
 │   ├── usuario.cursor.ts         codificação/validação do cursor em base64url
 │   └── bcrypt-hash-senha.provedor.ts ProvedorHashSenha → bcryptjs (custo 10)
@@ -208,7 +208,9 @@ src/
 
 As pastas seguem os contextos do domínio. Controllers e adaptadores usam exportação nomeada, e os casos de uso são importados com o sufixo `CasoDeUso`. As rotas recebem controllers e verificações prontos como opções do plugin; nenhuma rota instancia dependências.
 
-Fluxo de uma requisição: **rota → hooks `onRequest` (JWT, permissão) → controller (Zod) → caso de uso → repositório (Prisma)**. Erros sobem até `tratarErros`.
+Fluxo de uma requisição: **rota → hooks `onRequest` (JWT, permissão) → controller (forma da entrada com Zod) → caso de uso → repositório (Prisma)**. Erros sobem até `tratarErros`.
+
+Os controllers recebem os casos de uso prontos no construtor (criados uma vez em `montarDependencias`) e leem quem faz a operação de `request.usuarioAutenticado`, preenchido por `verificarJwt`, pelo auxiliar `usuarioLogado(request)`.
 
 O logger do Fastify (pino, em JSON) fica ligado no servidor e desligado nos testes. Os testes criam o app com `construirAppTeste()` (`test/construir-app-teste.ts`), que usa a mesma configuração do servidor com segredos próprios e adaptadores falsos, sem `vi.mock`.
 
@@ -228,7 +230,7 @@ O logger do Fastify (pino, em JSON) fica ligado no servidor e desligado nos test
 | PATCH | `/usuarios/:id/permissao` | ADMIN ou SUPER | `204` (`{ novaPermissao }`); `422` para usuário desativado, alvo SUPER ou `novaPermissao` SUPER |
 | DELETE | `/usuarios/:id` | ADMIN ou SUPER | `204` (desativação lógica e revogação das sessões); `422` para o SUPER |
 
-Os corpos são validados com `z.object(...).strict()`: campos extras geram `400 DADOS_INVALIDOS`. A listagem aceita `limite` de 1 a 100 (padrão 20).
+Os corpos são validados com `z.object(...).strict()`, em esquemas declarados no topo de cada controller. O Zod confere só a forma da entrada (campos presentes, tipos, UUID nos parâmetros de rota, inteiro na paginação): campo ausente, de tipo errado ou extra gera `400 DADOS_INVALIDOS`. O conteúdo (e-mail, senha, nome, permissão) é validado pelo domínio, que responde com o código específico, por exemplo `400 EMAIL_INVALIDO` ou `400 PERMISSAO_USUARIO_INVALIDA`. A listagem aceita `limite` de 1 a 100 (padrão 20).
 
 ### Autenticação e sessões
 
