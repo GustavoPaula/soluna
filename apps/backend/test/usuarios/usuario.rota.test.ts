@@ -94,7 +94,7 @@ describe('Rotas de usuário', () => {
         await app.close()
     })
 
-    test('Deve permitir cadastro de membro por administrador ativo', async () => {
+    test('Deve permitir cadastro de membro por administrador ativo e responder o id criado', async () => {
         const { app, repositorio } = await construirAppTeste()
         const administrador = usuario.clonar({ permissao: 'ADMIN' })
         repositorio.buscarPorEmail.mockResolvedValueOnce(administrador)
@@ -109,6 +109,7 @@ describe('Rotas de usuário', () => {
         })
         expect(resposta.statusCode).toBe(201)
         expect(repositorio.salvar).toHaveBeenCalledWith(expect.objectContaining({ email: usuario.email, permissao: 'MEMBRO' }))
+        expect(resposta.json()).toEqual({ id: repositorio.salvar.mock.calls[0]![0].id.valor })
         await app.close()
     })
 

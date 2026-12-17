@@ -12,9 +12,9 @@ export default defineConfig({
         environment: 'node',
         server: {
             deps: {
-                // O domínio compilado (CommonJS) carrega os próprios arquivos com require. Se o Vite processasse
-                // os imports diretos, haveria duas cópias de cada classe e instanceof falharia (só nos testes).
-                external: [/[\\/]modulos[\\/]dist[\\/]/]
+                // O domínio e o cliente Prisma compilados (CommonJS) carregam os próprios arquivos com require. Se o Vite
+                // processasse os imports diretos, haveria duas cópias de cada classe e instanceof falharia (só nos testes).
+                external: [/[\\/]modulos[\\/]dist[\\/]/, /[\\/]apps[\\/]bd[\\/]dist[\\/]/]
             }
         },
         include: ['test/**/*.test.ts']

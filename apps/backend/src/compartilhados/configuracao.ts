@@ -10,6 +10,8 @@ const esquemaConfiguracao = z
         NODE_ENV: z.enum(['development', 'test', 'production']).default('development'),
         PORTA: inteiro(3333, 1, 65535),
         NIVEL_LOG: z.enum(NIVEIS_LOG).default('info'),
+        /** Quantos proxies reversos ficam na frente do backend. Com 0, o IP de quem acessa é o da conexão. */
+        PROXIES_CONFIAVEIS: inteiro(0, 0, 5),
         DATABASE_URL: z.string().regex(/^postgres(ql)?:\/\//, 'Deve ser uma URL do PostgreSQL (postgresql://...).'),
         JWT_ACESSO_SEGREDO: z.string().min(32),
         JWT_RENOVACAO_SEGREDO: z.string().min(32),

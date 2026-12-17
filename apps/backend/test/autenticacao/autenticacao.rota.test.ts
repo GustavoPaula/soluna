@@ -62,6 +62,21 @@ describe('Rotas de autenticação', () => {
         await app.close()
     })
 
+    test('Deve usar o IP do X-Forwarded-For no limite de login só quando houver proxy confiável', async () => {
+        const tentar = (app: Awaited<ReturnType<typeof construirAppTeste>>['app'], ipCliente: string) =>
+            app.inject({ method: 'POST', url: '/autenticacao/login', headers: { 'x-forwarded-for': ipCliente }, payload: { email: usuario.email, senha: 'errada123' } })
+
+        for (const [proxiesConfiaveis, statusSextaTentativa] of [[0, 429], [1, 401]] as const) {
+            const { app, hashSenha } = await construirAppTeste({ proxiesConfiaveis })
+            hashSenha.comparar.mockResolvedValue(false)
+            for (let tentativa = 1; tentativa <= LIMITE_LOGIN_POR_EMAIL; tentativa++) {
+                expect((await tentar(app, `203.0.113.${tentativa}`)).statusCode).toBe(401)
+            }
+            expect((await tentar(app, '203.0.113.99')).statusCode).toBe(statusSextaTentativa)
+            await app.close()
+        }
+    })
+
     test('Deve rejeitar credenciais incorretas sem emitir tokens', async () => {
         const { app, hashSenha } = await construirAppTeste()
         hashSenha.comparar.mockResolvedValue(false)

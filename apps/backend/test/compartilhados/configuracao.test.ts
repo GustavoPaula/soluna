@@ -13,13 +13,14 @@ describe('Configuração do backend', () => {
     })
 
     test('Deve aplicar os valores padrão às variáveis opcionais ausentes ou vazias', () => {
-        const vazias = { NODE_ENV: '', PORTA: '', NIVEL_LOG: ' ', ACESSO_TOKEN_SEGUNDOS: '', BCRYPT_CUSTO: undefined }
+        const vazias = { NODE_ENV: '', PORTA: '', NIVEL_LOG: ' ', PROXIES_CONFIAVEIS: '', ACESSO_TOKEN_SEGUNDOS: '', BCRYPT_CUSTO: undefined }
 
         for (const variaveis of [obrigatorias, { ...obrigatorias, ...vazias }]) {
             expect(validarConfiguracao(variaveis)).toMatchObject({
                 NODE_ENV: 'development',
                 PORTA: 3333,
                 NIVEL_LOG: 'info',
+                PROXIES_CONFIAVEIS: 0,
                 ACESSO_TOKEN_SEGUNDOS: 900,
                 BCRYPT_CUSTO: 10
             })
@@ -41,6 +42,12 @@ describe('Configuração do backend', () => {
     test('Deve recusar validade do access token fora do intervalo permitido', () => {
         for (const segundos of ['59', '3601']) {
             expect(() => validarConfiguracao({ ...obrigatorias, ACESSO_TOKEN_SEGUNDOS: segundos })).toThrow(/ACESSO_TOKEN_SEGUNDOS/)
+        }
+    })
+
+    test('Deve recusar número de proxies confiáveis negativo, fracionário ou acima de 5', () => {
+        for (const valor of ['-1', '1.5', '6']) {
+            expect(() => validarConfiguracao({ ...obrigatorias, PROXIES_CONFIAVEIS: valor })).toThrow(/PROXIES_CONFIAVEIS/)
         }
     })
 

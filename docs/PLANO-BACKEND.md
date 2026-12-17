@@ -10,8 +10,8 @@
 > | T4 | `f9f64ce` refactor(sessoes): mover geracao e hash do token de renovacao para provedor |
 > | T5 | `95969a5` fix(backend): mapear erros por classe e padronizar codigos de autenticacao |
 > | T6 | `d75a7a2` refactor(backend): centralizar e validar a configuracao |
-> | T7 | concluída, aguardando commit |
-> | T8 | — |
+> | T7 | `6066e55` feat(autenticacao): exigir senha atual e limitar tentativas de login |
+> | T8 | concluída, aguardando commit |
 > | T9 | — |
 > | T10 | — |
 
@@ -288,6 +288,15 @@ T2, T3, T4 e T5 mexem nos mesmos controllers, rotas e testes de rota. Por isso *
 - Deve remover somente sessões encerradas antes da data informada.
 
 **Pronto quando:** `npm run build` seguido de `npm run start:backend` sobe a API sem `tsx`.
+
+**Como foi feito:**
+- `@soluna/bd` compila `prisma/` (cliente gerado e `client.ts`) com `tsconfig.build.json`; o `exports` aponta para `dist`. Antes, `node dist/servidor.js` falhava ao carregar `apps/bd/prisma/client.ts`. O Vitest também passou a externalizar `apps/bd/dist`, pelo mesmo motivo de `modulos/dist` (`instanceof` com o erro do Prisma).
+- **Além do plano:** cada pacote ganhou `prebuild`, que apaga o próprio `dist` antes de compilar (sem dependência nova, com `node -e`). Também entrou `PROXIES_CONFIAVEIS` (0 a 5, padrão 0), que configura o `trustProxy` do Fastify para o limite de login da T7 ver o IP real. Os tipos do Fastify não aceitam número, então o valor vira uma função que confia nos N saltos mais próximos.
+- `GET /saude` recebe `verificarBanco` por `construirApp` (o servidor passa `SELECT 1`) e espera no máximo 2 s; banco fora do ar ou lento responde `503 { status: "indisponivel" }` e registra um aviso no log.
+- A regra de retenção (7 dias) ficou no domínio, no caso de uso `LimparSessoesEncerradas`. O agendamento (`agendarLimpezaSessoes`) roda ao subir e a cada 24 h, com o temporizador em `unref`; uma falha só vai para o log, e o servidor continua.
+- `AdicionarUsuario` devolve o usuário sem a senha.
+- Conferido com `npm run build` e `npm run start:backend` (sem `tsx`): com o banco disponível, `/saude` respondeu 200 e a limpeza rodou; com uma `DATABASE_URL` inacessível, o servidor continuou de pé, `/saude` respondeu 503 e a falha da limpeza foi para o log.
+- Testes a mais que os planejados: 503 por tempo esgotado, agendamento da limpeza (repetição, cancelamento e falha), `PROXIES_CONFIAVEIS` (validação e efeito no limite de login) e um teste de integração de sessões no PostgreSQL que também cobre `revogarOutrasDoUsuario`, da T7.
 
 **Commit:** `feat(backend): adicionar start, verificacao de saude e limpeza de sessoes`
 

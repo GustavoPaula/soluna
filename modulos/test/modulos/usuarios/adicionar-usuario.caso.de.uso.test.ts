@@ -47,6 +47,17 @@ describe('AdicionarUsuarioCasoDeUso', () => {
         expect(usuario.senha).toBe(hash)
     })
 
+    test('Deve retornar o usuário cadastrado, com o mesmo id do persistido e sem a senha', async () => {
+        const { repositorio, caso } = preparar()
+        const criado = await caso.executar(dados, administrador.id.valor)
+
+        const persistido = repositorio.salvar.mock.calls[0]?.[0] as Usuario
+        expect(criado).toBeInstanceOf(Usuario)
+        expect(criado.id.valor).toBe(persistido.id.valor)
+        expect(criado.email).toBe(dados.email)
+        expect(criado.senha).toBeUndefined()
+    })
+
     test('Deve verificar a duplicidade com o e-mail normalizado', async () => {
         const { repositorio, caso } = preparar()
         repositorio.buscarPorEmail.mockImplementation(async (email: string) => (email === dados.email ? Usuario.criar({ ...dados, senha: hash }) : null))

@@ -13,7 +13,7 @@ Execute npm install e configure o .env na raiz usando .env.example.
 npm run dev inicia o backend e a aplicação web.
 Para iniciar separadamente, use npm run dev:backend ou npm run dev:web. Mobile estará disponível quando tiver um script dev.
 npm run dev:db inicia o PostgreSQL com Docker Compose.
-npm run build compila e npm test executa os testes.
+npm run build compila, npm test executa os testes e npm run start:backend inicia o backend compilado (depois do build).
 npm run prisma:generate gera o cliente e npm run prisma:migrate:up aplica migrações.
 
 Consulte apps/web/README.md para mais detalhes da aplicação web.

@@ -23,7 +23,7 @@ describe('AlterarSenhaCasoDeUso', () => {
             atualizar: vi.fn().mockResolvedValue(undefined)
         }
         const hashSenha = { gerar: vi.fn().mockResolvedValue(hash), comparar: vi.fn().mockResolvedValue(true) }
-        const sessoes = { criar: vi.fn(), buscarAtiva: vi.fn(), rotacionar: vi.fn(), revogar: vi.fn(), revogarTodasDoUsuario: vi.fn(), revogarOutrasDoUsuario: vi.fn().mockResolvedValue(undefined) }
+        const sessoes = { criar: vi.fn(), buscarAtiva: vi.fn(), rotacionar: vi.fn(), revogar: vi.fn(), revogarTodasDoUsuario: vi.fn(), revogarOutrasDoUsuario: vi.fn().mockResolvedValue(undefined), removerEncerradas: vi.fn() }
         return { repositorio, hashSenha, sessoes, caso: new AlterarSenhaCasoDeUso(repositorio, hashSenha, sessoes) }
     }
 

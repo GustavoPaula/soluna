@@ -7,6 +7,7 @@ import CriarSessaoCasoDeUso from '@/sessoes/casos-de-uso/criar-sessao.caso.de.us
 import ValidarSessaoCasoDeUso from '@/sessoes/casos-de-uso/validar-sessao.caso.de.uso'
 import RenovarSessaoCasoDeUso from '@/sessoes/casos-de-uso/renovar-sessao.caso.de.uso'
 import EncerrarSessaoCasoDeUso from '@/sessoes/casos-de-uso/encerrar-sessao.caso.de.uso'
+import LimparSessoesEncerradasCasoDeUso from '@/sessoes/casos-de-uso/limpar-sessoes-encerradas.caso.de.uso'
 
 describe('Casos de uso de sessão', () => {
     const usuarioId = '4fbdaee1-3492-45d3-8539-d87e4d99cce0'
@@ -23,7 +24,8 @@ describe('Casos de uso de sessão', () => {
             rotacionar: vi.fn().mockResolvedValue(true),
             revogar: vi.fn().mockResolvedValue(true),
             revogarTodasDoUsuario: vi.fn(),
-            revogarOutrasDoUsuario: vi.fn()
+            revogarOutrasDoUsuario: vi.fn(),
+            removerEncerradas: vi.fn().mockResolvedValue(3)
         }
     }
 
@@ -174,5 +176,14 @@ describe('Casos de uso de sessão', () => {
 
             expect(repo.revogar).toHaveBeenCalledExactlyOnceWith(sessao.id.valor, usuarioId, sha256(tokenAtual), momentoAtual)
         })
+    })
+
+    test('Deve apagar as sessões encerradas há mais de 7 dias e retornar quantas foram apagadas', async () => {
+        const repo = repositorio()
+
+        const apagadas = await new LimparSessoesEncerradasCasoDeUso(repo).executar({ agora })
+
+        expect(apagadas).toBe(3)
+        expect(repo.removerEncerradas).toHaveBeenCalledExactlyOnceWith(new Date('2025-12-25T00:00:00Z'))
     })
 })

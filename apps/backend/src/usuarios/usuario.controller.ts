@@ -41,8 +41,8 @@ export class UsuarioController {
 
     async cadastrar(request: FastifyRequest, reply: FastifyReply) {
         const dados = esquemaCadastro.parse(request.body)
-        await this.casos.adicionarUsuario.executar(dados, usuarioLogado(request).id.valor)
-        return reply.status(201).send()
+        const usuario = await this.casos.adicionarUsuario.executar(dados, usuarioLogado(request).id.valor)
+        return reply.status(201).send({ id: usuario.id.valor })
     }
 
     async perfil(request: FastifyRequest) {

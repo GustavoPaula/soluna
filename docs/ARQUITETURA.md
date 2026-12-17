@@ -40,7 +40,7 @@ O domínio (`modulos`) não conhece o backend, o Prisma nem o Fastify. O backend
 | Persistência | Prisma 7 com `@prisma/adapter-pg`, PostgreSQL 16 |
 | Web | React 18, React Router 7, Vite 4, Tailwind 3, ApexCharts |
 | Testes | Vitest (cobertura V8 em `modulos`) |
-| Execução em dev | `tsx watch` (backend), Vite (web) |
+| Execução | dev: `tsx watch` (backend), Vite (web); produção: `node dist/servidor.js` (`npm run start:backend`) |
 
 ## Configuração e execução
 
@@ -53,6 +53,7 @@ O domínio (`modulos`) não conhece o backend, o Prisma nem o Fastify. O backend
     | `JWT_ACESSO_SEGREDO`, `JWT_RENOVACAO_SEGREDO` | sim | segredos dos tokens; mínimo de 32 caracteres e **devem ser diferentes** |
     | `NODE_ENV` | não | `development` (padrão), `test` ou `production`; em `production` o cookie de renovação é `secure` |
     | `PORTA` | não | porta do backend (padrão `3333`); também usada pelo proxy do Vite |
+    | `PROXIES_CONFIAVEIS` | não | quantos proxies reversos ficam na frente da API, de 0 (padrão) a 5; define o IP usado no limite de login (`X-Forwarded-For`) |
     | `NIVEL_LOG` | não | nível do log do Fastify: `fatal`, `error`, `warn`, `info` (padrão), `debug`, `trace` ou `silent` |
     | `ACESSO_TOKEN_SEGUNDOS` | não | validade do access token, de 60 a 3600 (padrão `900`) |
     | `BCRYPT_CUSTO` | não | custo do bcrypt, de 10 a 14 (padrão `10`); hashes antigos continuam válidos |
@@ -69,7 +70,8 @@ O domínio (`modulos`) não conhece o backend, o Prisma nem o Fastify. O backend
     | `npm run prisma:migrate:up` | aplica as migrações (`prisma migrate deploy`) |
     | `npm run dev` | compila dependências e inicia backend + web |
     | `npm run dev:backend` / `npm run dev:web` | inicia só um dos apps |
-    | `npm run build` | compila todos os pacotes |
+    | `npm run build` | compila todos os pacotes (cada um apaga o próprio `dist` antes, para não sobrar arquivo de versão antiga) |
+    | `npm run start:backend` | inicia o backend compilado com `node`, sem `tsx` (rode o build antes) |
     | `npm test` | executa os testes via Turborepo |
 
 3. A migração inicial cria o usuário **SUPER** (`admin@admin.com`), o único com essa permissão. Use-o para o primeiro login e cadastre os demais usuários pela API — não existe cadastro público.
@@ -77,6 +79,7 @@ O domínio (`modulos`) não conhece o backend, o Prisma nem o Fastify. O backend
 ### Pipeline do Turborepo
 
 - `build`, `test` e `dev` dependem do `build` dos pacotes dos quais dependem (`^build`). Por isso `@soluna/modulos` é compilado para `modulos/dist` antes de o backend rodar: **o backend consome o domínio compilado**, não o código-fonte. Após alterar `modulos`, rode o build (ou `npm run dev`, que faz isso).
+- `@soluna/bd#build` depende de `@soluna/bd#generate`: o cliente Prisma gerado é compilado junto com `prisma/client.ts` para `apps/bd/dist`, e o pacote exporta só o JavaScript compilado.
 - `@soluna/backend#build` e `#dev` também dependem de `@soluna/bd#generate`.
 - Nenhuma tarefa usa cache (`cache: false`).
 
@@ -96,6 +99,8 @@ modulos/src/
 │   ├── modelo/                Usuario e objetos de valor (Senha, SenhaHash, NomeCompleto, PermissaoUsuario)
 │   ├── provedores/            UsuarioRepositorio, ProvedorHashSenha, tipos de listagem
 │   └── casos-de-uso/
+├── saude/
+│   └── saude.rota.ts             rotasSaude: GET /saude, que confere o banco com limite de 2 s
 └── sessoes/
     ├── modelo/                Sessao e objetos de valor (RefreshTokenHash, datas da sessão)
     ├── provedores/            SessaoRepositorio e ProvedorTokenRenovacao
@@ -135,7 +140,7 @@ O pacote é exportado como `@soluna/modulos/<caminho>` (ex.: `@soluna/modulos/us
 **Provedores** (`<contexto>/provedores/`) — interfaces que o backend implementa:
 
 - `UsuarioRepositorio`: `salvar`, `atualizar(usuario)` (preserva o hash quando o usuário vem sem senha), `buscarPorEmail`, `buscarPorId`, `listar`.
-- `SessaoRepositorio`: `criar`, `buscarAtiva`, `rotacionar`, `revogar`, `revogarTodasDoUsuario`, `revogarOutrasDoUsuario` (todas menos a sessão atual).
+- `SessaoRepositorio`: `criar`, `buscarAtiva`, `rotacionar`, `revogar`, `revogarTodasDoUsuario`, `revogarOutrasDoUsuario` (todas menos a sessão atual), `removerEncerradas` (apaga as expiradas ou revogadas antes de uma data e devolve quantas).
 - `ProvedorHashSenha`: `gerar(senha)` e `comparar(senha, hash)`.
 - `ProvedorTokenRenovacao`: `gerar()` cria o token de renovação entregue ao cliente e `hash(token)` devolve o SHA-256 em hexadecimal gravado na sessão.
 
@@ -176,6 +181,7 @@ As verificações compartilhadas ficam em [`verificacoes-usuario.ts`](../modulos
 | sessões | `ValidarSessao` | devolve a sessão ativa (não revogada nem expirada) |
 | sessões | `RenovarSessao` | recebe o token atual, confere a sessão ativa, troca o hash pelo de um novo token e devolve `{ sessao, tokenRenovacao }`; um token já trocado é recusado |
 | sessões | `EncerrarSessao` | revoga a sessão pelo hash do token; devolve se revogou |
+| sessões | `LimparSessoesEncerradas` | apaga as sessões expiradas ou revogadas há mais de 7 dias (`RETENCAO_SESSAO_ENCERRADA_EM_DIAS`); devolve quantas apagou |
 
 ## Persistência — `apps/bd`
 
@@ -185,7 +191,7 @@ As verificações compartilhadas ficam em [`verificacoes-usuario.ts`](../modulos
       A migração `20261206000000_criar_tabela_usuarios` cria um índice único parcial (no máximo um `SUPER`) e um `CHECK` que impede o `SUPER` de ficar desativado. O schema do Prisma não representa esses dois itens; preserve-os se gerar migrações com `prisma migrate dev`.
     - `sessoes` — FK para `usuarios` (`ON DELETE RESTRICT`), índices em `usuario_id` e `expira_em`.
 - Migrações SQL em `prisma/migrations/` com prefixo de data (`AAAAMMDDhhmmss_descricao`).
-- O pacote exporta `@soluna/bd/prisma/client` com `criarPrisma(urlConexao)`, que cria o `PrismaClient` com o adaptador `pg`, e o tipo `ClientePrisma`. O backend cria um cliente em `servidor.ts` com `DATABASE_URL` validada e o passa aos repositórios pelo construtor.
+- O pacote é compilado para `dist/` (`tsconfig.build.json`) e exporta `@soluna/bd/prisma/client` com `criarPrisma(urlConexao)`, que cria o `PrismaClient` com o adaptador `pg`, e o tipo `ClientePrisma`. O backend cria um cliente em `servidor.ts` com `DATABASE_URL` validada e o passa aos repositórios pelo construtor.
 
 ## API — `apps/backend`
 
@@ -194,7 +200,7 @@ Estrutura (arquitetura hexagonal simplificada):
 ```
 src/
 ├── app.ts                        construirApp(): cria o Fastify com logger, plugins, tratador de erros e rotas, sem abrir a porta
-├── servidor.ts                   cria os adaptadores (Prisma, bcrypt), chama construirApp, abre a porta e encerra com app.close() (desconecta o Prisma) em SIGINT/SIGTERM
+├── servidor.ts                   cria os adaptadores (Prisma, bcrypt), chama construirApp, abre a porta, agenda a limpeza de sessões e encerra com app.close() (desconecta o Prisma) em SIGINT/SIGTERM
 ├── dependencias.ts               tipo Adaptadores e montarDependencias(): liga os adaptadores aos controllers e à verificação de JWT
 ├── compartilhados/
 │   ├── env.ts                    lê o .env da raiz e exporta a configuração validada
@@ -215,6 +221,7 @@ src/
 │   └── bcrypt-hash-senha.provedor.ts ProvedorHashSenha → bcryptjs (custo em BCRYPT_CUSTO)
 └── sessoes/
     ├── sessao.prisma.ts          SessaoRepositorio → Prisma
+    ├── limpeza-sessoes.ts        agendarLimpezaSessoes: limpa as sessões encerradas ao subir e a cada 24 h; falhas só vão para o log
     └── crypto-token-renovacao.provedor.ts ProvedorTokenRenovacao → node:crypto (32 bytes em base64url, SHA-256)
 ```
 
@@ -230,10 +237,11 @@ O logger do Fastify (pino, em JSON) fica ligado no servidor e desligado nos test
 
 | Método | Rota | Acesso | Resposta |
 | --- | --- | --- | --- |
+| GET | `/saude` | público | `200 { status: "ok" }`; `503 { status: "indisponivel" }` se o banco não responder em 2 s |
 | POST | `/autenticacao/login` | público | `200 { accessToken }` + cookie `refreshToken`; `429 MUITAS_TENTATIVAS` acima do limite |
 | POST | `/autenticacao/renovar` | cookie de renovação | `200 { accessToken }` + novo cookie |
 | POST | `/autenticacao/logout` | cookie de renovação | `204`, remove o cookie; idempotente (também sem cookie ou com token inválido, já renovado ou já revogado) |
-| POST | `/usuarios` | ADMIN ou SUPER | `201`; `422` para permissão SUPER |
+| POST | `/usuarios` | ADMIN ou SUPER | `201 { id }`; `422` para permissão SUPER |
 | GET | `/usuarios?limite=&cursor=` | ADMIN ou SUPER | `{ usuarios, proximoCursor, temProximaPagina }` |
 | GET | `/usuarios/perfil` | autenticado | dados do usuário |
 | PATCH | `/usuarios/perfil/nome` | autenticado | `204` (`{ novoNomeCompleto }`) |
@@ -279,7 +287,7 @@ Hoje a web usa só o cookie de renovação; o `accessToken` retornado ainda não
 | Pacote | Onde | Observações |
 | --- | --- | --- |
 | `modulos` | `modulos/test/modulos/**` | unitários de objetos de valor, entidades e casos de uso, com repositórios falsos (`vi.fn`); `vitest run --coverage` |
-| `backend` | `apps/backend/test/**` | rotas testadas com `app.inject` sobre o app real (`construirAppTeste`, que injeta repositório de usuários e hash de senha falsos e `SessaoMemoria`), com os testes separados em `autenticacao/`, `usuarios/`, `sessoes/` e `compartilhados/`; teste de integração com PostgreSQL só roda com `TESTAR_POSTGRES=1`. O `vitest.config.mts` externaliza `modulos/dist` (`server.deps.external`): sem isso, o Vite carregaria uma segunda cópia das classes do domínio e `instanceof` falharia nos testes |
+| `backend` | `apps/backend/test/**` | rotas testadas com `app.inject` sobre o app real (`construirAppTeste`, que injeta repositório de usuários e hash de senha falsos e `SessaoMemoria`), com os testes separados em `autenticacao/`, `usuarios/`, `sessoes/` e `compartilhados/`; teste de integração com PostgreSQL só roda com `TESTAR_POSTGRES=1`. O `vitest.config.mts` externaliza `modulos/dist` e `apps/bd/dist` (`server.deps.external`): sem isso, o Vite carregaria uma segunda cópia das classes do domínio e do Prisma, e `instanceof` falharia nos testes. Os testes de integração usam usuários e datas próprios (sessões no ano 2000) e apagam o que criam |
 | `web` | `apps/web/test/**` | cliente de sessão com `fetch` simulado |
 
 Regras do [`AGENTS.md`](../AGENTS.md): a descrição de todo teste começa com **"Deve"**, e cada teste verifica uma única regra.
@@ -305,5 +313,6 @@ Regras do [`AGENTS.md`](../AGENTS.md): a descrição de todo teste começa com *
 ## Pontos de atenção
 
 - Troque a senha do usuário SUPER criado pela migração inicial em qualquer ambiente que não seja local.
-- O limite de login usa `request.ip`. Atrás de um proxy reverso, configure `trustProxy` no Fastify, ou todos os acessos parecerão vir do IP do proxy (previsto na T8). Com mais de uma instância do backend, os contadores em memória não são compartilhados.
+- O limite de login usa `request.ip`. Atrás de um proxy reverso, defina `PROXIES_CONFIAVEIS` com o número de proxies, ou todos os acessos parecerão vir do IP do proxy. Não defina sem proxy: qualquer cliente poderia escolher o próprio IP pelo `X-Forwarded-For` e driblar o limite. Com mais de uma instância do backend, os contadores em memória não são compartilhados.
+- A limpeza de sessões roda em cada instância do backend; com várias instâncias, ela só se repete (é idempotente).
 - Ainda não existe transferência da permissão SUPER. Se for preciso trocar o SUPER, a mudança é feita direto no banco, respeitando o índice único (rebaixe o atual antes de promover o novo, na mesma transação).

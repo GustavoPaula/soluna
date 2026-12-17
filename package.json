@@ -13,6 +13,7 @@
         "dev:web": "turbo run dev --filter=./apps/web",
         "dev:mobile": "turbo run dev --filter=./apps/mobile",
         "dev:db": "docker compose up postgres",
+        "start:backend": "npm run start --workspace=@soluna/backend",
         "build": "turbo run build",
         "test": "turbo run test",
         "turbo:dev": "turbo run dev",

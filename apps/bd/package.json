@@ -4,6 +4,8 @@
     "private": true,
     "type": "commonjs",
     "scripts": {
+        "prebuild": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
+        "build": "tsc -p tsconfig.build.json",
         "generate": "prisma generate --config prisma.config.ts",
         "migrate:up": "prisma migrate deploy --config prisma.config.ts"
     },
@@ -17,6 +19,9 @@
         "prisma": "^7.10.1"
     },
     "exports": {
-        "./prisma/*": "./prisma/*.ts"
+        "./prisma/*": {
+            "types": "./dist/*.d.ts",
+            "default": "./dist/*.js"
+        }
     }
 }

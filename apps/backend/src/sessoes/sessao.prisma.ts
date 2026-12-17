@@ -46,4 +46,9 @@ export class SessaoPrisma implements SessaoRepositorio {
     async revogarOutrasDoUsuario(usuarioId: string, sessaoAtualId: string, agora: Date): Promise<void> {
         await this.prisma.sessao.updateMany({ where: { usuarioId, revogadaEm: null, id: { not: sessaoAtualId } }, data: { revogadaEm: agora } })
     }
+
+    async removerEncerradas(antesDe: Date): Promise<number> {
+        const resultado = await this.prisma.sessao.deleteMany({ where: { OR: [{ expiraEm: { lt: antesDe } }, { revogadaEm: { lt: antesDe } }] } })
+        return resultado.count
+    }
 }

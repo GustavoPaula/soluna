@@ -14,6 +14,7 @@ export const usuarioTeste = Usuario.criar({
 
 /** Cria o app real com segredos de teste, repositório de usuários e hash de senha falsos, sessões em memória e tokens de renovação reais. */
 export async function construirAppTeste(opcoes: Partial<Omit<OpcoesApp, 'adaptadores'>> = {}) {
+    const verificarBanco = vi.fn().mockResolvedValue(undefined)
     const repositorio = {
         salvar: vi.fn().mockResolvedValue(undefined),
         atualizar: vi.fn().mockResolvedValue(undefined),
@@ -31,8 +32,9 @@ export async function construirAppTeste(opcoes: Partial<Omit<OpcoesApp, 'adaptad
         segredoAcesso: 'segredo-de-acesso-para-testes-123',
         segredoRenovacao: 'segredo-de-renovacao-para-testes-123',
         adaptadores: { usuarios: repositorio, hashSenha, sessoes, tokensRenovacao: new CryptoTokenRenovacao() },
+        verificarBanco,
         ...opcoes
     })
 
-    return { app, repositorio, hashSenha, sessoes }
+    return { app, repositorio, hashSenha, sessoes, verificarBanco }
 }

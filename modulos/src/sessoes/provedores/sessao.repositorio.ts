@@ -8,4 +8,6 @@ export default interface SessaoRepositorio {
     revogarTodasDoUsuario(usuarioId: string, agora: Date): Promise<void>
     /** Revoga as sessões ativas do usuário, exceto `sessaoAtualId`. */
     revogarOutrasDoUsuario(usuarioId: string, sessaoAtualId: string, agora: Date): Promise<void>
+    /** Apaga as sessões que expiraram ou foram revogadas antes de `antesDe` e retorna quantas foram apagadas. */
+    removerEncerradas(antesDe: Date): Promise<number>
 }

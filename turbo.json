@@ -43,6 +43,15 @@
             ],
             "cache": false,
             "persistent": true
+        },
+        "@soluna/bd#build": {
+            "dependsOn": [
+                "@soluna/bd#generate"
+            ],
+            "cache": false,
+            "outputs": [
+                "dist/**"
+            ]
         }
     }
 }

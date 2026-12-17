@@ -32,4 +32,15 @@ export class SessaoMemoria implements SessaoRepositorio {
             if (id !== sessaoAtualId && sessao.usuarioId === usuarioId && !sessao.foiRevogada()) this.sessoes.set(id, sessao.clonar({ revogadaEm: agora }))
         }
     }
+    async removerEncerradas(antesDe: Date) {
+        let removidas = 0
+        for (const [id, sessao] of this.sessoes) {
+            const revogadaEm = sessao.revogadaEm
+            if (sessao.expiraEm < antesDe || (revogadaEm && revogadaEm < antesDe)) {
+                this.sessoes.delete(id)
+                removidas++
+            }
+        }
+        return removidas
+    }
 }

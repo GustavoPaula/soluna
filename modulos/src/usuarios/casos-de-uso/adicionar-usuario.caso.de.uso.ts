@@ -17,13 +17,14 @@ export type DadosEntrada = {
     permissao: string
 }
 
-export default class AdicionarUsuarioCasoDeUso implements CasoDeUso<DadosEntrada, void> {
+export default class AdicionarUsuarioCasoDeUso implements CasoDeUso<DadosEntrada, Usuario> {
     constructor(
         private readonly repositorio: UsuarioRepositorio,
         private readonly hashSenha: ProvedorHashSenha
     ) {}
 
-    async executar(usuario: DadosEntrada, idUsuarioLogado: string): Promise<void> {
+    /** Retorna o usuário criado, sem a senha. */
+    async executar(usuario: DadosEntrada, idUsuarioLogado: string): Promise<Usuario> {
         await exigirAdministrador(this.repositorio, idUsuarioLogado)
         if (!PermissaoUsuario.criar(usuario.permissao).ehAtribuivel()) {
             throw new ErroRegraNegocio(Erros.PERMISSAO_NAO_ATRIBUIVEL, 'Esta permissão não pode ser atribuída')
@@ -43,5 +44,6 @@ export default class AdicionarUsuarioCasoDeUso implements CasoDeUso<DadosEntrada
             permissao: usuario.permissao
         })
         await this.repositorio.salvar(novoUsuario)
+        return novoUsuario.semSenha()
     }
 }
