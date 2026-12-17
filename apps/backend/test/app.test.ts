@@ -1,12 +1,10 @@
 import { describe, expect, test, vi } from 'vitest'
 import { construirAppTeste } from '@/test/construir-app-teste'
 
-vi.mock('@soluna/bd/prisma/client', () => ({ prisma: {} }))
-
 describe('Construção do app', () => {
     test('Deve registrar no log o erro interno inesperado', async () => {
         const linhas: string[] = []
-        const app = await construirAppTeste({ logger: { level: 'error', stream: { write: (linha: string) => linhas.push(linha) } } })
+        const { app } = await construirAppTeste({ logger: { level: 'error', stream: { write: (linha: string) => linhas.push(linha) } } })
         app.get('/falha', async () => {
             throw new Error('Detalhes internos')
         })
@@ -21,7 +19,7 @@ describe('Construção do app', () => {
 
     test('Deve desconectar o banco ao fechar o app', async () => {
         const aoFechar = vi.fn().mockResolvedValue(undefined)
-        const app = await construirAppTeste({ aoFechar })
+        const { app } = await construirAppTeste({ aoFechar })
         await app.ready()
 
         expect(aoFechar).not.toHaveBeenCalled()

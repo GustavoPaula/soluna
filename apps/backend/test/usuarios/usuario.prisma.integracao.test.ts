@@ -1,7 +1,7 @@
 import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import type { prisma as clientePrisma } from '@soluna/bd/prisma/client'
-import type { UsuarioPrisma as RepositorioPrisma } from '@/autenticacao/usuario.prisma'
+import type { UsuarioPrisma as RepositorioPrisma } from '@/usuarios/usuario.prisma'
 
 describe.skipIf(process.env.TESTAR_POSTGRES !== '1')('Listagem de usuários no PostgreSQL', () => {
     let prisma: typeof clientePrisma
@@ -12,7 +12,7 @@ describe.skipIf(process.env.TESTAR_POSTGRES !== '1')('Listagem de usuários no P
 
     beforeAll(async () => {
         prisma = (await import('@soluna/bd/prisma/client')).prisma
-        const { UsuarioPrisma } = await import('@/autenticacao/usuario.prisma')
+        const { UsuarioPrisma } = await import('@/usuarios/usuario.prisma')
         repositorio = new UsuarioPrisma()
         const maiorData = await prisma.usuario.aggregate({ _max: { criadoEm: true } })
         criadoEm = new Date(Math.max(Date.now(), maiorData._max.criadoEm?.getTime() ?? 0) + 10000)

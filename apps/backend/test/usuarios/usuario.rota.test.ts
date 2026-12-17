@@ -1,57 +1,9 @@
-import { describe, expect, test, vi } from 'vitest'
-import { Usuario } from '@soluna/modulos/usuarios/modelo/usuario.entidade'
-import { SessaoMemoria } from '@/test/sessao.memoria'
-import { construirAppTeste } from '@/test/construir-app-teste'
-
-const dependencias = vi.hoisted(() => ({ repositorio: {} as object, hashSenha: {} as object, sessoes: {} as object }))
-vi.mock('@/autenticacao/usuario.prisma', () => ({
-    UsuarioPrisma: class {
-        constructor() {
-            return dependencias.repositorio
-        }
-    }
-}))
-vi.mock('@/autenticacao/bcrypt-hash-senha', () => ({
-    BcryptHashSenha: class {
-        constructor() {
-            return dependencias.hashSenha
-        }
-    }
-}))
-vi.mock('@/autenticacao/sessao.prisma', () => ({
-    SessaoPrisma: class {
-        constructor() {
-            return dependencias.sessoes
-        }
-    }
-}))
+import { describe, expect, test } from 'vitest'
+import { construirAppTeste, usuarioTeste as usuario } from '@/test/construir-app-teste'
 
 describe('Rotas de usuário', () => {
-    const usuario = Usuario.criar({
-        nomeCompleto: 'Maria Silva',
-        email: 'maria@example.com',
-        permissao: 'MEMBRO',
-        senha: `$2b$12$${'a'.repeat(21)}.${'a'.repeat(30)}.`
-    })
-
-    async function preparar() {
-        const repositorio = {
-            salvar: vi.fn().mockResolvedValue(undefined),
-            atualizar: vi.fn().mockResolvedValue(undefined),
-            listar: vi.fn().mockResolvedValue({ usuarios: [], proximoCursor: null }),
-            buscarPorEmail: vi.fn().mockResolvedValue(usuario),
-            buscarPorId: vi.fn().mockResolvedValue(usuario)
-        }
-        const hashSenha = { comparar: vi.fn().mockResolvedValue(true), gerar: vi.fn().mockResolvedValue(usuario.senha) }
-        dependencias.repositorio = repositorio
-        dependencias.hashSenha = hashSenha
-        dependencias.sessoes = new SessaoMemoria()
-        const app = await construirAppTeste()
-        return { app, repositorio }
-    }
-
     test('Deve permitir que administrador liste usuários sem expor a senha', async () => {
-        const { app, repositorio } = await preparar()
+        const { app, repositorio } = await construirAppTeste()
         const administrador = usuario.clonar({ permissao: 'ADMIN' })
         repositorio.buscarPorEmail.mockResolvedValue(administrador)
         repositorio.buscarPorId.mockResolvedValue(administrador)
@@ -65,7 +17,7 @@ describe('Rotas de usuário', () => {
     })
 
     test('Deve retornar o cursor e encaminhar sua posição na próxima página', async () => {
-        const { app, repositorio } = await preparar()
+        const { app, repositorio } = await construirAppTeste()
         const administrador = usuario.clonar({ permissao: 'ADMIN' })
         repositorio.buscarPorEmail.mockResolvedValue(administrador)
         repositorio.buscarPorId.mockResolvedValue(administrador)
@@ -83,7 +35,7 @@ describe('Rotas de usuário', () => {
     })
 
     test('Deve negar a listagem de usuários para membro', async () => {
-        const { app, repositorio } = await preparar()
+        const { app, repositorio } = await construirAppTeste()
         const login = await app.inject({ method: 'POST', url: '/autenticacao/login', payload: { email: usuario.email, senha: 'senha123' } })
         const resposta = await app.inject({ method: 'GET', url: '/usuarios', headers: { authorization: `Bearer ${login.json().accessToken}` } })
         expect(resposta.statusCode).toBe(403)
@@ -92,7 +44,7 @@ describe('Rotas de usuário', () => {
     })
 
     test('Deve rejeitar a listagem de usuários sem autenticação', async () => {
-        const { app, repositorio } = await preparar()
+        const { app, repositorio } = await construirAppTeste()
         const resposta = await app.inject({ method: 'GET', url: '/usuarios' })
         expect(resposta.statusCode).toBe(401)
         expect(repositorio.listar).not.toHaveBeenCalled()
@@ -100,7 +52,7 @@ describe('Rotas de usuário', () => {
     })
 
     test('Deve rejeitar limites fora do intervalo ou que não sejam inteiros', async () => {
-        const { app, repositorio } = await preparar()
+        const { app, repositorio } = await construirAppTeste()
         const administrador = usuario.clonar({ permissao: 'ADMIN' })
         repositorio.buscarPorEmail.mockResolvedValue(administrador)
         repositorio.buscarPorId.mockResolvedValue(administrador)
@@ -115,7 +67,7 @@ describe('Rotas de usuário', () => {
     })
 
     test('Deve rejeitar cursores malformados ou com dados inválidos', async () => {
-        const { app, repositorio } = await preparar()
+        const { app, repositorio } = await construirAppTeste()
         const administrador = usuario.clonar({ permissao: 'ADMIN' })
         repositorio.buscarPorEmail.mockResolvedValue(administrador)
         repositorio.buscarPorId.mockResolvedValue(administrador)
@@ -130,93 +82,8 @@ describe('Rotas de usuário', () => {
         await app.close()
     })
 
-    test('Deve autenticar e renovar o acesso com o cookie emitido pelo servidor', async () => {
-        const { app } = await preparar()
-        const login = await app.inject({ method: 'POST', url: '/autenticacao/login', payload: { email: usuario.email, senha: 'senha123' } })
-        expect(login.statusCode).toBe(200)
-        const perfil = await app.inject({ method: 'GET', url: '/usuarios/perfil', headers: { authorization: `Bearer ${login.json().accessToken}` } })
-        expect(perfil.statusCode).toBe(200)
-        expect(perfil.json()).toEqual(usuario.paraJSON())
-        const renovacao = await app.inject({ method: 'POST', url: '/autenticacao/renovar', cookies: { refreshToken: login.cookies[0]!.value } })
-        expect(renovacao.statusCode).toBe(200)
-        expect(renovacao.json().accessToken).toEqual(expect.any(String))
-        await app.close()
-    })
-
-    test('Deve revogar acesso e renovação da sessão ao realizar logout', async () => {
-        const { app } = await preparar()
-        const login = await app.inject({ method: 'POST', url: '/autenticacao/login', payload: { email: usuario.email, senha: 'senha123' } })
-        const refreshToken = login.cookies[0]!.value
-        const logout = await app.inject({ method: 'POST', url: '/autenticacao/logout', cookies: { refreshToken } })
-        expect(logout.statusCode).toBe(204)
-        expect(logout.cookies[0]).toMatchObject({ name: 'refreshToken', value: '', path: '/' })
-        const perfil = await app.inject({ method: 'GET', url: '/usuarios/perfil', headers: { authorization: `Bearer ${login.json().accessToken}` } })
-        expect(perfil.statusCode).toBe(401)
-        const renovacao = await app.inject({ method: 'POST', url: '/autenticacao/renovar', cookies: { refreshToken } })
-        expect(renovacao.statusCode).toBe(401)
-        await app.close()
-    })
-
-    test('Deve manter outra sessão ativa após o logout', async () => {
-        const { app } = await preparar()
-        const payload = { email: usuario.email, senha: 'senha123' }
-        const primeiro = await app.inject({ method: 'POST', url: '/autenticacao/login', payload })
-        const segundo = await app.inject({ method: 'POST', url: '/autenticacao/login', payload })
-        await app.inject({ method: 'POST', url: '/autenticacao/logout', cookies: { refreshToken: primeiro.cookies[0]!.value } })
-        const perfil = await app.inject({ method: 'GET', url: '/usuarios/perfil', headers: { authorization: `Bearer ${segundo.json().accessToken}` } })
-        expect(perfil.statusCode).toBe(200)
-        await app.close()
-    })
-
-    test('Deve rejeitar o refresh token anterior após a rotação', async () => {
-        const { app } = await preparar()
-        const login = await app.inject({ method: 'POST', url: '/autenticacao/login', payload: { email: usuario.email, senha: 'senha123' } })
-        const refreshToken = login.cookies[0]!.value
-        const renovacao = await app.inject({ method: 'POST', url: '/autenticacao/renovar', cookies: { refreshToken } })
-        expect(renovacao.statusCode).toBe(200)
-        const repeticao = await app.inject({ method: 'POST', url: '/autenticacao/renovar', cookies: { refreshToken } })
-        expect(repeticao.statusCode).toBe(401)
-        const seguinte = await app.inject({ method: 'POST', url: '/autenticacao/renovar', cookies: { refreshToken: renovacao.cookies[0]!.value } })
-        expect(seguinte.statusCode).toBe(200)
-        await app.close()
-    })
-
-    test('Deve aceitar somente uma renovação concorrente para o mesmo refresh token', async () => {
-        const { app } = await preparar()
-        const login = await app.inject({ method: 'POST', url: '/autenticacao/login', payload: { email: usuario.email, senha: 'senha123' } })
-        const refreshToken = login.cookies[0]!.value
-        const respostas = await Promise.all(Array.from({ length: 2 }, () => app.inject({ method: 'POST', url: '/autenticacao/renovar', cookies: { refreshToken } })))
-        expect(respostas.map((resposta) => resposta.statusCode).sort()).toEqual([200, 401])
-        await app.close()
-    })
-
-    test('Deve informar falha ao tentar encerrar sessão com refresh token já rotacionado', async () => {
-        const { app } = await preparar()
-        const login = await app.inject({ method: 'POST', url: '/autenticacao/login', payload: { email: usuario.email, senha: 'senha123' } })
-        const refreshToken = login.cookies[0]!.value
-        await app.inject({ method: 'POST', url: '/autenticacao/renovar', cookies: { refreshToken } })
-        const logout = await app.inject({ method: 'POST', url: '/autenticacao/logout', cookies: { refreshToken } })
-        expect(logout.statusCode).toBe(401)
-        await app.close()
-    })
-
-    test('Deve permitir logout sem cookie', async () => {
-        const { app } = await preparar()
-        const resposta = await app.inject({ method: 'POST', url: '/autenticacao/logout' })
-        expect(resposta.statusCode).toBe(204)
-        await app.close()
-    })
-
-    test('Deve rejeitar token de renovação em uma rota de acesso', async () => {
-        const { app } = await preparar()
-        const login = await app.inject({ method: 'POST', url: '/autenticacao/login', payload: { email: usuario.email, senha: 'senha123' } })
-        const resposta = await app.inject({ method: 'GET', url: '/usuarios/perfil', headers: { authorization: `Bearer ${login.cookies[0]!.value}` } })
-        expect(resposta.statusCode).toBe(401)
-        await app.close()
-    })
-
     test('Deve impedir cadastro de usuário sem autenticação', async () => {
-        const { app, repositorio } = await preparar()
+        const { app, repositorio } = await construirAppTeste()
         const resposta = await app.inject({
             method: 'POST',
             url: '/usuarios',
@@ -228,7 +95,7 @@ describe('Rotas de usuário', () => {
     })
 
     test('Deve permitir cadastro de membro por administrador ativo', async () => {
-        const { app, repositorio } = await preparar()
+        const { app, repositorio } = await construirAppTeste()
         const administrador = usuario.clonar({ permissao: 'ADMIN' })
         repositorio.buscarPorEmail.mockResolvedValueOnce(administrador)
         repositorio.buscarPorId.mockResolvedValue(administrador)
@@ -246,7 +113,7 @@ describe('Rotas de usuário', () => {
     })
 
     test('Deve usar o usuário autenticado ao atualizar o próprio nome', async () => {
-        const { app, repositorio } = await preparar()
+        const { app, repositorio } = await construirAppTeste()
         const login = await app.inject({ method: 'POST', url: '/autenticacao/login', payload: { email: usuario.email, senha: 'senha123' } })
         const resposta = await app.inject({
             method: 'PATCH',
@@ -260,7 +127,7 @@ describe('Rotas de usuário', () => {
     })
 
     test('Deve negar operações administrativas quando a permissão tiver sido revogada', async () => {
-        const { app, repositorio } = await preparar()
+        const { app, repositorio } = await construirAppTeste()
         repositorio.buscarPorEmail.mockResolvedValue(usuario.clonar({ permissao: 'ADMIN' }))
         const login = await app.inject({ method: 'POST', url: '/autenticacao/login', payload: { email: usuario.email, senha: 'senha123' } })
         const resposta = await app.inject({ method: 'DELETE', url: `/usuarios/${usuario.id.valor}`, headers: { authorization: `Bearer ${login.json().accessToken}` } })
@@ -270,7 +137,7 @@ describe('Rotas de usuário', () => {
     })
 
     test('Deve permitir que administrador ativo desative um usuário', async () => {
-        const { app, repositorio } = await preparar()
+        const { app, repositorio } = await construirAppTeste()
         const administrador = usuario.clonar({ permissao: 'ADMIN' })
         repositorio.buscarPorEmail.mockResolvedValue(administrador)
         repositorio.buscarPorId.mockResolvedValue(administrador)
@@ -282,7 +149,7 @@ describe('Rotas de usuário', () => {
     })
 
     test('Deve revogar as sessões do usuário desativado', async () => {
-        const { app, repositorio } = await preparar()
+        const { app, repositorio } = await construirAppTeste()
         const administrador = usuario.clonar({ permissao: 'ADMIN' })
         repositorio.buscarPorEmail.mockResolvedValue(administrador)
         repositorio.buscarPorId.mockResolvedValue(administrador)
@@ -298,7 +165,7 @@ describe('Rotas de usuário', () => {
     })
 
     test('Deve rejeitar acesso ao perfil sem token', async () => {
-        const { app, repositorio } = await preparar()
+        const { app, repositorio } = await construirAppTeste()
         const resposta = await app.inject({ method: 'GET', url: '/usuarios/perfil' })
         expect(resposta.statusCode).toBe(401)
         expect(repositorio.buscarPorId).not.toHaveBeenCalled()
@@ -306,7 +173,7 @@ describe('Rotas de usuário', () => {
     })
 
     test('Deve impedir que membro altere permissão de usuário', async () => {
-        const { app, repositorio } = await preparar()
+        const { app, repositorio } = await construirAppTeste()
         const login = await app.inject({ method: 'POST', url: '/autenticacao/login', payload: { email: usuario.email, senha: 'senha123' } })
         const resposta = await app.inject({
             method: 'PATCH',
@@ -320,7 +187,7 @@ describe('Rotas de usuário', () => {
     })
 
     test('Deve permitir que o usuário SUPER acesse as rotas administrativas', async () => {
-        const { app, repositorio } = await preparar()
+        const { app, repositorio } = await construirAppTeste()
         const superUsuario = usuario.clonar({ permissao: 'SUPER' })
         repositorio.buscarPorEmail.mockResolvedValue(superUsuario)
         repositorio.buscarPorId.mockResolvedValue(superUsuario)
@@ -333,7 +200,7 @@ describe('Rotas de usuário', () => {
     })
 
     test('Deve impedir que o usuário SUPER seja rebaixado ou desativado', async () => {
-        const { app, repositorio } = await preparar()
+        const { app, repositorio } = await construirAppTeste()
         const superUsuario = usuario.clonar({ permissao: 'SUPER' })
         repositorio.buscarPorEmail.mockResolvedValue(superUsuario)
         repositorio.buscarPorId.mockResolvedValue(superUsuario)
@@ -352,7 +219,7 @@ describe('Rotas de usuário', () => {
     })
 
     test('Deve impedir que a permissão SUPER seja atribuída pela API', async () => {
-        const { app, repositorio } = await preparar()
+        const { app, repositorio } = await construirAppTeste()
         const administrador = usuario.clonar({ permissao: 'ADMIN' })
         repositorio.buscarPorEmail.mockResolvedValue(administrador)
         repositorio.buscarPorId.mockResolvedValue(administrador)
@@ -377,26 +244,8 @@ describe('Rotas de usuário', () => {
         await app.close()
     })
 
-    test('Deve rejeitar token válido quando o usuário tiver sido desativado', async () => {
-        const { app, repositorio } = await preparar()
-        const login = await app.inject({ method: 'POST', url: '/autenticacao/login', payload: { email: usuario.email, senha: 'senha123' } })
-        repositorio.buscarPorId.mockResolvedValue(usuario.clonar({ deletadoEm: new Date() }))
-        const resposta = await app.inject({ method: 'GET', url: '/usuarios/perfil', headers: { authorization: `Bearer ${login.json().accessToken}` } })
-        expect(resposta.statusCode).toBe(401)
-        await app.close()
-    })
-
-    test('Deve rejeitar token válido quando o usuário não existir mais', async () => {
-        const { app, repositorio } = await preparar()
-        const login = await app.inject({ method: 'POST', url: '/autenticacao/login', payload: { email: usuario.email, senha: 'senha123' } })
-        repositorio.buscarPorId.mockResolvedValue(null)
-        const resposta = await app.inject({ method: 'GET', url: '/usuarios/perfil', headers: { authorization: `Bearer ${login.json().accessToken}` } })
-        expect(resposta.statusCode).toBe(401)
-        await app.close()
-    })
-
     test('Deve negar alteração de permissão após revogação de administrador', async () => {
-        const { app, repositorio } = await preparar()
+        const { app, repositorio } = await construirAppTeste()
         repositorio.buscarPorEmail.mockResolvedValue(usuario.clonar({ permissao: 'ADMIN' }))
         const login = await app.inject({ method: 'POST', url: '/autenticacao/login', payload: { email: usuario.email, senha: 'senha123' } })
         const resposta = await app.inject({

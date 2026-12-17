@@ -1,11 +1,19 @@
 import { prisma } from '@soluna/bd/prisma/client'
 import { env } from '@/compartilhados/env'
 import { construirApp } from '@/app'
+import { UsuarioPrisma } from '@/usuarios/usuario.prisma'
+import { BcryptHashSenha } from '@/usuarios/bcrypt-hash-senha.provedor'
+import { SessaoPrisma } from '@/sessoes/sessao.prisma'
 
 async function iniciar() {
     const app = await construirApp({
         segredoAcesso: env.JWT_ACESSO_SEGREDO,
         segredoRenovacao: env.JWT_RENOVACAO_SEGREDO,
+        adaptadores: {
+            usuarios: new UsuarioPrisma(),
+            hashSenha: new BcryptHashSenha(),
+            sessoes: new SessaoPrisma()
+        },
         logger: { level: 'info' },
         aoFechar: () => prisma.$disconnect()
     })

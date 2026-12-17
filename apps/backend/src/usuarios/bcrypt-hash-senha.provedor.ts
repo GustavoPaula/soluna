@@ -1,5 +1,5 @@
 import bcrypt from 'bcryptjs'
-import ProvedorHashSenha from '@soluna/modulos/usuarios/provedores/hash-senha.provedor'
+import type ProvedorHashSenha from '@soluna/modulos/usuarios/provedores/hash-senha.provedor'
 
 export class BcryptHashSenha implements ProvedorHashSenha {
     async gerar(senha: string): Promise<string> {

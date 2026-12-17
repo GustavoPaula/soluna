@@ -4,8 +4,8 @@
 >
 > | Tarefa | Commit |
 > | --- | --- |
-> | T1 | concluída, aguardando commit |
-> | T2 | — |
+> | T1 | `fddd5ef` refactor(backend): separar criacao do app da subida do servidor |
+> | T2 | concluída, aguardando commit |
 > | T3 | — |
 > | T4 | — |
 > | T5 | — |
@@ -90,6 +90,12 @@ T2, T3, T4 e T5 mexem nos mesmos controllers, rotas e testes de rota. Por isso *
 - Padronizar: classes de adaptadores e controllers com exportação nomeada; casos de uso importados sempre com o sufixo `CasoDeUso`.
 - `decorateRequest('usuarioAutenticado', null)` vai para um plugin de autenticação registrado uma vez no app (com `fastify-plugin`, para não ficar preso ao escopo de um plugin de rotas).
 - Mover os testes para `test/autenticacao/`, `test/usuarios/` e `test/sessoes/`.
+
+**Como foi feito (diferenças em relação ao planejado):**
+- `dependencias.ts` define o tipo `Adaptadores` (repositório de usuários, hash de senha, repositório de sessões) e `montarDependencias(adaptadores)`, que cria os controllers e a verificação de JWT. Os adaptadores reais (Prisma e bcrypt) são criados em `servidor.ts` e passados a `construirApp`; assim, importar o app não carrega o cliente do Prisma.
+- Os testes recebem adaptadores falsos por `construirAppTeste()`, sem `vi.mock`. Os testes de login, renovação, logout e verificação de JWT saíram de `usuario.rota.test.ts` para `test/autenticacao/autenticacao.rota.test.ts`.
+- `decorateRequest` ficou direto em `construirApp`, na raiz do app, sem precisar de `fastify-plugin`.
+- As rotas viraram plugins (`rotasAutenticacao`, `rotasUsuarios`) que recebem controllers e verificações como opções.
 
 **Pronto quando:** `npm test` e `npm run build` passam, cada arquivo está na pasta do seu contexto e nenhuma rota instancia dependências.
 

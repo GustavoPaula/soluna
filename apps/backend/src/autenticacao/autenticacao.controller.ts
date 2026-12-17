@@ -23,7 +23,7 @@ const esquemaRefresh = z.object({
 const gerarJti = () => randomBytes(32).toString('base64url')
 const hash = (valor: string) => createHash('sha256').update(valor).digest('hex')
 
-export default class AutenticacaoController {
+export class AutenticacaoController {
     constructor(
         private readonly repositorio: UsuarioRepositorio,
         private readonly hashSenha: ProvedorHashSenha,

@@ -186,25 +186,31 @@ Estrutura (arquitetura hexagonal simplificada):
 ```
 src/
 ├── app.ts                        construirApp(): cria o Fastify com logger, plugins, tratador de erros e rotas, sem abrir a porta
-├── servidor.ts                   chama construirApp, abre a porta e encerra com app.close() (desconecta o Prisma) em SIGINT/SIGTERM
+├── servidor.ts                   cria os adaptadores (Prisma, bcrypt), chama construirApp, abre a porta e encerra com app.close() (desconecta o Prisma) em SIGINT/SIGTERM
+├── dependencias.ts               tipo Adaptadores e montarDependencias(): liga os adaptadores aos controllers e à verificação de JWT
 ├── compartilhados/
 │   ├── env.ts                    validação das variáveis de ambiente
 │   ├── tratador-erros.ts         converte erros em respostas { codigo, mensagem }
 │   └── @types/fastify-jwt.d.ts   tipos do payload JWT e decorators
-└── autenticacao/
-    ├── usuario.rota.ts           composição (instancia adaptadores/controllers) e rotas
-    ├── autenticacao.controller.ts login, renovação, logout
-    ├── usuario.controller.ts     endpoints de usuários; valida entrada com Zod
-    ├── autenticacao.middleware.ts verificarJwt e verificarAdministrador
-    ├── usuario.prisma.ts         UsuarioRepositorio → Prisma
-    ├── sessao.prisma.ts          SessaoRepositorio → Prisma
-    ├── bcrypt-hash-senha.ts      ProvedorHashSenha → bcryptjs (custo 10)
-    └── usuario.cursor.ts         codificação/validação do cursor em base64url
+├── autenticacao/
+│   ├── autenticacao.rota.ts      rotasAutenticacao: login, renovação, logout
+│   ├── autenticacao.controller.ts login, renovação, logout
+│   └── autenticacao.middleware.ts verificarJwt e verificarAdministrador
+├── usuarios/
+│   ├── usuario.rota.ts           rotasUsuarios: cadastro, listagem, perfil, permissão, desativação
+│   ├── usuario.controller.ts     endpoints de usuários; valida entrada com Zod
+│   ├── usuario.prisma.ts         UsuarioRepositorio → Prisma
+│   ├── usuario.cursor.ts         codificação/validação do cursor em base64url
+│   └── bcrypt-hash-senha.provedor.ts ProvedorHashSenha → bcryptjs (custo 10)
+└── sessoes/
+    └── sessao.prisma.ts          SessaoRepositorio → Prisma
 ```
+
+As pastas seguem os contextos do domínio. Controllers e adaptadores usam exportação nomeada, e os casos de uso são importados com o sufixo `CasoDeUso`. As rotas recebem controllers e verificações prontos como opções do plugin; nenhuma rota instancia dependências.
 
 Fluxo de uma requisição: **rota → hooks `onRequest` (JWT, permissão) → controller (Zod) → caso de uso → repositório (Prisma)**. Erros sobem até `tratarErros`.
 
-O logger do Fastify (pino, em JSON) fica ligado no servidor e desligado nos testes. Os testes criam o app com `construirAppTeste()` (`test/construir-app-teste.ts`), que usa a mesma configuração do servidor com segredos próprios.
+O logger do Fastify (pino, em JSON) fica ligado no servidor e desligado nos testes. Os testes criam o app com `construirAppTeste()` (`test/construir-app-teste.ts`), que usa a mesma configuração do servidor com segredos próprios e adaptadores falsos, sem `vi.mock`.
 
 ### Endpoints
 
@@ -252,7 +258,7 @@ Hoje a web usa só o cookie de renovação; o `accessToken` retornado ainda não
 | Pacote | Onde | Observações |
 | --- | --- | --- |
 | `modulos` | `modulos/test/modulos/**` | unitários de objetos de valor, entidades e casos de uso, com repositórios falsos (`vi.fn`); `vitest run --coverage` |
-| `backend` | `apps/backend/test/**` | rotas testadas com `app.inject` sobre o app real (`construirAppTeste`), Prisma/bcrypt substituídos via `vi.mock` e `SessaoMemoria`; teste de integração com PostgreSQL só roda com `TESTAR_POSTGRES=1` |
+| `backend` | `apps/backend/test/**` | rotas testadas com `app.inject` sobre o app real (`construirAppTeste`, que injeta repositório de usuários e hash de senha falsos e `SessaoMemoria`), com os testes separados em `autenticacao/`, `usuarios/`, `sessoes/` e `compartilhados/`; teste de integração com PostgreSQL só roda com `TESTAR_POSTGRES=1` |
 | `web` | `apps/web/test/**` | cliente de sessão com `fetch` simulado |
 
 Regras do [`AGENTS.md`](../AGENTS.md): a descrição de todo teste começa com **"Deve"**, e cada teste verifica uma única regra.
@@ -272,7 +278,7 @@ Regras do [`AGENTS.md`](../AGENTS.md): a descrição de todo teste começa com *
 
 1. **Domínio**: crie ou reutilize objetos de valor em `modulos/src/<contexto>/modelo` (ou em `compartilhados`, se mais de um contexto os usar), a entidade em `modulos/src/<contexto>/modelo`, a interface de repositório em `provedores/` e o caso de uso em `casos-de-uso/` (com `DadosEntrada`; regras de comportamento ficam na entidade), com testes em `modulos/test/modulos/<contexto>`.
 2. **Banco**: altere `schema.prisma`, crie a migração em `apps/bd/prisma/migrations` e rode `npm run prisma:generate`.
-3. **API**: implemente o repositório Prisma no backend, um controller que valide a entrada com Zod e chame o caso de uso, e registre as rotas com os hooks `onRequest` adequados. Novos erros de domínio devem estender uma classe já mapeada em `tratador-erros.ts`.
+3. **API**: na pasta do contexto, implemente o repositório Prisma (e o crie em `servidor.ts`, incluindo-o em `Adaptadores`), um controller que valide a entrada com Zod e chame o caso de uso, e um plugin de rotas com os hooks `onRequest` adequados; ligue o controller em `montarDependencias` e registre o plugin em `construirApp`. Novos erros de domínio devem estender uma classe já mapeada em `tratador-erros.ts`.
 4. **Teste manual**: se usar o Bruno, adicione a requisição à sua coleção local.
 
 ## Pontos de atenção

@@ -6,7 +6,9 @@ import type ValidarSessaoUsuarioCasoDeUso from '@soluna/modulos/usuarios/casos-d
 import type ValidarSessaoCasoDeUso from '@soluna/modulos/sessoes/casos-de-uso/validar-sessao.caso.de.uso'
 import { z } from 'zod'
 
-export function verificarJwt(validarUsuario: ValidarSessaoUsuarioCasoDeUso, validarSessao: ValidarSessaoCasoDeUso) {
+export type VerificacaoJwt = (request: FastifyRequest) => Promise<void>
+
+export function verificarJwt(validarUsuario: ValidarSessaoUsuarioCasoDeUso, validarSessao: ValidarSessaoCasoDeUso): VerificacaoJwt {
     return async (request: FastifyRequest) => {
         await request.accessJwtVerify()
         if (!z.uuid().safeParse(request.user.sub).success || !z.uuid().safeParse(request.user.sid).success) {
