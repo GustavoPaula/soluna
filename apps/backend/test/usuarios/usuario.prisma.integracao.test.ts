@@ -14,9 +14,9 @@ describe.skipIf(process.env.TESTAR_POSTGRES !== '1')('Repositório de usuários 
     let criadoEm: Date
 
     beforeAll(async () => {
-        const { env } = await import('@/compartilhados/env')
+        const { env } = await import('@/compartilhados/env.js')
         prisma = (await import('@soluna/bd/prisma/client')).criarPrisma(env.DATABASE_URL)
-        const { UsuarioPrisma } = await import('@/usuarios/usuario.prisma')
+        const { UsuarioPrisma } = await import('@/usuarios/usuario.prisma.js')
         repositorio = new UsuarioPrisma(prisma)
         const maiorData = await prisma.usuario.aggregate({ _max: { criadoEm: true } })
         criadoEm = new Date(Math.max(Date.now(), maiorData._max.criadoEm?.getTime() ?? 0) + 10000)

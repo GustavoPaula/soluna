@@ -73,6 +73,7 @@ O domínio (`modulos`) não conhece o backend, o Prisma nem o Fastify. O backend
     | `npm run build` | compila todos os pacotes (cada um apaga o próprio `dist` antes, para não sobrar arquivo de versão antiga) |
     | `npm run start:backend` | inicia o backend compilado com `node`, sem `tsx` (rode o build antes) |
     | `npm test` | executa os testes via Turborepo |
+    | `npm run typecheck` | checa os tipos do domínio e do backend, incluindo os testes (`tsconfig.test.json`) |
 
 3. A migração inicial cria o usuário **SUPER** (`admin@admin.com`), o único com essa permissão. Use-o para o primeiro login e cadastre os demais usuários pela API — não existe cadastro público.
 
@@ -81,6 +82,7 @@ O domínio (`modulos`) não conhece o backend, o Prisma nem o Fastify. O backend
 - `build`, `test` e `dev` dependem do `build` dos pacotes dos quais dependem (`^build`). Por isso `@soluna/modulos` é compilado para `modulos/dist` antes de o backend rodar: **o backend consome o domínio compilado**, não o código-fonte. Após alterar `modulos`, rode o build (ou `npm run dev`, que faz isso).
 - `@soluna/bd#build` depende de `@soluna/bd#generate`: o cliente Prisma gerado é compilado junto com `prisma/client.ts` para `apps/bd/dist`, e o pacote exporta só o JavaScript compilado.
 - `@soluna/backend#build` e `#dev` também dependem de `@soluna/bd#generate`.
+- `typecheck` depende do `build` dos pacotes dos quais o pacote depende; no backend, também de `@soluna/bd#generate`.
 - Nenhuma tarefa usa cache (`cache: false`).
 
 ## Domínio — `modulos`
@@ -287,12 +289,14 @@ Hoje a web usa só o cookie de renovação; o `accessToken` retornado ainda não
 | Pacote | Onde | Observações |
 | --- | --- | --- |
 | `modulos` | `modulos/test/modulos/**` | unitários de objetos de valor, entidades e casos de uso, com repositórios falsos (`vi.fn`); `vitest run --coverage` |
-| `backend` | `apps/backend/test/**` | rotas testadas com `app.inject` sobre o app real (`construirAppTeste`, que injeta repositório de usuários e hash de senha falsos e `SessaoMemoria`), com os testes separados em `autenticacao/`, `usuarios/`, `sessoes/` e `compartilhados/`; teste de integração com PostgreSQL só roda com `TESTAR_POSTGRES=1`. O `vitest.config.mts` externaliza `modulos/dist` e `apps/bd/dist` (`server.deps.external`): sem isso, o Vite carregaria uma segunda cópia das classes do domínio e do Prisma, e `instanceof` falharia nos testes. Os testes de integração usam usuários e datas próprios (sessões no ano 2000) e apagam o que criam |
+| `backend` | `apps/backend/test/**` | rotas testadas com `app.inject` sobre o app real (`construirAppTeste`, que injeta repositório de usuários e hash de senha falsos e `SessaoMemoria`), com os testes separados em `autenticacao/`, `usuarios/`, `sessoes/` e `compartilhados/`; testes de integração com PostgreSQL (repositórios de usuários e de sessões, incluindo a rotação concorrente do refresh token) só rodam com `TESTAR_POSTGRES=1`. O `vitest.config.mts` externaliza `modulos/dist` e `apps/bd/dist` (`server.deps.external`): sem isso, o Vite carregaria uma segunda cópia das classes do domínio e do Prisma, e `instanceof` falharia nos testes. Os testes de integração usam usuários e datas próprios (sessões no ano 2000) e apagam o que criam |
 | `web` | `apps/web/test/**` | cliente de sessão com `fetch` simulado |
 
 Regras do [`AGENTS.md`](../AGENTS.md): a descrição de todo teste começa com **"Deve"**, e cada teste verifica uma única regra.
 
 `npm test` na raiz roda os testes dos três pacotes. Para rodar só um: `npm test --workspace=@soluna/backend` (ou `@soluna/modulos`, `@soluna/web`).
+
+O `tsconfig.json` de cada pacote compila só `src`; o `tsconfig.test.json` estende ele, inclui `test` e não gera arquivos, para os testes também passarem pela checagem de tipos (`npm run typecheck`). Nos testes do backend, imports dinâmicos de `@/...` levam `.js` (por exemplo, `await import('@/compartilhados/env.js')`): no modo `nodenext`, `import()` usa a resolução de ESM, que exige a extensão.
 
 ## Convenções
 

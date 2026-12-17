@@ -19,6 +19,12 @@
             ],
             "cache": false
         },
+        "typecheck": {
+            "dependsOn": [
+                "^build"
+            ],
+            "cache": false
+        },
         "dev": {
             "dependsOn": [
                 "^build"
@@ -52,6 +58,13 @@
             "outputs": [
                 "dist/**"
             ]
+        },
+        "@soluna/backend#typecheck": {
+            "dependsOn": [
+                "^build",
+                "@soluna/bd#generate"
+            ],
+            "cache": false
         }
     }
 }

@@ -16,6 +16,7 @@
         "start:backend": "npm run start --workspace=@soluna/backend",
         "build": "turbo run build",
         "test": "turbo run test",
+        "typecheck": "turbo run typecheck",
         "turbo:dev": "turbo run dev",
         "turbo:build": "turbo run build",
         "turbo:test": "turbo run test",

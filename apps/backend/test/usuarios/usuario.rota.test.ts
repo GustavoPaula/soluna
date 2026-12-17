@@ -1,4 +1,6 @@
-import { describe, expect, test } from 'vitest'
+import { randomUUID } from 'node:crypto'
+import { describe, expect, test, vi } from 'vitest'
+import { Usuario } from '@soluna/modulos/usuarios/modelo/usuario.entidade'
 import { construirAppTeste, usuarioTeste as usuario } from '@/test/construir-app-teste'
 
 describe('Rotas de usuário', () => {
@@ -189,6 +191,74 @@ describe('Rotas de usuário', () => {
 
         const renovacaoAtual = await app.inject({ method: 'POST', url: '/autenticacao/renovar', cookies: { refreshToken: atual.cookies[0]!.value } })
         expect(renovacaoAtual.statusCode).toBe(200)
+        await app.close()
+    })
+
+    test('Deve alterar o próprio e-mail pela rota de perfil', async () => {
+        const { app, repositorio } = await construirAppTeste()
+        const login = await app.inject({ method: 'POST', url: '/autenticacao/login', payload: { email: usuario.email, senha: 'senha123' } })
+        repositorio.buscarPorEmail.mockResolvedValue(null)
+
+        const resposta = await app.inject({
+            method: 'PATCH',
+            url: '/usuarios/perfil/email',
+            headers: { authorization: `Bearer ${login.json().accessToken}` },
+            payload: { senhaAtual: 'senha123', novoEmail: 'Novo@Example.com' }
+        })
+
+        expect(resposta.statusCode).toBe(204)
+        expect(repositorio.atualizar).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: usuario.id, email: 'novo@example.com' }))
+        await app.close()
+    })
+
+    test('Deve rejeitar a alteração para um e-mail já cadastrado por outro usuário', async () => {
+        const { app, repositorio } = await construirAppTeste()
+        const login = await app.inject({ method: 'POST', url: '/autenticacao/login', payload: { email: usuario.email, senha: 'senha123' } })
+        const outro = Usuario.criar({ nomeCompleto: 'Ana Souza Lima', email: 'ana@example.com', permissao: 'MEMBRO' })
+        repositorio.buscarPorEmail.mockResolvedValue(outro)
+
+        const resposta = await app.inject({
+            method: 'PATCH',
+            url: '/usuarios/perfil/email',
+            headers: { authorization: `Bearer ${login.json().accessToken}` },
+            payload: { senhaAtual: 'senha123', novoEmail: 'ana@example.com' }
+        })
+
+        expect(resposta.statusCode).toBe(409)
+        expect(resposta.json().codigo).toBe('EMAIL_JA_CADASTRADO')
+        expect(repositorio.atualizar).not.toHaveBeenCalled()
+        await app.close()
+    })
+
+    test('Deve responder 404 ao desativar um usuário inexistente', async () => {
+        const { app, repositorio } = await construirAppTeste()
+        const administrador = usuario.clonar({ permissao: 'ADMIN' })
+        repositorio.buscarPorEmail.mockResolvedValue(administrador)
+        repositorio.buscarPorId.mockImplementation(async (id: string) => (id === administrador.id.valor ? administrador : null))
+        const login = await app.inject({ method: 'POST', url: '/autenticacao/login', payload: { email: usuario.email, senha: 'senha123' } })
+
+        const resposta = await app.inject({ method: 'DELETE', url: `/usuarios/${randomUUID()}`, headers: { authorization: `Bearer ${login.json().accessToken}` } })
+
+        expect(resposta.statusCode).toBe(404)
+        expect(resposta.json().codigo).toBe('USUARIO_NAO_ENCONTRADO')
+        expect(repositorio.atualizar).not.toHaveBeenCalled()
+        await app.close()
+    })
+
+    test('Deve responder 204 ao desativar um usuário já desativado, sem alterá-lo de novo', async () => {
+        const { app, repositorio, sessoes } = await construirAppTeste()
+        const administrador = usuario.clonar({ permissao: 'ADMIN' })
+        const desativado = Usuario.criar({ nomeCompleto: 'Ana Souza Lima', email: 'ana@example.com', permissao: 'MEMBRO' }).desativar(new Date('2026-01-01'))
+        repositorio.buscarPorEmail.mockResolvedValue(administrador)
+        repositorio.buscarPorId.mockImplementation(async (id: string) => (id === administrador.id.valor ? administrador : desativado))
+        const revogarTodas = vi.spyOn(sessoes, 'revogarTodasDoUsuario')
+        const login = await app.inject({ method: 'POST', url: '/autenticacao/login', payload: { email: usuario.email, senha: 'senha123' } })
+
+        const resposta = await app.inject({ method: 'DELETE', url: `/usuarios/${desativado.id.valor}`, headers: { authorization: `Bearer ${login.json().accessToken}` } })
+
+        expect(resposta.statusCode).toBe(204)
+        expect(repositorio.atualizar).not.toHaveBeenCalled()
+        expect(revogarTodas).not.toHaveBeenCalled()
         await app.close()
     })
 

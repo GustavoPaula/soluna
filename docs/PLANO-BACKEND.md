@@ -11,8 +11,8 @@
 > | T5 | `95969a5` fix(backend): mapear erros por classe e padronizar codigos de autenticacao |
 > | T6 | `d75a7a2` refactor(backend): centralizar e validar a configuracao |
 > | T7 | `6066e55` feat(autenticacao): exigir senha atual e limitar tentativas de login |
-> | T8 | concluída, aguardando commit |
-> | T9 | — |
+> | T8 | `f25d468` feat(backend): adicionar start, verificacao de saude e limpeza de sessoes |
+> | T9 | concluída, aguardando commit |
 > | T10 | — |
 
 Objetivo: organizar o backend por contexto, como o domínio, tirar dos controllers as regras de negócio e de infraestrutura, padronizar validação e erros e deixar a API pronta para rodar fora do ambiente de desenvolvimento.
@@ -322,6 +322,12 @@ T2, T3, T4 e T5 mexem nos mesmos controllers, rotas e testes de rota. Por isso *
 - Deve rejeitar a alteração para um e-mail já cadastrado por outro usuário.
 - Deve responder 404 ao desativar um usuário inexistente.
 - Deve responder 204 ao desativar um usuário já desativado.
+
+**Como foi feito:**
+- `tsconfig.test.json` e o script `typecheck` entraram também no `modulos`, além do backend; `npm run typecheck` na raiz roda os dois pelo Turborepo. Os testes do domínio não tinham erro de tipo.
+- Erros de tipo encontrados nos testes do backend: os namespaces `app.jwt.access` e `app.jwt.refresh` não tinham tipo (corrigido em `@types/fastify-jwt.d.ts`), e os imports dinâmicos de `@/...` dos testes de integração precisavam de `.js`, porque no modo `nodenext` o `import()` usa a resolução de ESM.
+- O teste de integração de sessões começou na T8 (limpeza e `revogarOutrasDoUsuario`); aqui ganhou rotação (hash errado, outro usuário, sessão revogada ou expirada, hash já trocado), rotação simultânea (repetida 5 vezes, estável), revogação e `revogarTodasDoUsuario`.
+- O teste de alteração de e-mail confere também a normalização (`Novo@Example.com` vira `novo@example.com`); o de usuário já desativado confere que as sessões não são revogadas de novo.
 
 **Commit:** `test(backend): checar tipos dos testes e cobrir sessoes no banco`
 

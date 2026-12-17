@@ -8,7 +8,8 @@
         "prebuild": "node -e \"require('node:fs').rmSync('dist', { recursive: true, force: true })\"",
         "build": "tsc -p tsconfig.json && tsc-alias -p tsconfig.json",
         "test": "vitest run",
-        "start": "node dist/servidor.js"
+        "start": "node dist/servidor.js",
+        "typecheck": "tsc -p tsconfig.test.json"
     },
     "dependencies": {
         "@fastify/cookie": "^11.1.5",

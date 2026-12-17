@@ -4,6 +4,12 @@ import type { Usuario } from '@soluna/modulos/usuarios/modelo/usuario.entidade'
 import type { Permissao } from '@soluna/modulos/usuarios/modelo/permissao-usuario.ov'
 
 declare module '@fastify/jwt' {
+    /** Namespaces registrados em `construirApp` (`app.jwt.access` e `app.jwt.refresh`). */
+    export interface JWT {
+        access: JWT
+        refresh: JWT
+    }
+
     export interface FastifyJWT {
         user: {
             permissao: Permissao
