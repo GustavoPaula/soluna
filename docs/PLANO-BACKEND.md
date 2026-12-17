@@ -1,6 +1,6 @@
 # Plano de ação — backend (`apps/backend`)
 
-> **Status: planejado em 17/12/2026.** Ao concluir cada tarefa, registre o commit na tabela abaixo. O estado atual da API está descrito em [ARQUITETURA.md](ARQUITETURA.md).
+> **Status: concluído em 17/12/2026.** Planejado e executado no mesmo dia; o commit de cada tarefa está na tabela abaixo. O estado atual da API está descrito em [ARQUITETURA.md](ARQUITETURA.md).
 >
 > | Tarefa | Commit |
 > | --- | --- |
@@ -12,12 +12,14 @@
 > | T6 | `d75a7a2` refactor(backend): centralizar e validar a configuracao |
 > | T7 | `6066e55` feat(autenticacao): exigir senha atual e limitar tentativas de login |
 > | T8 | `f25d468` feat(backend): adicionar start, verificacao de saude e limpeza de sessoes |
-> | T9 | concluída, aguardando commit |
-> | T10 | — |
+> | T9 | `d475e28` test(backend): checar tipos dos testes e cobrir sessoes no banco |
+> | T10 | o commit que fecha este plano: docs(backend): atualizar arquitetura apos reorganizacao |
 
 Objetivo: organizar o backend por contexto, como o domínio, tirar dos controllers as regras de negócio e de infraestrutura, padronizar validação e erros e deixar a API pronta para rodar fora do ambiente de desenvolvimento.
 
 Situação no início do plano: `npm test --workspace=@soluna/backend` passa (42 testes; 3 de integração pulados sem `TESTAR_POSTGRES=1`) e `tsc --noEmit` não aponta erros.
+
+Situação no fim do plano: o backend tem 83 testes mais 11 de integração com o PostgreSQL (`TESTAR_POSTGRES=1`), e o domínio tem 230; `npm run typecheck` checa também os testes, e `npm run build` seguido de `npm run start:backend` sobe a API sem `tsx`.
 
 Cada tarefa é entregue em **um commit** (Conventional Commits), com testes que começam com "Deve" e com `npm test` passando na raiz. Quando uma tarefa muda a interface de um caso de uso ou de um repositório, o domínio (`modulos`) e o backend são ajustados **no mesmo commit**, para que a `main` nunca fique quebrada.
 
@@ -339,5 +341,11 @@ T2, T3, T4 e T5 mexem nos mesmos controllers, rotas e testes de rota. Por isso *
 - `docs/ARQUITETURA.md`: nova estrutura de pastas, `construirApp`, tabela de variáveis, endpoints (`/saude`, corpos com `senhaAtual`, resposta do cadastro), códigos de erro e limite de tentativas.
 - `README.md`: comandos `build` e `start:backend`.
 - Preencher a tabela de commits no topo deste arquivo e marcar o plano como concluído.
+
+**Como foi feito:**
+- A documentação foi atualizada a cada tarefa (T1 a T9); aqui ficou a revisão do `ARQUITETURA.md` inteiro contra o código.
+- Corrigido: na T8, a pasta `saude/` tinha entrado na árvore do domínio em vez da árvore do backend.
+- Completado: `404` em `PATCH /usuarios/:id/permissao` e `DELETE /usuarios/:id`, `204` ao desativar usuário já desativado, `USUARIO_DESATIVADO` na tabela de erros, o `preHandler` do limite no fluxo da requisição e a pasta `saude/` nos testes.
+- `README.md`: `npm run typecheck` e os testes de integração.
 
 **Commit:** `docs(backend): atualizar arquitetura apos reorganizacao`

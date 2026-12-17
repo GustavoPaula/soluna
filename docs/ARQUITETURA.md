@@ -101,8 +101,6 @@ modulos/src/
 │   ├── modelo/                Usuario e objetos de valor (Senha, SenhaHash, NomeCompleto, PermissaoUsuario)
 │   ├── provedores/            UsuarioRepositorio, ProvedorHashSenha, tipos de listagem
 │   └── casos-de-uso/
-├── saude/
-│   └── saude.rota.ts             rotasSaude: GET /saude, que confere o banco com limite de 2 s
 └── sessoes/
     ├── modelo/                Sessao e objetos de valor (RefreshTokenHash, datas da sessão)
     ├── provedores/            SessaoRepositorio e ProvedorTokenRenovacao
@@ -151,7 +149,7 @@ O pacote é exportado como `@soluna/modulos/<caminho>` (ex.: `@soluna/modulos/us
 | Classe | HTTP | Exemplo |
 | --- | --- | --- |
 | `ErroValidacao` | 400 | e-mail em formato inválido |
-| `ErroNaoAutenticado` | 401 | `CREDENCIAIS_INVALIDAS` (só no login), `SESSAO_INVALIDA` (sessão revogada, expirada ou já renovada; usuário logado inexistente ou desativado) |
+| `ErroNaoAutenticado` | 401 | `CREDENCIAIS_INVALIDAS` (só no login), `SESSAO_INVALIDA` (sessão revogada, expirada ou já renovada; usuário logado inexistente ou desativado), `USUARIO_DESATIVADO` (operação no próprio perfil por usuário desativado; na API, `verificarJwt` responde antes com `SESSAO_INVALIDA`) |
 | `ErroNaoAutorizado` | 403 | `ACESSO_NEGADO` (solicitante não é administrador ativo), `SENHA_ATUAL_INCORRETA` (senha atual errada ao alterar senha ou e-mail; 403, e não 401, porque a sessão continua válida) |
 | `ErroNaoEncontrado` | 404 | usuário inexistente |
 | `ErroDuplicidade` | 409 | e-mail já cadastrado |
@@ -221,6 +219,8 @@ src/
 │   ├── usuario.prisma.ts         UsuarioRepositorio → Prisma
 │   ├── usuario.cursor.ts         codificação/validação do cursor em base64url
 │   └── bcrypt-hash-senha.provedor.ts ProvedorHashSenha → bcryptjs (custo em BCRYPT_CUSTO)
+├── saude/
+│   └── saude.rota.ts             rotasSaude: GET /saude, que confere o banco com limite de 2 s
 └── sessoes/
     ├── sessao.prisma.ts          SessaoRepositorio → Prisma
     ├── limpeza-sessoes.ts        agendarLimpezaSessoes: limpa as sessões encerradas ao subir e a cada 24 h; falhas só vão para o log
@@ -229,7 +229,7 @@ src/
 
 As pastas seguem os contextos do domínio. Controllers e adaptadores usam exportação nomeada, e os casos de uso são importados com o sufixo `CasoDeUso`. As rotas recebem controllers e verificações prontos como opções do plugin; nenhuma rota instancia dependências.
 
-Fluxo de uma requisição: **rota → hooks `onRequest` (JWT, permissão) → controller (forma da entrada com Zod) → caso de uso → repositório (Prisma)**. Erros sobem até `tratarErros`.
+Fluxo de uma requisição: **rota → hooks `onRequest` (JWT, permissão) → controller (forma da entrada com Zod) → caso de uso → repositório (Prisma)**. Erros sobem até `tratarErros`. O login é público e passa antes por um `preHandler` que aplica o limite de tentativas.
 
 Os controllers recebem os casos de uso prontos no construtor (criados uma vez em `montarDependencias`) e leem quem faz a operação de `request.usuarioAutenticado`, preenchido por `verificarJwt`, pelo auxiliar `usuarioLogado(request)`.
 
@@ -249,8 +249,8 @@ O logger do Fastify (pino, em JSON) fica ligado no servidor e desligado nos test
 | PATCH | `/usuarios/perfil/nome` | autenticado | `204` (`{ novoNomeCompleto }`) |
 | PATCH | `/usuarios/perfil/email` | autenticado | `204` (`{ senhaAtual, novoEmail }`); `403 SENHA_ATUAL_INCORRETA` |
 | PATCH | `/usuarios/perfil/senha` | autenticado | `204` (`{ senhaAtual, novaSenha }`), revoga as outras sessões; `403 SENHA_ATUAL_INCORRETA` |
-| PATCH | `/usuarios/:id/permissao` | ADMIN ou SUPER | `204` (`{ novaPermissao }`); `422` para usuário desativado, alvo SUPER ou `novaPermissao` SUPER |
-| DELETE | `/usuarios/:id` | ADMIN ou SUPER | `204` (desativação lógica e revogação das sessões); `422` para o SUPER |
+| PATCH | `/usuarios/:id/permissao` | ADMIN ou SUPER | `204` (`{ novaPermissao }`); `404` para usuário inexistente; `422` para usuário desativado, alvo SUPER ou `novaPermissao` SUPER |
+| DELETE | `/usuarios/:id` | ADMIN ou SUPER | `204` (desativação lógica e revogação das sessões; também para usuário já desativado); `404` para usuário inexistente; `422` para o SUPER |
 
 Os corpos são validados com `z.object(...).strict()`, em esquemas declarados no topo de cada controller. O Zod confere só a forma da entrada (campos presentes, tipos, UUID nos parâmetros de rota, inteiro na paginação): campo ausente, de tipo errado ou extra gera `400 DADOS_INVALIDOS`. O conteúdo (e-mail, senha, nome, permissão) é validado pelo domínio, que responde com o código específico, por exemplo `400 EMAIL_INVALIDO` ou `400 PERMISSAO_USUARIO_INVALIDA`. A listagem aceita `limite` de 1 a 100 (padrão 20).
 
@@ -289,7 +289,7 @@ Hoje a web usa só o cookie de renovação; o `accessToken` retornado ainda não
 | Pacote | Onde | Observações |
 | --- | --- | --- |
 | `modulos` | `modulos/test/modulos/**` | unitários de objetos de valor, entidades e casos de uso, com repositórios falsos (`vi.fn`); `vitest run --coverage` |
-| `backend` | `apps/backend/test/**` | rotas testadas com `app.inject` sobre o app real (`construirAppTeste`, que injeta repositório de usuários e hash de senha falsos e `SessaoMemoria`), com os testes separados em `autenticacao/`, `usuarios/`, `sessoes/` e `compartilhados/`; testes de integração com PostgreSQL (repositórios de usuários e de sessões, incluindo a rotação concorrente do refresh token) só rodam com `TESTAR_POSTGRES=1`. O `vitest.config.mts` externaliza `modulos/dist` e `apps/bd/dist` (`server.deps.external`): sem isso, o Vite carregaria uma segunda cópia das classes do domínio e do Prisma, e `instanceof` falharia nos testes. Os testes de integração usam usuários e datas próprios (sessões no ano 2000) e apagam o que criam |
+| `backend` | `apps/backend/test/**` | rotas testadas com `app.inject` sobre o app real (`construirAppTeste`, que injeta repositório de usuários e hash de senha falsos e `SessaoMemoria`), com os testes separados em `autenticacao/`, `usuarios/`, `sessoes/`, `saude/` e `compartilhados/`; testes de integração com PostgreSQL (repositórios de usuários e de sessões, incluindo a rotação concorrente do refresh token) só rodam com `TESTAR_POSTGRES=1`. O `vitest.config.mts` externaliza `modulos/dist` e `apps/bd/dist` (`server.deps.external`): sem isso, o Vite carregaria uma segunda cópia das classes do domínio e do Prisma, e `instanceof` falharia nos testes. Os testes de integração usam usuários e datas próprios (sessões no ano 2000) e apagam o que criam |
 | `web` | `apps/web/test/**` | cliente de sessão com `fetch` simulado |
 
 Regras do [`AGENTS.md`](../AGENTS.md): a descrição de todo teste começa com **"Deve"**, e cada teste verifica uma única regra.
