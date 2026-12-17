@@ -70,15 +70,20 @@ describe('Rotas de autenticação', () => {
         await app.close()
     })
 
-    test('Deve rejeitar a renovação para usuário desativado', async () => {
+    test('Deve rejeitar com SESSAO_INVALIDA a renovação de usuário desativado ou inexistente', async () => {
         const { app, repositorio } = await construirAppTeste()
-        const login = await app.inject({ method: 'POST', url: '/autenticacao/login', payload: { email: usuario.email, senha: 'senha123' } })
-        repositorio.buscarPorId.mockResolvedValue(usuario.clonar({ deletadoEm: new Date() }))
-        const resposta = await app.inject({ method: 'POST', url: '/autenticacao/renovar', cookies: { refreshToken: login.cookies[0]!.value } })
-        expect(resposta.statusCode).toBe(401)
-        expect(resposta.cookies).toHaveLength(0)
+        for (const usuarioNoBanco of [usuario.clonar({ deletadoEm: new Date() }), null]) {
+            repositorio.buscarPorId.mockResolvedValue(usuario)
+            const login = await app.inject({ method: 'POST', url: '/autenticacao/login', payload: { email: usuario.email, senha: 'senha123' } })
+            repositorio.buscarPorId.mockResolvedValue(usuarioNoBanco)
+            const resposta = await app.inject({ method: 'POST', url: '/autenticacao/renovar', cookies: { refreshToken: login.cookies[0]!.value } })
+            expect(resposta.statusCode).toBe(401)
+            expect(resposta.json()).toMatchObject({ codigo: 'SESSAO_INVALIDA' })
+            expect(resposta.cookies).toHaveLength(0)
+        }
         await app.close()
     })
+
     test('Deve autenticar e renovar o acesso com o cookie emitido pelo servidor', async () => {
         const { app } = await construirAppTeste()
         const login = await app.inject({ method: 'POST', url: '/autenticacao/login', payload: { email: usuario.email, senha: 'senha123' } })

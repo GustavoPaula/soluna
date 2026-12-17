@@ -4,6 +4,7 @@ import { construirApp } from '@/app'
 import { UsuarioPrisma } from '@/usuarios/usuario.prisma'
 import { BcryptHashSenha } from '@/usuarios/bcrypt-hash-senha.provedor'
 import { SessaoPrisma } from '@/sessoes/sessao.prisma'
+import { CryptoTokenRenovacao } from '@/sessoes/crypto-token-renovacao.provedor'
 
 async function iniciar() {
     const app = await construirApp({
@@ -12,7 +13,8 @@ async function iniciar() {
         adaptadores: {
             usuarios: new UsuarioPrisma(),
             hashSenha: new BcryptHashSenha(),
-            sessoes: new SessaoPrisma()
+            sessoes: new SessaoPrisma(),
+            tokensRenovacao: new CryptoTokenRenovacao()
         },
         logger: { level: 'info' },
         aoFechar: () => prisma.$disconnect()

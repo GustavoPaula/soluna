@@ -94,7 +94,7 @@ modulos/src/
 │   └── casos-de-uso/
 └── sessoes/
     ├── modelo/                Sessao e objetos de valor (RefreshTokenHash, datas da sessão)
-    ├── provedores/sessao.repositorio.ts
+    ├── provedores/            SessaoRepositorio e ProvedorTokenRenovacao
     └── casos-de-uso/
 ```
 
@@ -133,6 +133,7 @@ O pacote é exportado como `@soluna/modulos/<caminho>` (ex.: `@soluna/modulos/us
 - `UsuarioRepositorio`: `salvar`, `atualizar(usuario)` (preserva o hash quando o usuário vem sem senha), `buscarPorEmail`, `buscarPorId`, `listar`.
 - `SessaoRepositorio`: `criar`, `buscarAtiva`, `rotacionar`, `revogar`, `revogarTodasDoUsuario`.
 - `ProvedorHashSenha`: `gerar(senha)` e `comparar(senha, hash)`.
+- `ProvedorTokenRenovacao`: `gerar()` cria o token de renovação entregue ao cliente e `hash(token)` devolve o SHA-256 em hexadecimal gravado na sessão.
 
 **Erros** — todos estendem `ErroAplicacao(codigo, mensagem)`. O nome da classe determina o status HTTP no backend:
 
@@ -167,7 +168,10 @@ As verificações compartilhadas ficam em [`verificacoes-usuario.ts`](../modulos
 | usuários | `DesativarUsuario` | admin; desativa e revoga sessões; recusa o SUPER; idempotente |
 | usuários | `ListarUsuarios` | admin; lista ativos com paginação por cursor |
 | usuários | `ValidarSessaoUsuario` | garante que o usuário do token existe e está ativo |
-| sessões | `CriarSessao`, `ValidarSessao`, `RenovarSessao`, `EncerrarSessao` | ciclo de vida da sessão de refresh token |
+| sessões | `CriarSessao` | gera o token de renovação, grava a sessão só com o hash dele e devolve `{ sessao, tokenRenovacao }` |
+| sessões | `ValidarSessao` | devolve a sessão ativa (não revogada nem expirada) |
+| sessões | `RenovarSessao` | recebe o token atual, confere a sessão ativa, troca o hash pelo de um novo token e devolve `{ sessao, tokenRenovacao }`; um token já trocado é recusado |
+| sessões | `EncerrarSessao` | revoga a sessão pelo hash do token; devolve se revogou |
 
 ## Persistência — `apps/bd`
 
@@ -203,7 +207,8 @@ src/
 │   ├── usuario.cursor.ts         codificação/validação do cursor em base64url
 │   └── bcrypt-hash-senha.provedor.ts ProvedorHashSenha → bcryptjs (custo 10)
 └── sessoes/
-    └── sessao.prisma.ts          SessaoRepositorio → Prisma
+    ├── sessao.prisma.ts          SessaoRepositorio → Prisma
+    └── crypto-token-renovacao.provedor.ts ProvedorTokenRenovacao → node:crypto (32 bytes em base64url, SHA-256)
 ```
 
 As pastas seguem os contextos do domínio. Controllers e adaptadores usam exportação nomeada, e os casos de uso são importados com o sufixo `CasoDeUso`. As rotas recebem controllers e verificações prontos como opções do plugin; nenhuma rota instancia dependências.
@@ -236,7 +241,8 @@ Os corpos são validados com `z.object(...).strict()`, em esquemas declarados no
 
 - **Access token** (namespace `access`): JWT com `sub` (usuário), `sid` (sessão) e `permissao`; validade de até 15 minutos; enviado em `Authorization: Bearer`.
 - **Refresh token** (namespace `refresh`): JWT com `sub`, `sid` e `jti` aleatório; enviado **apenas** no cookie `refreshToken` (`httpOnly`, `sameSite=strict`, `secure` em produção). A sessão dura 7 dias a partir do login (`Sessao.iniciar` no domínio).
-- No banco fica apenas o **SHA-256 do `jti`**. Cada renovação gera um novo `jti` e troca o hash de forma atômica (`updateMany` condicionado ao hash atual): um refresh token reutilizado é rejeitado.
+- O `jti` é o token de renovação gerado pelo domínio (`ProvedorTokenRenovacao`). No banco fica apenas o **SHA-256 do `jti`**. Cada renovação gera um novo `jti` e troca o hash de forma atômica (`updateMany` condicionado ao hash atual): um refresh token reutilizado é rejeitado.
+- Na renovação, o controller só lê o JWT do cookie, confere o usuário com `ValidarSessaoUsuario` (`401 SESSAO_INVALIDA` se não existir ou estiver desativado) e chama `RenovarSessao`. A verificação de tempo restante de sessão fica só em `emitirTokens`.
 - `verificarJwt` valida o access token, a sessão (`sid` ativa e não revogada) e o usuário (existe e não está desativado) em toda requisição protegida, preenchendo `request.usuarioAutenticado`. Logout e desativação têm efeito imediato, e a desativação também revoga as sessões no banco.
 - `verificarAdministrador()` lança `403 ACESSO_NEGADO` se o usuário não for `ADMIN` nem `SUPER`. É a primeira barreira: os casos de uso repetem a verificação no domínio.
 

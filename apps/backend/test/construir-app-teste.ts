@@ -1,6 +1,7 @@
 import { vi } from 'vitest'
 import { Usuario } from '@soluna/modulos/usuarios/modelo/usuario.entidade'
 import { construirApp, type OpcoesApp } from '@/app'
+import { CryptoTokenRenovacao } from '@/sessoes/crypto-token-renovacao.provedor'
 import { SessaoMemoria } from '@/test/sessoes/sessao.memoria'
 
 /** Usuário MEMBRO ativo devolvido pelo repositório falso, salvo quando o teste trocar. */
@@ -11,7 +12,7 @@ export const usuarioTeste = Usuario.criar({
     senha: `$2b$12$${'a'.repeat(21)}.${'a'.repeat(30)}.`
 })
 
-/** Cria o app real com segredos de teste, repositório de usuários e hash de senha falsos e sessões em memória. */
+/** Cria o app real com segredos de teste, repositório de usuários e hash de senha falsos, sessões em memória e tokens de renovação reais. */
 export async function construirAppTeste(opcoes: Partial<Omit<OpcoesApp, 'adaptadores'>> = {}) {
     const repositorio = {
         salvar: vi.fn().mockResolvedValue(undefined),
@@ -29,7 +30,7 @@ export async function construirAppTeste(opcoes: Partial<Omit<OpcoesApp, 'adaptad
     const app = await construirApp({
         segredoAcesso: 'segredo-de-acesso-para-testes-123',
         segredoRenovacao: 'segredo-de-renovacao-para-testes-123',
-        adaptadores: { usuarios: repositorio, hashSenha, sessoes },
+        adaptadores: { usuarios: repositorio, hashSenha, sessoes, tokensRenovacao: new CryptoTokenRenovacao() },
         ...opcoes
     })
 

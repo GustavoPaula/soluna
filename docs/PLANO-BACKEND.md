@@ -6,8 +6,8 @@
 > | --- | --- |
 > | T1 | `fddd5ef` refactor(backend): separar criacao do app da subida do servidor |
 > | T2 | `99696e6` refactor(backend): organizar pastas por contexto |
-> | T3 | concluída, aguardando commit |
-> | T4 | — |
+> | T3 | `6b153d3` refactor(backend): padronizar validacao e injecao nos controllers |
+> | T4 | concluída, aguardando commit |
 > | T5 | — |
 > | T6 | — |
 > | T7 | — |
@@ -153,6 +153,14 @@ T2, T3, T4 e T5 mexem nos mesmos controllers, rotas e testes de rota. Por isso *
 **Testes (backend):**
 - Deve gerar tokens de renovação diferentes a cada chamada.
 - Deve rejeitar a renovação de usuário desativado com `SESSAO_INVALIDA`.
+
+**Como foi feito:**
+- `CriarSessao` não recebe mais o hash: gera o token pelo provedor e devolve `{ sessao, tokenRenovacao }`.
+- `RenovarSessao` passou a buscar a sessão ativa antes de trocar o hash (antes o controller chamava `ValidarSessao` e depois `RenovarSessao`) e devolve a sessão já com o novo hash. O controller não usa mais `ValidarSessaoCasoDeUso`, que fica só na verificação de JWT.
+- `AutenticacaoController` não recebe mais o `UsuarioRepositorio`. `ValidarSessaoUsuarioCasoDeUso` é a mesma instância no controller e na verificação de JWT.
+- O `jti` do refresh token passou a ser validado só como texto de 1 a 512 caracteres: o formato é responsabilidade do provedor, e o JWT já vem assinado.
+- O teste de usuário desativado cobre também o usuário inexistente (mesma regra) e confere o código `SESSAO_INVALIDA`; o provedor ganhou um segundo teste, de hash determinístico e aceito por `RefreshTokenHash`.
+- Os códigos de erro das sessões (`CREDENCIAIS_INVALIDAS`) continuam iguais; a padronização é da T5 (D5).
 
 **Commit:** `refactor(sessoes): mover geracao e hash do token de renovacao para provedor`
 

@@ -1,6 +1,7 @@
 import type UsuarioRepositorio from '@soluna/modulos/usuarios/provedores/usuario.repositorio'
 import type ProvedorHashSenha from '@soluna/modulos/usuarios/provedores/hash-senha.provedor'
 import type SessaoRepositorio from '@soluna/modulos/sessoes/provedores/sessao.repositorio'
+import type ProvedorTokenRenovacao from '@soluna/modulos/sessoes/provedores/token-renovacao.provedor'
 import AutenticacaoUsuarioCasoDeUso from '@soluna/modulos/usuarios/casos-de-uso/autenticacao-usuario.caso.de.uso'
 import AdicionarUsuarioCasoDeUso from '@soluna/modulos/usuarios/casos-de-uso/adicionar-usuario.caso.de.uso'
 import BuscarPerfilUsuarioCasoDeUso from '@soluna/modulos/usuarios/casos-de-uso/buscar-perfil-usuario.caso.de.uso'
@@ -24,6 +25,7 @@ export type Adaptadores = {
     usuarios: UsuarioRepositorio
     hashSenha: ProvedorHashSenha
     sessoes: SessaoRepositorio
+    tokensRenovacao: ProvedorTokenRenovacao
 }
 
 export type Dependencias = {
@@ -33,19 +35,16 @@ export type Dependencias = {
 }
 
 /** Único lugar que cria os casos de uso e os liga aos controllers e à verificação de JWT. */
-export function montarDependencias({ usuarios, hashSenha, sessoes }: Adaptadores): Dependencias {
-    const validarSessao = new ValidarSessaoCasoDeUso(sessoes)
+export function montarDependencias({ usuarios, hashSenha, sessoes, tokensRenovacao }: Adaptadores): Dependencias {
+    const validarUsuario = new ValidarSessaoUsuarioCasoDeUso(usuarios)
 
-    const autenticacaoController = new AutenticacaoController(
-        {
-            autenticarUsuario: new AutenticacaoUsuarioCasoDeUso(usuarios, hashSenha),
-            criarSessao: new CriarSessaoCasoDeUso(sessoes),
-            validarSessao,
-            renovarSessao: new RenovarSessaoCasoDeUso(sessoes),
-            encerrarSessao: new EncerrarSessaoCasoDeUso(sessoes)
-        },
-        usuarios
-    )
+    const autenticacaoController = new AutenticacaoController({
+        autenticarUsuario: new AutenticacaoUsuarioCasoDeUso(usuarios, hashSenha),
+        criarSessao: new CriarSessaoCasoDeUso(sessoes, tokensRenovacao),
+        validarUsuario,
+        renovarSessao: new RenovarSessaoCasoDeUso(sessoes, tokensRenovacao),
+        encerrarSessao: new EncerrarSessaoCasoDeUso(sessoes, tokensRenovacao)
+    })
 
     const usuarioController = new UsuarioController({
         adicionarUsuario: new AdicionarUsuarioCasoDeUso(usuarios, hashSenha),
@@ -61,6 +60,6 @@ export function montarDependencias({ usuarios, hashSenha, sessoes }: Adaptadores
     return {
         autenticacaoController,
         usuarioController,
-        autenticar: verificarJwt(new ValidarSessaoUsuarioCasoDeUso(usuarios), validarSessao)
+        autenticar: verificarJwt(validarUsuario, new ValidarSessaoCasoDeUso(sessoes))
     }
 }
