@@ -7,8 +7,8 @@
 > | T1 | `fddd5ef` refactor(backend): separar criacao do app da subida do servidor |
 > | T2 | `99696e6` refactor(backend): organizar pastas por contexto |
 > | T3 | `6b153d3` refactor(backend): padronizar validacao e injecao nos controllers |
-> | T4 | concluída, aguardando commit |
-> | T5 | — |
+> | T4 | `f9f64ce` refactor(sessoes): mover geracao e hash do token de renovacao para provedor |
+> | T5 | concluída, aguardando commit |
 > | T6 | — |
 > | T7 | — |
 > | T8 | — |
@@ -187,6 +187,14 @@ T2, T3, T4 e T5 mexem nos mesmos controllers, rotas e testes de rota. Por isso *
 - Deve responder 404 quando o usuário a atualizar não existir no banco.
 - Deve responder `TOKEN_INVALIDO` para access token malformado.
 - Deve responder 204 no logout com refresh token já rotacionado.
+
+**Como foi feito:**
+- A conversão dos erros do Prisma ficou no `UsuarioPrisma` (o significado de `P2002` e `P2025` depende do modelo), com auxiliares genéricos em `src/compartilhados/erros-prisma.ts`. Com o adaptador `pg`, o Prisma 7 não preenche `meta.target` no `P2002`; o nome da restrição (`usuarios_email_key`) vem em `meta.driverAdapterError.cause.constraint.index`. Isso foi conferido contra o PostgreSQL e está coberto por testes de integração.
+- O `Error` genérico de `UsuarioPrisma.salvar` sem senha foi mantido: só acontece por erro de programação, então responder 500 (e registrar no log) é o correto.
+- **Bug encontrado nos testes:** com `instanceof`, quase todos os testes de rota passaram a receber 500. O Vitest carregava pelo Vite os arquivos do domínio importados diretamente, e o domínio compilado carregava os próprios arquivos com `require`, gerando duas cópias de cada classe. O servidor real (Node/tsx) não tem o problema, e a comparação pelo nome escondia isso. Correção: `server.deps.external` para `modulos/dist` em `vitest.config.mts`.
+- `TOKEN_INVALIDO` também é usado para refresh token com conteúdo inesperado e para access token com `sub`/`sid` que não são UUID.
+- No logout com token já renovado, a sessão não é revogada (o token antigo não a identifica mais): quem tem o token atual continua conectado. O teste deixa isso explícito.
+- Testes a mais que os planejados: repasse dos demais erros do banco sem conversão, dois testes de integração (e-mail duplicado e atualização de usuário inexistente no PostgreSQL) e conferência dos códigos `SESSAO_INVALIDA` e `TOKEN_INVALIDO` nos testes de logout, rotação e refresh token inválido.
 
 **Commit:** `fix(backend): mapear erros por classe e padronizar codigos de autenticacao`
 

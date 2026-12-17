@@ -9,6 +9,7 @@ import Erros from '@soluna/modulos/compartilhados/erros/constantes-erros'
 import type ValidarSessaoUsuarioCasoDeUso from '@soluna/modulos/usuarios/casos-de-uso/validar-sessao-usuario.caso.de.uso'
 import type { Usuario } from '@soluna/modulos/usuarios/modelo/usuario.entidade'
 import { ErroNaoAutenticado } from '@soluna/modulos/compartilhados/erros/erro-nao-autenticado'
+import CodigosErroHttp from '@/compartilhados/codigos-erro-http'
 
 /** O Zod confere só a forma do corpo; o conteúdo é validado pelo domínio. */
 const esquemaLogin = z.object({ email: z.string(), senha: z.string() }).strict()
@@ -40,7 +41,7 @@ export class AutenticacaoController {
         const token = esquemaRefresh.safeParse(await request.refreshJwtVerify({ onlyCookie: true }))
 
         if (!token.success) {
-            throw new ErroNaoAutenticado(Erros.CREDENCIAIS_INVALIDAS, 'Refresh token inválido.')
+            throw new ErroNaoAutenticado(CodigosErroHttp.TOKEN_INVALIDO, 'Token inválido ou expirado.')
         }
 
         const { sub, sid, jti } = token.data
@@ -49,6 +50,7 @@ export class AutenticacaoController {
         return this.emitirTokens(reply, usuario, sessao, tokenRenovacao)
     }
 
+    /** Idempotente: responde 204 e limpa o cookie mesmo sem cookie ou com token inválido, já trocado ou já revogado. */
     async logout(request: FastifyRequest, reply: FastifyReply) {
         let payload: unknown
         try {
@@ -62,11 +64,7 @@ export class AutenticacaoController {
         const token = esquemaRefresh.safeParse(payload)
         if (token.success) {
             const { sub, sid, jti } = token.data
-            const revogada = await this.casos.encerrarSessao.executar({ id: sid, usuarioId: sub, token: jti })
-            if (!revogada) {
-                reply.clearCookie('refreshToken', { path: '/' })
-                throw new ErroNaoAutenticado(Erros.CREDENCIAIS_INVALIDAS, 'Não foi possível revogar a sessão.')
-            }
+            await this.casos.encerrarSessao.executar({ id: sid, usuarioId: sub, token: jti })
         }
         return reply.clearCookie('refreshToken', { path: '/' }).status(204).send()
     }
@@ -75,7 +73,7 @@ export class AutenticacaoController {
     private async emitirTokens(reply: FastifyReply, usuario: Usuario, sessao: Sessao, tokenRenovacao: string) {
         const segundosRestantes = sessao.segundosRestantes(new Date())
         if (segundosRestantes < 1) {
-            throw new ErroNaoAutenticado(Erros.CREDENCIAIS_INVALIDAS, 'Sessão expirada.')
+            throw new ErroNaoAutenticado(Erros.SESSAO_INVALIDA, 'Sessão inválida ou expirada.')
         }
 
         const tokenDeAcesso = await reply.accessJwtSign(

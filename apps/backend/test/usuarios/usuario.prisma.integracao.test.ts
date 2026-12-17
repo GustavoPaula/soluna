@@ -1,9 +1,12 @@
 import { randomUUID } from 'node:crypto'
 import { afterAll, beforeAll, describe, expect, test } from 'vitest'
 import type { prisma as clientePrisma } from '@soluna/bd/prisma/client'
+import { Usuario } from '@soluna/modulos/usuarios/modelo/usuario.entidade'
+import { ErroDuplicidade } from '@soluna/modulos/compartilhados/erros/erro-duplicidade'
+import { ErroNaoEncontrado } from '@soluna/modulos/compartilhados/erros/erro-nao-encontrado'
 import type { UsuarioPrisma as RepositorioPrisma } from '@/usuarios/usuario.prisma'
 
-describe.skipIf(process.env.TESTAR_POSTGRES !== '1')('Listagem de usuários no PostgreSQL', () => {
+describe.skipIf(process.env.TESTAR_POSTGRES !== '1')('Repositório de usuários no PostgreSQL', () => {
     let prisma: typeof clientePrisma
     let repositorio: RepositorioPrisma
     const ids = [randomUUID(), randomUUID(), randomUUID()].sort()
@@ -56,5 +59,22 @@ describe.skipIf(process.env.TESTAR_POSTGRES !== '1')('Listagem de usuários no P
     test('Deve excluir usuários desativados da listagem', async () => {
         const resultado = await repositorio.listar({ limite: 10, cursor: { criadoEm: new Date(criadoEm.getTime() - 1), id: ids[0]! } })
         expect(resultado.usuarios.map((usuario) => usuario.id.valor)).toEqual([ids[0], ids[2]])
+    })
+
+    test('Deve recusar com erro de duplicidade o cadastro de e-mail já existente no banco', async () => {
+        const duplicado = Usuario.criar({
+            nomeCompleto: 'Usuario Duplicado',
+            email: `teste-listagem-${referencia}-0@example.com`,
+            senha: `$2b$12$${'a'.repeat(21)}.${'a'.repeat(30)}.`,
+            permissao: 'MEMBRO'
+        })
+
+        await expect(repositorio.salvar(duplicado)).rejects.toBeInstanceOf(ErroDuplicidade)
+    })
+
+    test('Deve recusar com erro de não encontrado a atualização de usuário inexistente no banco', async () => {
+        const inexistente = Usuario.criar({ id: randomUUID(), nomeCompleto: 'Usuario Inexistente', email: `inexistente-${referencia}@example.com`, permissao: 'MEMBRO' })
+
+        await expect(repositorio.atualizar(inexistente)).rejects.toBeInstanceOf(ErroNaoEncontrado)
     })
 })

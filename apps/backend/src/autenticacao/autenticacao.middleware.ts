@@ -6,6 +6,7 @@ import type ValidarSessaoUsuarioCasoDeUso from '@soluna/modulos/usuarios/casos-d
 import type ValidarSessaoCasoDeUso from '@soluna/modulos/sessoes/casos-de-uso/validar-sessao.caso.de.uso'
 import type { Usuario } from '@soluna/modulos/usuarios/modelo/usuario.entidade'
 import { z } from 'zod'
+import CodigosErroHttp from '@/compartilhados/codigos-erro-http'
 
 export type VerificacaoJwt = (request: FastifyRequest) => Promise<void>
 
@@ -13,7 +14,7 @@ export function verificarJwt(validarUsuario: ValidarSessaoUsuarioCasoDeUso, vali
     return async (request: FastifyRequest) => {
         await request.accessJwtVerify()
         if (!z.uuid().safeParse(request.user.sub).success || !z.uuid().safeParse(request.user.sid).success) {
-            throw new ErroNaoAutenticado(Erros.CREDENCIAIS_INVALIDAS, 'Token inválido.')
+            throw new ErroNaoAutenticado(CodigosErroHttp.TOKEN_INVALIDO, 'Token inválido ou expirado.')
         }
         await validarSessao.executar({ id: request.user.sid, usuarioId: request.user.sub })
         request.usuarioAutenticado = await validarUsuario.executar({ idUsuario: request.user.sub })

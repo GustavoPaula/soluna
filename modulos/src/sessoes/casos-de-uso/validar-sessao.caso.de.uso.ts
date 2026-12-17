@@ -17,7 +17,7 @@ export default class ValidarSessaoCasoDeUso implements CasoDeUso<DadosEntrada, S
         const agora = dados.agora ?? new Date()
         const sessao = await this.repositorio.buscarAtiva(dados.id, dados.usuarioId, agora)
         if (!sessao || !sessao.estaAtiva(agora)) {
-            throw new ErroNaoAutenticado(Erros.CREDENCIAIS_INVALIDAS, 'Sessão inválida ou expirada.')
+            throw new ErroNaoAutenticado(Erros.SESSAO_INVALIDA, 'Sessão inválida ou expirada.')
         }
 
         return sessao

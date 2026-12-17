@@ -28,6 +28,19 @@ describe('Tratamento HTTP de erros', () => {
         await app.close()
     })
 
+    test('Deve responder com o status da classe base para uma subclasse de erro de domínio', async () => {
+        class ErroEmailBloqueado extends ErroValidacao {}
+        const app = Fastify()
+        app.setErrorHandler(tratarErros)
+        app.get('/', async () => {
+            throw new ErroEmailBloqueado('EMAIL_BLOQUEADO', 'E-mail bloqueado')
+        })
+        const resposta = await app.inject({ method: 'GET', url: '/' })
+        expect(resposta.statusCode).toBe(400)
+        expect(resposta.json()).toEqual({ codigo: 'EMAIL_BLOQUEADO', mensagem: 'E-mail bloqueado' })
+        await app.close()
+    })
+
     test('Deve ocultar detalhes de erros internos inesperados', async () => {
         const app = Fastify()
         app.setErrorHandler(tratarErros)

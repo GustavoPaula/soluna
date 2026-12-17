@@ -135,12 +135,12 @@ O pacote é exportado como `@soluna/modulos/<caminho>` (ex.: `@soluna/modulos/us
 - `ProvedorHashSenha`: `gerar(senha)` e `comparar(senha, hash)`.
 - `ProvedorTokenRenovacao`: `gerar()` cria o token de renovação entregue ao cliente e `hash(token)` devolve o SHA-256 em hexadecimal gravado na sessão.
 
-**Erros** — todos estendem `ErroAplicacao(codigo, mensagem)`. O nome da classe determina o status HTTP no backend:
+**Erros** — todos estendem `ErroAplicacao(codigo, mensagem)`. A classe determina o status HTTP no backend (por `instanceof`, então uma subclasse herda o status da classe base):
 
 | Classe | HTTP | Exemplo |
 | --- | --- | --- |
 | `ErroValidacao` | 400 | e-mail em formato inválido |
-| `ErroNaoAutenticado` | 401 | credenciais inválidas, sessão inválida, usuário logado desativado |
+| `ErroNaoAutenticado` | 401 | `CREDENCIAIS_INVALIDAS` (só no login), `SESSAO_INVALIDA` (sessão revogada, expirada ou já renovada; usuário logado inexistente ou desativado) |
 | `ErroNaoAutorizado` | 403 | solicitante não é administrador ativo |
 | `ErroNaoEncontrado` | 404 | usuário inexistente |
 | `ErroDuplicidade` | 409 | e-mail já cadastrado |
@@ -195,6 +195,8 @@ src/
 ├── compartilhados/
 │   ├── env.ts                    validação das variáveis de ambiente
 │   ├── tratador-erros.ts         converte erros em respostas { codigo, mensagem }
+│   ├── codigos-erro-http.ts      códigos que só existem na camada HTTP (DADOS_INVALIDOS, TOKEN_INVALIDO, ...)
+│   ├── erros-prisma.ts           identifica erros conhecidos do Prisma e a restrição única violada
 │   └── @types/fastify-jwt.d.ts   tipos do payload JWT e decorators
 ├── autenticacao/
 │   ├── autenticacao.rota.ts      rotasAutenticacao: login, renovação, logout
@@ -225,7 +227,7 @@ O logger do Fastify (pino, em JSON) fica ligado no servidor e desligado nos test
 | --- | --- | --- | --- |
 | POST | `/autenticacao/login` | público | `200 { accessToken }` + cookie `refreshToken` |
 | POST | `/autenticacao/renovar` | cookie de renovação | `200 { accessToken }` + novo cookie |
-| POST | `/autenticacao/logout` | cookie de renovação | `204`, remove o cookie |
+| POST | `/autenticacao/logout` | cookie de renovação | `204`, remove o cookie; idempotente (também sem cookie ou com token inválido, já renovado ou já revogado) |
 | POST | `/usuarios` | ADMIN ou SUPER | `201`; `422` para permissão SUPER |
 | GET | `/usuarios?limite=&cursor=` | ADMIN ou SUPER | `{ usuarios, proximoCursor, temProximaPagina }` |
 | GET | `/usuarios/perfil` | autenticado | dados do usuário |
@@ -248,7 +250,11 @@ Os corpos são validados com `z.object(...).strict()`, em esquemas declarados no
 
 ### Formato de erro
 
-Toda falha responde `{ "codigo": string, "mensagem": string }`. Além dos códigos de domínio, o tratador usa `DADOS_INVALIDOS` (Zod), `TOKEN_INVALIDO` (erros `FST_JWT_*`), `REQUISICAO_INVALIDA` (outros 4xx) e `ERRO_INTERNO` (500, registrado em log).
+Toda falha responde `{ "codigo": string, "mensagem": string }`. Além dos códigos de domínio, o backend usa os códigos de [`codigos-erro-http.ts`](../apps/backend/src/compartilhados/codigos-erro-http.ts): `DADOS_INVALIDOS` (Zod), `TOKEN_INVALIDO` (JWT ausente, malformado, expirado ou com `sub`/`sid` que não são UUID), `REQUISICAO_INVALIDA` (outros 4xx) e `ERRO_INTERNO` (500, registrado em log).
+
+Na autenticação, cada código tem um caso só: `TOKEN_INVALIDO` para problema no JWT, `SESSAO_INVALIDA` para sessão ou usuário que não valem mais e `CREDENCIAIS_INVALIDAS` para e-mail ou senha errados no login.
+
+O repositório Prisma converte as recusas do banco em erros do domínio: e-mail repetido (`P2002` na restrição `usuarios_email_key`, por exemplo em dois cadastros simultâneos) vira `409 EMAIL_JA_CADASTRADO`, e atualização de usuário inexistente (`P2025`) vira `404 USUARIO_NAO_ENCONTRADO`. Com o adaptador `pg`, o nome da restrição vem em `meta.driverAdapterError.cause.constraint.index`, e não em `meta.target`.
 
 ## Web — `apps/web`
 
@@ -266,7 +272,7 @@ Hoje a web usa só o cookie de renovação; o `accessToken` retornado ainda não
 | Pacote | Onde | Observações |
 | --- | --- | --- |
 | `modulos` | `modulos/test/modulos/**` | unitários de objetos de valor, entidades e casos de uso, com repositórios falsos (`vi.fn`); `vitest run --coverage` |
-| `backend` | `apps/backend/test/**` | rotas testadas com `app.inject` sobre o app real (`construirAppTeste`, que injeta repositório de usuários e hash de senha falsos e `SessaoMemoria`), com os testes separados em `autenticacao/`, `usuarios/`, `sessoes/` e `compartilhados/`; teste de integração com PostgreSQL só roda com `TESTAR_POSTGRES=1` |
+| `backend` | `apps/backend/test/**` | rotas testadas com `app.inject` sobre o app real (`construirAppTeste`, que injeta repositório de usuários e hash de senha falsos e `SessaoMemoria`), com os testes separados em `autenticacao/`, `usuarios/`, `sessoes/` e `compartilhados/`; teste de integração com PostgreSQL só roda com `TESTAR_POSTGRES=1`. O `vitest.config.mts` externaliza `modulos/dist` (`server.deps.external`): sem isso, o Vite carregaria uma segunda cópia das classes do domínio e `instanceof` falharia nos testes |
 | `web` | `apps/web/test/**` | cliente de sessão com `fetch` simulado |
 
 Regras do [`AGENTS.md`](../AGENTS.md): a descrição de todo teste começa com **"Deve"**, e cada teste verifica uma única regra.
@@ -286,7 +292,7 @@ Regras do [`AGENTS.md`](../AGENTS.md): a descrição de todo teste começa com *
 
 1. **Domínio**: crie ou reutilize objetos de valor em `modulos/src/<contexto>/modelo` (ou em `compartilhados`, se mais de um contexto os usar), a entidade em `modulos/src/<contexto>/modelo`, a interface de repositório em `provedores/` e o caso de uso em `casos-de-uso/` (com `DadosEntrada`; regras de comportamento ficam na entidade), com testes em `modulos/test/modulos/<contexto>`.
 2. **Banco**: altere `schema.prisma`, crie a migração em `apps/bd/prisma/migrations` e rode `npm run prisma:generate`.
-3. **API**: na pasta do contexto, implemente o repositório Prisma (e o crie em `servidor.ts`, incluindo-o em `Adaptadores`), um controller que valide a entrada com Zod e chame o caso de uso, e um plugin de rotas com os hooks `onRequest` adequados; ligue o controller em `montarDependencias` e registre o plugin em `construirApp`. Novos erros de domínio devem estender uma classe já mapeada em `tratador-erros.ts`.
+3. **API**: na pasta do contexto, implemente o repositório Prisma (e o crie em `servidor.ts`, incluindo-o em `Adaptadores`), um controller que valide a entrada com Zod e chame o caso de uso, e um plugin de rotas com os hooks `onRequest` adequados; ligue o controller em `montarDependencias` e registre o plugin em `construirApp`. Novos erros de domínio devem estender uma classe já mapeada em `tratador-erros.ts` (a subclasse herda o status).
 4. **Teste manual**: se usar o Bruno, adicione a requisição à sua coleção local.
 
 ## Pontos de atenção

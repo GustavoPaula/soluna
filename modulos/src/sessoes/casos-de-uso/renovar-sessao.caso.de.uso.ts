@@ -30,14 +30,14 @@ export default class RenovarSessaoCasoDeUso implements CasoDeUso<DadosEntrada, S
         const agora = dados.agora ?? new Date()
         const sessao = await this.repositorio.buscarAtiva(dados.id, dados.usuarioId, agora)
         if (!sessao || !sessao.estaAtiva(agora)) {
-            throw new ErroNaoAutenticado(Erros.CREDENCIAIS_INVALIDAS, 'Sessão inválida ou expirada.')
+            throw new ErroNaoAutenticado(Erros.SESSAO_INVALIDA, 'Sessão inválida ou expirada.')
         }
 
         const tokenRenovacao = this.tokens.gerar()
         const novoHash = this.tokens.hash(tokenRenovacao)
         const rotacionada = await this.repositorio.rotacionar(dados.id, dados.usuarioId, this.tokens.hash(dados.tokenAtual), novoHash, agora)
         if (!rotacionada) {
-            throw new ErroNaoAutenticado(Erros.CREDENCIAIS_INVALIDAS, 'Sessão inválida ou expirada.')
+            throw new ErroNaoAutenticado(Erros.SESSAO_INVALIDA, 'Sessão inválida ou expirada.')
         }
 
         return { sessao: sessao.clonar({ refreshTokenHash: novoHash }), tokenRenovacao }

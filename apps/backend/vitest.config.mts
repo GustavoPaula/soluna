@@ -10,6 +10,13 @@ export default defineConfig({
     },
     test: {
         environment: 'node',
+        server: {
+            deps: {
+                // O domínio compilado (CommonJS) carrega os próprios arquivos com require. Se o Vite processasse
+                // os imports diretos, haveria duas cópias de cada classe e instanceof falharia (só nos testes).
+                external: [/[\\/]modulos[\\/]dist[\\/]/]
+            }
+        },
         include: ['test/**/*.test.ts']
     }
 })

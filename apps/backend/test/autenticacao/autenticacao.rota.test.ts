@@ -66,6 +66,7 @@ describe('Rotas de autenticação', () => {
         const { app, repositorio } = await construirAppTeste()
         const resposta = await app.inject({ method: 'POST', url: '/autenticacao/renovar', cookies: { refreshToken: 'inválido' } })
         expect(resposta.statusCode).toBe(401)
+        expect(resposta.json()).toMatchObject({ codigo: 'TOKEN_INVALIDO' })
         expect(repositorio.buscarPorId).not.toHaveBeenCalled()
         await app.close()
     })
@@ -106,8 +107,10 @@ describe('Rotas de autenticação', () => {
         expect(logout.cookies[0]).toMatchObject({ name: 'refreshToken', value: '', path: '/' })
         const perfil = await app.inject({ method: 'GET', url: '/usuarios/perfil', headers: { authorization: `Bearer ${login.json().accessToken}` } })
         expect(perfil.statusCode).toBe(401)
+        expect(perfil.json()).toMatchObject({ codigo: 'SESSAO_INVALIDA' })
         const renovacao = await app.inject({ method: 'POST', url: '/autenticacao/renovar', cookies: { refreshToken } })
         expect(renovacao.statusCode).toBe(401)
+        expect(renovacao.json()).toMatchObject({ codigo: 'SESSAO_INVALIDA' })
         await app.close()
     })
 
@@ -130,6 +133,7 @@ describe('Rotas de autenticação', () => {
         expect(renovacao.statusCode).toBe(200)
         const repeticao = await app.inject({ method: 'POST', url: '/autenticacao/renovar', cookies: { refreshToken } })
         expect(repeticao.statusCode).toBe(401)
+        expect(repeticao.json()).toMatchObject({ codigo: 'SESSAO_INVALIDA' })
         const seguinte = await app.inject({ method: 'POST', url: '/autenticacao/renovar', cookies: { refreshToken: renovacao.cookies[0]!.value } })
         expect(seguinte.statusCode).toBe(200)
         await app.close()
@@ -144,13 +148,19 @@ describe('Rotas de autenticação', () => {
         await app.close()
     })
 
-    test('Deve informar falha ao tentar encerrar sessão com refresh token já rotacionado', async () => {
+    test('Deve responder 204 e limpar o cookie no logout com refresh token já rotacionado', async () => {
         const { app } = await construirAppTeste()
         const login = await app.inject({ method: 'POST', url: '/autenticacao/login', payload: { email: usuario.email, senha: 'senha123' } })
         const refreshToken = login.cookies[0]!.value
-        await app.inject({ method: 'POST', url: '/autenticacao/renovar', cookies: { refreshToken } })
+        const renovacao = await app.inject({ method: 'POST', url: '/autenticacao/renovar', cookies: { refreshToken } })
+
         const logout = await app.inject({ method: 'POST', url: '/autenticacao/logout', cookies: { refreshToken } })
-        expect(logout.statusCode).toBe(401)
+
+        expect(logout.statusCode).toBe(204)
+        expect(logout.cookies[0]).toMatchObject({ name: 'refreshToken', value: '' })
+        // O token antigo não identifica mais a sessão, então quem tem o token atual continua conectado.
+        const seguinte = await app.inject({ method: 'POST', url: '/autenticacao/renovar', cookies: { refreshToken: renovacao.cookies[0]!.value } })
+        expect(seguinte.statusCode).toBe(200)
         await app.close()
     })
 
@@ -166,6 +176,21 @@ describe('Rotas de autenticação', () => {
         const login = await app.inject({ method: 'POST', url: '/autenticacao/login', payload: { email: usuario.email, senha: 'senha123' } })
         const resposta = await app.inject({ method: 'GET', url: '/usuarios/perfil', headers: { authorization: `Bearer ${login.cookies[0]!.value}` } })
         expect(resposta.statusCode).toBe(401)
+        expect(resposta.json()).toMatchObject({ codigo: 'TOKEN_INVALIDO' })
+        await app.close()
+    })
+
+    test('Deve responder TOKEN_INVALIDO para access token malformado ou com conteúdo inesperado', async () => {
+        const { app, repositorio } = await construirAppTeste()
+        await app.ready()
+        const tokenSemUuid = app.jwt.access.sign({ sub: 'nao-e-uuid', sid: 'nao-e-uuid', permissao: 'MEMBRO' })
+
+        for (const token of ['malformado', tokenSemUuid]) {
+            const resposta = await app.inject({ method: 'GET', url: '/usuarios/perfil', headers: { authorization: `Bearer ${token}` } })
+            expect(resposta.statusCode).toBe(401)
+            expect(resposta.json()).toMatchObject({ codigo: 'TOKEN_INVALIDO' })
+        }
+        expect(repositorio.buscarPorId).not.toHaveBeenCalled()
         await app.close()
     })
 

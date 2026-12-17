@@ -66,7 +66,7 @@ describe('Casos de uso de sessão', () => {
             repo.buscarAtiva.mockResolvedValueOnce(resposta)
             const resultado = validar.executar({ id: sessao.id.valor, usuarioId, agora: instantes[indice]! })
             await expect(resultado).rejects.toBeInstanceOf(ErroNaoAutenticado)
-            await expect(resultado).rejects.toMatchObject({ codigo: Erros.CREDENCIAIS_INVALIDAS })
+            await expect(resultado).rejects.toMatchObject({ codigo: Erros.SESSAO_INVALIDA })
         }
     })
 
@@ -97,7 +97,7 @@ describe('Casos de uso de sessão', () => {
             repo.buscarAtiva.mockResolvedValueOnce(resposta)
             const resultado = renovar.executar({ id: sessao.id.valor, usuarioId, tokenAtual, agora: instantes[indice]! })
             await expect(resultado).rejects.toBeInstanceOf(ErroNaoAutenticado)
-            await expect(resultado).rejects.toMatchObject({ codigo: Erros.CREDENCIAIS_INVALIDAS })
+            await expect(resultado).rejects.toMatchObject({ codigo: Erros.SESSAO_INVALIDA })
         }
         expect(repo.rotacionar).not.toHaveBeenCalled()
     })
@@ -108,7 +108,7 @@ describe('Casos de uso de sessão', () => {
 
         const resultado = new RenovarSessaoCasoDeUso(repo, tokens()).executar({ id: sessao.id.valor, usuarioId, tokenAtual, agora })
         await expect(resultado).rejects.toBeInstanceOf(ErroNaoAutenticado)
-        await expect(resultado).rejects.toMatchObject({ codigo: Erros.CREDENCIAIS_INVALIDAS })
+        await expect(resultado).rejects.toMatchObject({ codigo: Erros.SESSAO_INVALIDA })
     })
 
     test('Deve revogar a sessão pelo hash do token ao encerrar', async () => {
