@@ -17,7 +17,7 @@ describe('DesativarUsuarioCasoDeUso', () => {
             salvar: vi.fn(),
             atualizar: vi.fn().mockResolvedValue(undefined)
         }
-        const sessoes = { criar: vi.fn(), buscarAtiva: vi.fn(), rotacionar: vi.fn(), revogar: vi.fn(), revogarTodasDoUsuario: vi.fn().mockResolvedValue(undefined) }
+        const sessoes = { criar: vi.fn(), buscarAtiva: vi.fn(), rotacionar: vi.fn(), revogar: vi.fn(), revogarTodasDoUsuario: vi.fn().mockResolvedValue(undefined), revogarOutrasDoUsuario: vi.fn() }
         return { repositorio, sessoes, caso: new DesativarUsuarioCasoDeUso(repositorio, sessoes) }
     }
 

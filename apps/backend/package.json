@@ -11,6 +11,7 @@
     "dependencies": {
         "@fastify/cookie": "^11.1.5",
         "@fastify/jwt": "^10.2.9",
+        "@fastify/rate-limit": "^11.3.0",
         "@soluna/bd": "*",
         "@soluna/modulos": "*",
         "bcryptjs": "^3.0.3",

@@ -42,4 +42,8 @@ export class SessaoPrisma implements SessaoRepositorio {
     async revogarTodasDoUsuario(usuarioId: string, agora: Date): Promise<void> {
         await this.prisma.sessao.updateMany({ where: { usuarioId, revogadaEm: null }, data: { revogadaEm: agora } })
     }
+
+    async revogarOutrasDoUsuario(usuarioId: string, sessaoAtualId: string, agora: Date): Promise<void> {
+        await this.prisma.sessao.updateMany({ where: { usuarioId, revogadaEm: null, id: { not: sessaoAtualId } }, data: { revogadaEm: agora } })
+    }
 }

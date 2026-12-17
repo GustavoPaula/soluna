@@ -37,6 +37,10 @@ export function tratarErros(erro: FastifyError, request: FastifyRequest, reply: 
         return reply.status(401).send({ codigo: CodigosErroHttp.TOKEN_INVALIDO, mensagem: 'Token inválido ou expirado.' })
     }
 
+    if (erro.statusCode === 429) {
+        return reply.status(429).send({ codigo: CodigosErroHttp.MUITAS_TENTATIVAS, mensagem: 'Muitas tentativas. Aguarde antes de tentar novamente.' })
+    }
+
     if (erro.statusCode && erro.statusCode >= 400 && erro.statusCode < 500) {
         return reply.status(erro.statusCode).send({ codigo: CodigosErroHttp.REQUISICAO_INVALIDA, mensagem: 'Requisição inválida.' })
     }

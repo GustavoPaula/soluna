@@ -126,6 +126,71 @@ describe('Rotas de usuário', () => {
         await app.close()
     })
 
+    test('Deve exigir a senha atual no corpo das alterações de senha e de e-mail', async () => {
+        const { app, repositorio } = await construirAppTeste()
+        const login = await app.inject({ method: 'POST', url: '/autenticacao/login', payload: { email: usuario.email, senha: 'senha123' } })
+        const headers = { authorization: `Bearer ${login.json().accessToken}` }
+
+        const casos = [
+            { url: '/usuarios/perfil/senha', payload: { novaSenha: 'novaSenha123' } },
+            { url: '/usuarios/perfil/email', payload: { novoEmail: 'novo@example.com' } }
+        ]
+        for (const { url, payload } of casos) {
+            const resposta = await app.inject({ method: 'PATCH', url, headers, payload })
+            expect(resposta.statusCode).toBe(400)
+            expect(resposta.json().codigo).toBe('DADOS_INVALIDOS')
+        }
+        expect(repositorio.atualizar).not.toHaveBeenCalled()
+        await app.close()
+    })
+
+    test('Deve responder 403 SENHA_ATUAL_INCORRETA sem encerrar a sessão quando a senha atual não conferir', async () => {
+        const { app, repositorio, hashSenha } = await construirAppTeste()
+        const login = await app.inject({ method: 'POST', url: '/autenticacao/login', payload: { email: usuario.email, senha: 'senha123' } })
+        const headers = { authorization: `Bearer ${login.json().accessToken}` }
+        hashSenha.comparar.mockResolvedValue(false)
+
+        const casos = [
+            { url: '/usuarios/perfil/senha', payload: { senhaAtual: 'errada123', novaSenha: 'novaSenha123' } },
+            { url: '/usuarios/perfil/email', payload: { senhaAtual: 'errada123', novoEmail: 'novo@example.com' } }
+        ]
+        for (const { url, payload } of casos) {
+            const resposta = await app.inject({ method: 'PATCH', url, headers, payload })
+            expect(resposta.statusCode).toBe(403)
+            expect(resposta.json().codigo).toBe('SENHA_ATUAL_INCORRETA')
+        }
+        expect(repositorio.atualizar).not.toHaveBeenCalled()
+        const perfil = await app.inject({ method: 'GET', url: '/usuarios/perfil', headers })
+        expect(perfil.statusCode).toBe(200)
+        await app.close()
+    })
+
+    test('Deve encerrar as outras sessões e manter a atual ao alterar a senha', async () => {
+        const { app, repositorio } = await construirAppTeste()
+        const credenciais = { email: usuario.email, senha: 'senha123' }
+        const atual = await app.inject({ method: 'POST', url: '/autenticacao/login', payload: credenciais })
+        const outra = await app.inject({ method: 'POST', url: '/autenticacao/login', payload: credenciais })
+
+        const resposta = await app.inject({
+            method: 'PATCH',
+            url: '/usuarios/perfil/senha',
+            headers: { authorization: `Bearer ${atual.json().accessToken}` },
+            payload: { senhaAtual: 'senha123', novaSenha: 'novaSenha123' }
+        })
+        expect(resposta.statusCode).toBe(204)
+        expect(repositorio.atualizar).toHaveBeenCalledWith(expect.objectContaining({ id: usuario.id }))
+
+        const perfilOutra = await app.inject({ method: 'GET', url: '/usuarios/perfil', headers: { authorization: `Bearer ${outra.json().accessToken}` } })
+        expect(perfilOutra.statusCode).toBe(401)
+        expect(perfilOutra.json().codigo).toBe('SESSAO_INVALIDA')
+        const renovacaoOutra = await app.inject({ method: 'POST', url: '/autenticacao/renovar', cookies: { refreshToken: outra.cookies[0]!.value } })
+        expect(renovacaoOutra.statusCode).toBe(401)
+
+        const renovacaoAtual = await app.inject({ method: 'POST', url: '/autenticacao/renovar', cookies: { refreshToken: atual.cookies[0]!.value } })
+        expect(renovacaoAtual.statusCode).toBe(200)
+        await app.close()
+    })
+
     test('Deve negar operações administrativas quando a permissão tiver sido revogada', async () => {
         const { app, repositorio } = await construirAppTeste()
         repositorio.buscarPorEmail.mockResolvedValue(usuario.clonar({ permissao: 'ADMIN' }))

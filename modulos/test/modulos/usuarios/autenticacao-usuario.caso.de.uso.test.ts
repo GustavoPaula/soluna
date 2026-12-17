@@ -7,6 +7,7 @@ import AutenticacaoUsuarioCasoDeUso from '@/usuarios/casos-de-uso/autenticacao-u
 describe('AutenticacaoUsuarioCasoDeUso', () => {
     const hash = `$2b$12$${'a'.repeat(21)}.${'a'.repeat(30)}.`
     const dados = { email: 'maria@example.com', senha: 'senha123' }
+    const hashFicticio = `$2b$12$${'b'.repeat(21)}.${'b'.repeat(30)}.`
     const usuario = Usuario.criar({
         nomeCompleto: 'Maria Silva',
         email: dados.email,
@@ -22,7 +23,7 @@ describe('AutenticacaoUsuarioCasoDeUso', () => {
             salvar: vi.fn(),
             atualizar: vi.fn()
         }
-        const hashSenha = { comparar: vi.fn().mockResolvedValue(true), gerar: vi.fn() }
+        const hashSenha = { comparar: vi.fn().mockResolvedValue(true), gerar: vi.fn().mockResolvedValue(hashFicticio) }
         return { repositorio, hashSenha, caso: new AutenticacaoUsuarioCasoDeUso(repositorio, hashSenha) }
     }
 
@@ -47,20 +48,45 @@ describe('AutenticacaoUsuarioCasoDeUso', () => {
         expect(resultado.paraJSON()).toEqual(usuario.paraJSON())
     })
 
-    test('Deve rejeitar credenciais quando o usuário não existir sem comparar senha', async () => {
+    test('Deve comparar a senha com um hash fictício quando o e-mail não estiver cadastrado', async () => {
         const { repositorio, hashSenha, caso } = preparar()
         repositorio.buscarPorEmail.mockResolvedValue(null)
         const resultado = caso.executar(dados)
         await expect(resultado).rejects.toBeInstanceOf(ErroNaoAutenticado)
         await expect(resultado).rejects.toMatchObject({ codigo: Erros.CREDENCIAIS_INVALIDAS })
-        expect(hashSenha.comparar).not.toHaveBeenCalled()
+        expect(hashSenha.comparar).toHaveBeenCalledExactlyOnceWith(dados.senha, hashFicticio)
     })
 
-    test('Deve rejeitar credenciais quando o usuário não tiver senha sem compará-la', async () => {
+    test('Deve rejeitar credenciais quando o usuário não tiver senha, comparando com o hash fictício', async () => {
         const { repositorio, hashSenha, caso } = preparar()
         repositorio.buscarPorEmail.mockResolvedValue(usuario.semSenha())
         await expect(caso.executar(dados)).rejects.toMatchObject({ codigo: Erros.CREDENCIAIS_INVALIDAS })
-        expect(hashSenha.comparar).not.toHaveBeenCalled()
+        expect(hashSenha.comparar).toHaveBeenCalledExactlyOnceWith(dados.senha, hashFicticio)
+    })
+
+    test('Deve gerar o hash fictício uma única vez e reutilizá-lo', async () => {
+        const { repositorio, hashSenha, caso } = preparar()
+        repositorio.buscarPorEmail.mockResolvedValue(null)
+        await expect(caso.executar(dados)).rejects.toMatchObject({ codigo: Erros.CREDENCIAIS_INVALIDAS })
+        await expect(caso.executar(dados)).rejects.toMatchObject({ codigo: Erros.CREDENCIAIS_INVALIDAS })
+        expect(hashSenha.gerar).toHaveBeenCalledOnce()
+        expect(hashSenha.comparar).toHaveBeenCalledTimes(2)
+    })
+
+    test('Deve tentar gerar o hash fictício de novo quando a primeira geração falhar', async () => {
+        const { repositorio, hashSenha, caso } = preparar()
+        const erro = new Error('Falha ao gerar o hash')
+        repositorio.buscarPorEmail.mockResolvedValue(null)
+        hashSenha.gerar.mockRejectedValueOnce(erro)
+        await expect(caso.executar(dados)).rejects.toBe(erro)
+        await expect(caso.executar(dados)).rejects.toMatchObject({ codigo: Erros.CREDENCIAIS_INVALIDAS })
+        expect(hashSenha.gerar).toHaveBeenCalledTimes(2)
+    })
+
+    test('Deve rejeitar credenciais quando o e-mail não estiver cadastrado, mesmo que a comparação confira', async () => {
+        const { repositorio, caso } = preparar()
+        repositorio.buscarPorEmail.mockResolvedValue(null)
+        await expect(caso.executar(dados)).rejects.toMatchObject({ codigo: Erros.CREDENCIAIS_INVALIDAS })
     })
 
     test('Deve rejeitar credenciais quando a senha estiver incorreta', async () => {
@@ -70,12 +96,12 @@ describe('AutenticacaoUsuarioCasoDeUso', () => {
         expect(hashSenha.comparar).toHaveBeenCalledWith(dados.senha, hash)
     })
 
-    test('Deve rejeitar usuário desativado sem comparar a senha', async () => {
+    test('Deve rejeitar usuário desativado sem comparar com a senha dele', async () => {
         const { repositorio, hashSenha, caso } = preparar()
         repositorio.buscarPorEmail.mockResolvedValue(usuario.clonar({ deletadoEm: new Date('2026-01-01') }))
 
         await expect(caso.executar(dados)).rejects.toMatchObject({ codigo: Erros.CREDENCIAIS_INVALIDAS })
-        expect(hashSenha.comparar).not.toHaveBeenCalled()
+        expect(hashSenha.comparar).toHaveBeenCalledExactlyOnceWith(dados.senha, hashFicticio)
     })
 
     test('Deve propagar falhas do provedor de comparação', async () => {

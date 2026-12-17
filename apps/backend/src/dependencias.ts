@@ -54,8 +54,8 @@ export function montarDependencias({ usuarios, hashSenha, sessoes, tokensRenovac
         buscarPerfil: new BuscarPerfilUsuarioCasoDeUso(usuarios),
         listarUsuarios: new ListarUsuariosCasoDeUso(usuarios),
         alterarNomeCompleto: new AlterarNomeCompletoCasoDeUso(usuarios),
-        alterarEmail: new AlterarEmailCasoDeUso(usuarios),
-        alterarSenha: new AlterarSenhaCasoDeUso(usuarios, hashSenha),
+        alterarEmail: new AlterarEmailCasoDeUso(usuarios, hashSenha),
+        alterarSenha: new AlterarSenhaCasoDeUso(usuarios, hashSenha, sessoes),
         alterarPermissao: new AlterarPermissaoUsuarioCasoDeUso(usuarios),
         desativarUsuario: new DesativarUsuarioCasoDeUso(usuarios, sessoes)
     })

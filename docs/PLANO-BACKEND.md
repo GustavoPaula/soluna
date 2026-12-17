@@ -9,8 +9,8 @@
 > | T3 | `6b153d3` refactor(backend): padronizar validacao e injecao nos controllers |
 > | T4 | `f9f64ce` refactor(sessoes): mover geracao e hash do token de renovacao para provedor |
 > | T5 | `95969a5` fix(backend): mapear erros por classe e padronizar codigos de autenticacao |
-> | T6 | concluída, aguardando commit |
-> | T7 | — |
+> | T6 | `d75a7a2` refactor(backend): centralizar e validar a configuracao |
+> | T7 | concluída, aguardando commit |
 > | T8 | — |
 > | T9 | — |
 > | T10 | — |
@@ -251,6 +251,16 @@ T2, T3, T4 e T5 mexem nos mesmos controllers, rotas e testes de rota. Por isso *
 
 **Testes (backend):**
 - Deve responder 429 após exceder o limite de tentativas de login.
+
+**Como foi feito:**
+- **Senha atual errada responde `403 SENHA_ATUAL_INCORRETA`, e não `CREDENCIAIS_INVALIDAS`:** isso cumpre a D5, que reserva `CREDENCIAIS_INVALIDAS` para o login. E um 401 faria o cliente achar que a sessão acabou, embora ela continue válida.
+- O hash fictício do login é gerado pelo próprio `ProvedorHashSenha` na primeira vez e reaproveitado, então tem o mesmo custo dos hashes reais (`BCRYPT_CUSTO`). Se a geração falhar, a próxima tentativa gera de novo. No servidor real, o login com e-mail inexistente e com e-mail cadastrado levou o mesmo tempo (cerca de 82 ms); só o primeiro login após a inicialização é mais lento.
+- `AlterarSenha` recebe `sessaoAtualId` nos dados; o controller usa o `sid` do access token. As outras sessões só são revogadas depois que a nova senha é gravada.
+- O formato da nova senha e do novo e-mail é validado antes de conferir a senha atual: um dado inválido responde 400 sem gastar uma comparação de bcrypt.
+- Dois limites no login: 5 por minuto por IP e e-mail (o e-mail é normalizado: maiúsculas e espaços não driblam o limite) e 20 por minuto por IP. O hook `rateLimit` do plugin só roda uma vez por requisição, então o segundo limite era ignorado (os testes pegaram isso); a solução foi `createRateLimit` num `preHandler` próprio.
+- O 429 ganhou o código `MUITAS_TENTATIVAS` no tratador de erros, em vez do genérico `REQUISICAO_INVALIDA`.
+- `npm install` adicionou `@fastify/rate-limit` e a dependência `ip-address`.
+- Testes a mais que os planejados: hash fictício para usuário sem senha e desativado, geração única do hash fictício e nova tentativa após falha, nenhuma revogação quando a gravação falha, usuário sem senha cadastrada ao alterar a senha, rotas exigindo `senhaAtual` (400), rotas com senha atual errada (403, sessão continua válida), revogação das outras sessões pela API e limite por IP com e-mails diferentes.
 
 **Commit:** `feat(autenticacao): exigir senha atual e limitar tentativas de login`
 

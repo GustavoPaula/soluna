@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest'
 import { construirAppTeste, usuarioTeste as usuario } from '@/test/construir-app-teste'
+import { LIMITE_LOGIN_POR_EMAIL, LIMITE_LOGIN_POR_IP } from '@/autenticacao/autenticacao.rota'
 
 describe('Rotas de autenticação', () => {
     test('Deve autenticar credenciais válidas e retornar token e cookie sem expor a senha', async () => {
@@ -25,6 +26,39 @@ describe('Rotas de autenticação', () => {
         const resposta = await app.inject({ method: 'POST', url: '/autenticacao/login', payload: { email: usuario.email, senha: 'senha123' } })
         const conteudo = JSON.parse(Buffer.from(resposta.json().accessToken.split('.')[1], 'base64url').toString())
         expect(conteudo.exp - conteudo.iat).toBe(120)
+        await app.close()
+    })
+
+    test('Deve responder 429 após exceder o limite de tentativas de login para o mesmo e-mail', async () => {
+        const { app, hashSenha } = await construirAppTeste()
+        hashSenha.comparar.mockResolvedValue(false)
+        const tentar = (email: string) => app.inject({ method: 'POST', url: '/autenticacao/login', payload: { email, senha: 'errada123' } })
+
+        for (let tentativa = 1; tentativa <= LIMITE_LOGIN_POR_EMAIL; tentativa++) {
+            expect((await tentar(usuario.email)).statusCode).toBe(401)
+        }
+        const bloqueada = await tentar(` ${usuario.email.toUpperCase()} `)
+        expect(bloqueada.statusCode).toBe(429)
+        expect(bloqueada.json()).toEqual({ codigo: 'MUITAS_TENTATIVAS', mensagem: expect.any(String) })
+        expect(Number(bloqueada.headers['retry-after'])).toBeGreaterThan(0)
+        expect(hashSenha.comparar).toHaveBeenCalledTimes(LIMITE_LOGIN_POR_EMAIL)
+
+        expect((await tentar('outra@example.com')).statusCode).toBe(401)
+        await app.close()
+    })
+
+    test('Deve responder 429 após exceder o limite de tentativas de login do mesmo IP com e-mails diferentes', async () => {
+        const { app, hashSenha } = await construirAppTeste()
+        hashSenha.comparar.mockResolvedValue(false)
+        const tentar = (indice: number) => app.inject({ method: 'POST', url: '/autenticacao/login', payload: { email: `pessoa${indice}@example.com`, senha: 'errada123' } })
+
+        for (let indice = 1; indice <= LIMITE_LOGIN_POR_IP; indice++) {
+            expect((await tentar(indice)).statusCode).toBe(401)
+        }
+        expect((await tentar(LIMITE_LOGIN_POR_IP + 1)).statusCode).toBe(429)
+
+        const outroIp = await app.inject({ method: 'POST', url: '/autenticacao/login', remoteAddress: '10.0.0.2', payload: { email: usuario.email, senha: 'errada123' } })
+        expect(outroIp.statusCode).toBe(401)
         await app.close()
     })
 

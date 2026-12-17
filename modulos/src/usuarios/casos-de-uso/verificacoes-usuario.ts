@@ -4,6 +4,7 @@ import { ErroNaoEncontrado } from '@/compartilhados/erros/erro-nao-encontrado'
 import Erros from '@/compartilhados/erros/constantes-erros'
 import type { Usuario } from '@/usuarios/modelo/usuario.entidade'
 import type UsuarioRepositorio from '@/usuarios/provedores/usuario.repositorio'
+import type ProvedorHashSenha from '@/usuarios/provedores/hash-senha.provedor'
 
 /** Busca o usuário logado e garante que ele existe e está ativo. */
 export async function buscarUsuarioAtivo(repositorio: UsuarioRepositorio, idUsuario: string): Promise<Usuario> {
@@ -24,4 +25,15 @@ export async function exigirAdministrador(repositorio: UsuarioRepositorio, idSol
         throw new ErroNaoAutorizado(Erros.ACESSO_NEGADO, 'Somente administradores ativos podem realizar esta operação')
     }
     return solicitante
+}
+
+/**
+ * Confere a senha atual antes de uma alteração sensível no perfil (D3).
+ * Usa 403, e não 401: o usuário continua autenticado, só não pode fazer a alteração.
+ */
+export async function conferirSenhaAtual(hashSenha: ProvedorHashSenha, usuario: Usuario, senhaAtual: string): Promise<void> {
+    const confere = usuario.senha ? await hashSenha.comparar(senhaAtual, usuario.senha) : false
+    if (!confere) {
+        throw new ErroNaoAutorizado(Erros.SENHA_ATUAL_INCORRETA, 'A senha atual está incorreta')
+    }
 }

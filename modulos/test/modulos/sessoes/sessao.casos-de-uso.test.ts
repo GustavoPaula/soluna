@@ -22,7 +22,8 @@ describe('Casos de uso de sessão', () => {
             buscarAtiva: vi.fn().mockResolvedValue(sessao),
             rotacionar: vi.fn().mockResolvedValue(true),
             revogar: vi.fn().mockResolvedValue(true),
-            revogarTodasDoUsuario: vi.fn()
+            revogarTodasDoUsuario: vi.fn(),
+            revogarOutrasDoUsuario: vi.fn()
         }
     }
 

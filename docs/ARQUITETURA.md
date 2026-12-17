@@ -36,7 +36,7 @@ O domínio (`modulos`) não conhece o backend, o Prisma nem o Fastify. O backend
 | --- | --- |
 | Linguagem | TypeScript 7 (`strict`, `noUncheckedIndexedAccess`, `exactOptionalPropertyTypes`) |
 | Domínio | TypeScript puro, `uuid` |
-| API | Fastify 5, `@fastify/jwt`, `@fastify/cookie`, Zod 4, bcryptjs, dotenv |
+| API | Fastify 5, `@fastify/jwt`, `@fastify/cookie`, `@fastify/rate-limit`, Zod 4, bcryptjs, dotenv |
 | Persistência | Prisma 7 com `@prisma/adapter-pg`, PostgreSQL 16 |
 | Web | React 18, React Router 7, Vite 4, Tailwind 3, ApexCharts |
 | Testes | Vitest (cobertura V8 em `modulos`) |
@@ -135,7 +135,7 @@ O pacote é exportado como `@soluna/modulos/<caminho>` (ex.: `@soluna/modulos/us
 **Provedores** (`<contexto>/provedores/`) — interfaces que o backend implementa:
 
 - `UsuarioRepositorio`: `salvar`, `atualizar(usuario)` (preserva o hash quando o usuário vem sem senha), `buscarPorEmail`, `buscarPorId`, `listar`.
-- `SessaoRepositorio`: `criar`, `buscarAtiva`, `rotacionar`, `revogar`, `revogarTodasDoUsuario`.
+- `SessaoRepositorio`: `criar`, `buscarAtiva`, `rotacionar`, `revogar`, `revogarTodasDoUsuario`, `revogarOutrasDoUsuario` (todas menos a sessão atual).
 - `ProvedorHashSenha`: `gerar(senha)` e `comparar(senha, hash)`.
 - `ProvedorTokenRenovacao`: `gerar()` cria o token de renovação entregue ao cliente e `hash(token)` devolve o SHA-256 em hexadecimal gravado na sessão.
 
@@ -145,7 +145,7 @@ O pacote é exportado como `@soluna/modulos/<caminho>` (ex.: `@soluna/modulos/us
 | --- | --- | --- |
 | `ErroValidacao` | 400 | e-mail em formato inválido |
 | `ErroNaoAutenticado` | 401 | `CREDENCIAIS_INVALIDAS` (só no login), `SESSAO_INVALIDA` (sessão revogada, expirada ou já renovada; usuário logado inexistente ou desativado) |
-| `ErroNaoAutorizado` | 403 | solicitante não é administrador ativo |
+| `ErroNaoAutorizado` | 403 | `ACESSO_NEGADO` (solicitante não é administrador ativo), `SENHA_ATUAL_INCORRETA` (senha atual errada ao alterar senha ou e-mail; 403, e não 401, porque a sessão continua válida) |
 | `ErroNaoEncontrado` | 404 | usuário inexistente |
 | `ErroDuplicidade` | 409 | e-mail já cadastrado |
 | `ErroRegraNegocio` | 422 | alterar um usuário desativado, rebaixar ou desativar o SUPER, atribuir a permissão SUPER |
@@ -165,9 +165,9 @@ As verificações compartilhadas ficam em [`verificacoes-usuario.ts`](../modulos
 | Contexto | Caso de uso | Resumo |
 | --- | --- | --- |
 | usuários | `AdicionarUsuario` | admin; recusa a permissão SUPER, valida senha, rejeita e-mail duplicado, gera hash e salva |
-| usuários | `AutenticacaoUsuario` | confere e-mail/senha; usuários desativados não entram |
+| usuários | `AutenticacaoUsuario` | confere e-mail/senha; usuários desativados não entram. Sem usuário, sem senha ou desativado, compara a senha com um hash fictício (gerado pelo provedor na primeira vez), para o tempo de resposta não revelar quais e-mails existem |
 | usuários | `BuscarPerfilUsuario` | retorna o usuário ativo sem senha |
-| usuários | `AlterarNomeCompleto`, `AlterarEmail`, `AlterarSenha` | alteram dados do próprio usuário ativo (e-mail continua único) |
+| usuários | `AlterarNomeCompleto`, `AlterarEmail`, `AlterarSenha` | alteram dados do próprio usuário ativo (e-mail continua único). `AlterarEmail` e `AlterarSenha` exigem `senhaAtual`; `AlterarSenha` também recebe `sessaoAtualId` e revoga as outras sessões do usuário |
 | usuários | `AlterarPermissaoUsuario` | admin; recusa usuários desativados, o SUPER como alvo e a atribuição de SUPER |
 | usuários | `DesativarUsuario` | admin; desativa e revoga sessões; recusa o SUPER; idempotente |
 | usuários | `ListarUsuarios` | admin; lista ativos com paginação por cursor |
@@ -230,15 +230,15 @@ O logger do Fastify (pino, em JSON) fica ligado no servidor e desligado nos test
 
 | Método | Rota | Acesso | Resposta |
 | --- | --- | --- | --- |
-| POST | `/autenticacao/login` | público | `200 { accessToken }` + cookie `refreshToken` |
+| POST | `/autenticacao/login` | público | `200 { accessToken }` + cookie `refreshToken`; `429 MUITAS_TENTATIVAS` acima do limite |
 | POST | `/autenticacao/renovar` | cookie de renovação | `200 { accessToken }` + novo cookie |
 | POST | `/autenticacao/logout` | cookie de renovação | `204`, remove o cookie; idempotente (também sem cookie ou com token inválido, já renovado ou já revogado) |
 | POST | `/usuarios` | ADMIN ou SUPER | `201`; `422` para permissão SUPER |
 | GET | `/usuarios?limite=&cursor=` | ADMIN ou SUPER | `{ usuarios, proximoCursor, temProximaPagina }` |
 | GET | `/usuarios/perfil` | autenticado | dados do usuário |
 | PATCH | `/usuarios/perfil/nome` | autenticado | `204` (`{ novoNomeCompleto }`) |
-| PATCH | `/usuarios/perfil/email` | autenticado | `204` (`{ novoEmail }`) |
-| PATCH | `/usuarios/perfil/senha` | autenticado | `204` (`{ novaSenha }`) |
+| PATCH | `/usuarios/perfil/email` | autenticado | `204` (`{ senhaAtual, novoEmail }`); `403 SENHA_ATUAL_INCORRETA` |
+| PATCH | `/usuarios/perfil/senha` | autenticado | `204` (`{ senhaAtual, novaSenha }`), revoga as outras sessões; `403 SENHA_ATUAL_INCORRETA` |
 | PATCH | `/usuarios/:id/permissao` | ADMIN ou SUPER | `204` (`{ novaPermissao }`); `422` para usuário desativado, alvo SUPER ou `novaPermissao` SUPER |
 | DELETE | `/usuarios/:id` | ADMIN ou SUPER | `204` (desativação lógica e revogação das sessões); `422` para o SUPER |
 
@@ -251,11 +251,13 @@ Os corpos são validados com `z.object(...).strict()`, em esquemas declarados no
 - O `jti` é o token de renovação gerado pelo domínio (`ProvedorTokenRenovacao`). No banco fica apenas o **SHA-256 do `jti`**. Cada renovação gera um novo `jti` e troca o hash de forma atômica (`updateMany` condicionado ao hash atual): um refresh token reutilizado é rejeitado.
 - Na renovação, o controller só lê o JWT do cookie, confere o usuário com `ValidarSessaoUsuario` (`401 SESSAO_INVALIDA` se não existir ou estiver desativado) e chama `RenovarSessao`. A verificação de tempo restante de sessão fica só em `emitirTokens`.
 - `verificarJwt` valida o access token, a sessão (`sid` ativa e não revogada) e o usuário (existe e não está desativado) em toda requisição protegida, preenchendo `request.usuarioAutenticado`. Logout e desativação têm efeito imediato, e a desativação também revoga as sessões no banco.
+- **Limite de tentativas de login** (`@fastify/rate-limit`, registrado com `global: false`): 5 por minuto por IP e e-mail e 20 por minuto por IP, com qualquer e-mail. Acima disso, `429 MUITAS_TENTATIVAS` com o cabeçalho `retry-after`. Os contadores ficam na memória do processo. Os valores estão em [`autenticacao.rota.ts`](../apps/backend/src/autenticacao/autenticacao.rota.ts), que usa `createRateLimit` porque o plugin só deixa um hook `rateLimit` rodar por requisição.
+- Alterar a senha revoga as outras sessões do usuário; a sessão que fez a alteração continua ativa.
 - `verificarAdministrador()` lança `403 ACESSO_NEGADO` se o usuário não for `ADMIN` nem `SUPER`. É a primeira barreira: os casos de uso repetem a verificação no domínio.
 
 ### Formato de erro
 
-Toda falha responde `{ "codigo": string, "mensagem": string }`. Além dos códigos de domínio, o backend usa os códigos de [`codigos-erro-http.ts`](../apps/backend/src/compartilhados/codigos-erro-http.ts): `DADOS_INVALIDOS` (Zod), `TOKEN_INVALIDO` (JWT ausente, malformado, expirado ou com `sub`/`sid` que não são UUID), `REQUISICAO_INVALIDA` (outros 4xx) e `ERRO_INTERNO` (500, registrado em log).
+Toda falha responde `{ "codigo": string, "mensagem": string }`. Além dos códigos de domínio, o backend usa os códigos de [`codigos-erro-http.ts`](../apps/backend/src/compartilhados/codigos-erro-http.ts): `DADOS_INVALIDOS` (Zod), `TOKEN_INVALIDO` (JWT ausente, malformado, expirado ou com `sub`/`sid` que não são UUID), `MUITAS_TENTATIVAS` (429, limite de tentativas), `REQUISICAO_INVALIDA` (outros 4xx) e `ERRO_INTERNO` (500, registrado em log).
 
 Na autenticação, cada código tem um caso só: `TOKEN_INVALIDO` para problema no JWT, `SESSAO_INVALIDA` para sessão ou usuário que não valem mais e `CREDENCIAIS_INVALIDAS` para e-mail ou senha errados no login.
 
@@ -303,4 +305,5 @@ Regras do [`AGENTS.md`](../AGENTS.md): a descrição de todo teste começa com *
 ## Pontos de atenção
 
 - Troque a senha do usuário SUPER criado pela migração inicial em qualquer ambiente que não seja local.
+- O limite de login usa `request.ip`. Atrás de um proxy reverso, configure `trustProxy` no Fastify, ou todos os acessos parecerão vir do IP do proxy (previsto na T8). Com mais de uma instância do backend, os contadores em memória não são compartilhados.
 - Ainda não existe transferência da permissão SUPER. Se for preciso trocar o SUPER, a mudança é feita direto no banco, respeitando o índice único (rebaixe o atual antes de promover o novo, na mesma transação).

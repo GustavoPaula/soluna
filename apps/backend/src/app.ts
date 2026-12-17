@@ -1,6 +1,7 @@
 import Fastify, { type FastifyInstance, type FastifyServerOptions } from 'fastify'
 import fastifyCookie from '@fastify/cookie'
 import fastifyJwt from '@fastify/jwt'
+import fastifyRateLimit from '@fastify/rate-limit'
 import { tratarErros } from '@/compartilhados/tratador-erros'
 import { montarDependencias, type Adaptadores } from '@/dependencias'
 import { rotasAutenticacao } from '@/autenticacao/autenticacao.rota'
@@ -31,6 +32,8 @@ export async function construirApp(opcoes: OpcoesApp): Promise<FastifyInstance> 
     app.setErrorHandler(tratarErros)
     app.decorateRequest('usuarioAutenticado', null)
     await app.register(fastifyCookie)
+    // Sem limite global: cada rota escolhe o seu (por enquanto, só o login).
+    await app.register(fastifyRateLimit, { global: false })
     await app.register(fastifyJwt, {
         secret: opcoes.segredoAcesso,
         namespace: 'access'

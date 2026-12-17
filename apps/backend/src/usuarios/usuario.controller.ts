@@ -14,8 +14,8 @@ import { codificarCursor, esquemaCursor } from '@/usuarios/usuario.cursor'
 // O Zod confere só a forma da entrada; o conteúdo (nome, e-mail, senha, permissão) é validado pelo domínio.
 const esquemaCadastro = z.object({ nomeCompleto: z.string(), email: z.string(), senha: z.string(), permissao: z.string() }).strict()
 const esquemaAlterarNome = z.object({ novoNomeCompleto: z.string() }).strict()
-const esquemaAlterarEmail = z.object({ novoEmail: z.string() }).strict()
-const esquemaAlterarSenha = z.object({ novaSenha: z.string() }).strict()
+const esquemaAlterarEmail = z.object({ senhaAtual: z.string(), novoEmail: z.string() }).strict()
+const esquemaAlterarSenha = z.object({ senhaAtual: z.string(), novaSenha: z.string() }).strict()
 const esquemaAlterarPermissao = z.object({ novaPermissao: z.string() }).strict()
 const esquemaParametrosId = z.object({ id: z.uuid() }).strict()
 const esquemaListagem = z
@@ -80,7 +80,7 @@ export class UsuarioController {
 
     async alterarSenha(request: FastifyRequest, reply: FastifyReply) {
         const dados = esquemaAlterarSenha.parse(request.body)
-        await this.casos.alterarSenha.executar(dados, usuarioLogado(request).id.valor)
+        await this.casos.alterarSenha.executar({ ...dados, sessaoAtualId: request.user.sid }, usuarioLogado(request).id.valor)
         return reply.status(204).send()
     }
 
