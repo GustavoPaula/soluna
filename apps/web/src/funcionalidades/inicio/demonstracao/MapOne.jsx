@@ -1,6 +1,6 @@
 import React, {useEffect} from 'react';
 import jsVectorMap from 'jsvectormap'
-import '../js/us-aea-en'
+import './us-aea-en'
 import 'jsvectormap/dist/jsvectormap.css'
 
 

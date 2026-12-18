@@ -1,5 +1,5 @@
 import { afterEach, describe, expect, test, vi } from 'vitest'
-import { ErroApi, login, renovar } from '../src/sessao'
+import { ErroApi, login, renovar } from '@/funcionalidades/autenticacao/sessao'
 
 afterEach(() => { vi.unstubAllGlobals(); vi.restoreAllMocks() })
 

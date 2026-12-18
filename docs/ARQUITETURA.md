@@ -38,7 +38,7 @@ O domínio (`modulos`) não conhece o backend, o Prisma nem o Fastify. O backend
 | Domínio | TypeScript puro, `uuid` |
 | API | Fastify 5, `@fastify/jwt`, `@fastify/cookie`, `@fastify/rate-limit`, Zod 4, bcryptjs, dotenv |
 | Persistência | Prisma 7 com `@prisma/adapter-pg`, PostgreSQL 16 |
-| Web | React 18, React Router 7, Vite 4, Tailwind 3, ApexCharts |
+| Web | React 19, React Router 7, Vite 8, Tailwind 3, `tailwind-variants`, ApexCharts (demonstração); testes com Testing Library, jsdom e MSW |
 | Testes | Vitest (cobertura V8 em `modulos`) |
 | Execução | dev: `tsx watch` (backend), Vite (web); produção: `node dist/servidor.js` (`npm run start:backend`) |
 
@@ -73,7 +73,7 @@ O domínio (`modulos`) não conhece o backend, o Prisma nem o Fastify. O backend
     | `npm run build` | compila todos os pacotes (cada um apaga o próprio `dist` antes, para não sobrar arquivo de versão antiga) |
     | `npm run start:backend` | inicia o backend compilado com `node`, sem `tsx` (rode o build antes) |
     | `npm test` | executa os testes via Turborepo |
-    | `npm run typecheck` | checa os tipos do domínio e do backend, incluindo os testes (`tsconfig.test.json`) |
+    | `npm run typecheck` | checa os tipos do domínio, do backend e da web, incluindo os testes (`tsconfig.test.json`) |
 
 3. A migração inicial cria o usuário **SUPER** (`admin@admin.com`), o único com essa permissão. Use-o para o primeiro login e cadastre os demais usuários pela API — não existe cadastro público.
 
@@ -275,11 +275,21 @@ O repositório Prisma converte as recusas do banco em erros do domínio: e-mail 
 
 ## Web — `apps/web`
 
-SPA React baseada no template TailAdmin.
+SPA React baseada no template TailAdmin. A reorganização da web segue o [plano do front-end](PLANO-FRONTEND.md), que descreve a arquitetura completa (lógica em `.logica.ts`, marcação em `.pagina.tsx`/`.componente.tsx`, estilo em `.estilos.ts`).
 
-- [`src/sessao.ts`](../apps/web/src/sessao.ts): cliente da API. Todas as chamadas vão para `/api/...` com `credentials: 'same-origin'`. `renovar()` deduplica chamadas simultâneas e usa `navigator.locks` para serializar renovações entre abas (o servidor rotaciona o cookie a cada renovação).
-- [`src/App.tsx`](../apps/web/src/App.tsx): ao abrir, tenta `renovar()` para restaurar a sessão; estados `carregando`, `autenticado`, `desconectado` e `indisponivel`; renova a cada 14 minutos. Rotas: `/login` e `/` (dashboard).
-- `src/components/`: cards, gráficos, mapa e tabela do TailAdmin com **dados fictícios**.
+Estrutura atual de `src/` (alias `@/`):
+
+| Pasta | Conteúdo |
+| --- | --- |
+| `app/` | `main.tsx` (entrada) e `aplicacao.tsx` (sessão e rotas) |
+| `funcionalidades/<contexto>/` | código de cada funcionalidade; hoje `autenticacao/sessao.ts` e `inicio/demonstracao/` |
+| `compartilhados/` | componentes, layouts e cliente HTTP usados por mais de uma funcionalidade (criada a partir da F3/F4) |
+| `estilos/` | `global.css` (Tailwind, fontes, CSS de bibliotecas) |
+| `recursos/` | fontes e ícones |
+
+- [`src/funcionalidades/autenticacao/sessao.ts`](../apps/web/src/funcionalidades/autenticacao/sessao.ts): cliente da API. Todas as chamadas vão para `/api/...` com `credentials: 'same-origin'`. `renovar()` deduplica chamadas simultâneas e usa `navigator.locks` para serializar renovações entre abas (o servidor rotaciona o cookie a cada renovação).
+- [`src/app/aplicacao.tsx`](../apps/web/src/app/aplicacao.tsx): ao abrir, tenta `renovar()` para restaurar a sessão; estados `carregando`, `autenticado`, `desconectado` e `indisponivel`; renova a cada 14 minutos. Rotas: `/login` e `/` (dashboard).
+- `src/funcionalidades/inicio/demonstracao/`: cards, gráficos, mapa e tabela do TailAdmin com **dados fictícios**, até a página inicial real (F9).
 - Em desenvolvimento, o Vite faz proxy de `/api` para `http://127.0.0.1:${PORTA}`, removendo o prefixo. Em produção, o servidor web precisa fazer o mesmo e servir `index.html` nas rotas da SPA.
 
 Hoje a web usa só o cookie de renovação; o `accessToken` retornado ainda não é guardado nem enviado a outras rotas.
@@ -290,7 +300,7 @@ Hoje a web usa só o cookie de renovação; o `accessToken` retornado ainda não
 | --- | --- | --- |
 | `modulos` | `modulos/test/modulos/**` | unitários de objetos de valor, entidades e casos de uso, com repositórios falsos (`vi.fn`); `vitest run --coverage` |
 | `backend` | `apps/backend/test/**` | rotas testadas com `app.inject` sobre o app real (`construirAppTeste`, que injeta repositório de usuários e hash de senha falsos e `SessaoMemoria`), com os testes separados em `autenticacao/`, `usuarios/`, `sessoes/`, `saude/` e `compartilhados/`; testes de integração com PostgreSQL (repositórios de usuários e de sessões, incluindo a rotação concorrente do refresh token) só rodam com `TESTAR_POSTGRES=1`. O `vitest.config.mts` externaliza `modulos/dist` e `apps/bd/dist` (`server.deps.external`): sem isso, o Vite carregaria uma segunda cópia das classes do domínio e do Prisma, e `instanceof` falharia nos testes. Os testes de integração usam usuários e datas próprios (sessões no ano 2000) e apagam o que criam |
-| `web` | `apps/web/test/**` | cliente de sessão com `fetch` simulado |
+| `web` | `apps/web/test/**` (espelha `src/`) | Vitest com `jsdom`; telas testadas com Testing Library e a API simulada pelo MSW (`test/suporte/servidor-api.ts`, que falha em requisição sem resposta registrada); `test/configuracao.ts` liga os matchers do `jest-dom`, o MSW e a limpeza entre testes. O `vitest.config.ts` reaproveita o `vite.config.ts` (alias e plugins) |
 
 Regras do [`AGENTS.md`](../AGENTS.md): a descrição de todo teste começa com **"Deve"**, e cada teste verifica uma única regra.
 

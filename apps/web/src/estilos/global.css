@@ -4,7 +4,7 @@
 
 @font-face {
   font-family: Satoshi;
-  src: url('./fonts/Satoshi-Variable.woff2') format('woff2');
+  src: url('../recursos/fontes/Satoshi-Variable.woff2') format('woff2');
   font-weight: 300 900;
   font-display: swap;
 }
@@ -308,10 +308,10 @@ input[type=search]::-webkit-search-cancel-button {
   background-size: 20px;
 }
 .custom-input-date-1::-webkit-calendar-picker-indicator {
-  background-image: url(./images/icon/icon-calendar.svg);
+  background-image: url(../recursos/icones/icone-calendario.svg);
 }
 .custom-input-date-2::-webkit-calendar-picker-indicator {
-  background-image: url(./images/icon/icon-arrow-down.svg);
+  background-image: url(../recursos/icones/icone-seta-baixo.svg);
 }
 
 [x-cloak] {

@@ -1,0 +1,249 @@
+# Plano de ação — front-end (`apps/web`)
+
+> **Status: em andamento.** F1 concluída em 18/12/2026. As decisões D1–D3 e as perguntas em aberto precisam ser confirmadas antes da F2.
+
+Objetivo: transformar o `apps/web` (hoje um protótipo com login e um dashboard de dados fictícios em um único `App.tsx`) na aplicação web do Soluna, usando o TailAdmin como base visual com a identidade do Soluna, cobrindo tudo o que a API já oferece (sessão, perfil e gestão de usuários) e separando **lógica**, **página (marcação)** e **estilo** em arquivos distintos.
+
+Cada tarefa é entregue em **um commit** (Conventional Commits, escopo `web`), com testes cuja descrição começa com "Deve", e com `npm test`, `npm run typecheck` e `npm run build` passando na raiz.
+
+## Situação atual
+
+- `apps/web`: React 18, React Router 7, Vite 4, Tailwind 3, ApexCharts. Tudo em [`App.tsx`](../apps/web/src/App.tsx) (login, dashboard, guarda de rotas, renovação a cada 14 min) e [`sessao.ts`](../apps/web/src/sessao.ts) (cliente da API).
+- `src/components/`: 9 componentes do TailAdmin em `.jsx` com dados fictícios.
+- O `accessToken` devolvido pela API é descartado: nenhuma rota protegida (perfil, usuários) é chamada ainda.
+- Classes Tailwind escritas direto no JSX, com as cores originais do TailAdmin (`primary: #3C50E0`).
+- Versões desalinhadas: o `apps/web` usa Vite 4 e `@vitejs/plugin-react` 3, enquanto o Vitest 5 da raiz traz o Vite 8.
+- `tailadmin-template/` (TailAdmin React **Pro** 1.0.5, ~280 arquivos, JSX) está na raiz, fora do Git.
+
+## Arquitetura proposta
+
+### Princípio: três papéis, três arquivos
+
+| Papel | Sufixo | Pode | Não pode |
+| --- | --- | --- | --- |
+| **Lógica** | `.logica.ts` (hook `useXxx`) | estado, efeitos, handlers, chamar `.api.ts`, traduzir erros, validar | JSX, classes CSS |
+| **Página / componente (marcação)** | `.pagina.tsx` / `.componente.tsx` | JSX, acessibilidade, chamar **um** hook de lógica, compor componentes | `fetch`, regras, `useState` de regra, strings de classe longas |
+| **Estilo** | `.estilos.ts` | classes Tailwind organizadas por parte e por variante (`tailwind-variants`) | lógica, JSX |
+| Acesso à API | `.api.ts` | chamar o cliente HTTP, tipar entrada e saída | estado de tela |
+
+Exemplo — tela de login:
+
+```
+funcionalidades/autenticacao/login/
+├── login.pagina.tsx     ← só marcação: <form>, <Campo>, <Botao>, <Alerta>
+├── login.logica.ts      ← useLogin(): campos, enviar(), erro, enviando
+└── login.estilos.ts     ← estilosLogin = tv({ slots: { painel, marca, formulario, ... } })
+```
+
+```tsx
+// login.pagina.tsx
+export function PaginaLogin() {
+  const { campos, erro, enviando, enviar } = useLogin()
+  const s = estilosLogin()
+  return <main className={s.pagina()}>…</main>
+}
+```
+
+A **identidade visual** não fica nos `.estilos.ts`: eles usam só **tokens semânticos** (`primaria`, `superficie`, `texto-suave`, `borda`, `perigo`...) definidos uma vez em `tailwind.config` e em variáveis CSS (`--cor-primaria`), o que permite trocar a marca ou ligar o tema escuro sem tocar nas telas.
+
+### Estrutura de pastas
+
+Por funcionalidade, espelhando os contextos do domínio e do backend (`autenticacao`, `usuarios`, `sessoes`):
+
+```
+apps/web/src/
+├── app/
+│   ├── main.tsx                 ponto de entrada
+│   ├── rotas.tsx                tabela de rotas (lazy por página)
+│   └── provedores.tsx           Router, QueryClient, Sessão, Tema
+├── compartilhados/
+│   ├── api/
+│   │   ├── cliente-http.ts      fetch + Bearer + renovação automática em 401
+│   │   ├── erro-api.ts          ErroApi { status, codigo, mensagem }
+│   │   └── mensagens-erro.ts    codigo da API → texto para a pessoa
+│   ├── componentes/             UI base vinda do TailAdmin, cada um com .componente.tsx + .estilos.ts
+│   │   ├── botao/  campo/  alerta/  cartao/  tabela/  modal/  selo/  menu-suspenso/  carregando/
+│   ├── layouts/
+│   │   ├── painel/              barra lateral, cabeçalho, menu do usuário (logica / componente / estilos)
+│   │   └── autenticacao/        layout das telas públicas
+│   └── utilitarios/             formatar-data.ts, ...
+├── funcionalidades/
+│   ├── autenticacao/
+│   │   ├── autenticacao.api.ts  login, renovar, logout
+│   │   ├── sessao.contexto.tsx  estado da sessão, usuário logado, permissão
+│   │   ├── rota-protegida.componente.tsx   exige sessão / exige ADMIN
+│   │   └── login/               .pagina / .logica / .estilos
+│   ├── perfil/                  meus dados, alterar nome, e-mail e senha
+│   ├── usuarios/                listagem, cadastro, permissão, desativação (ADMIN/SUPER)
+│   ├── inicio/                  página inicial após o login
+│   └── erros/                   404, 403, servidor indisponível
+├── estilos/
+│   ├── global.css               @tailwind, fontes, base, CSS de bibliotecas
+│   └── tema.css                 variáveis CSS dos tokens (claro e escuro)
+└── recursos/                    logo, ícones, fontes, imagens
+apps/web/test/                   espelha src/ (ex.: test/funcionalidades/autenticacao/login.logica.test.ts)
+```
+
+Alias `@/` para `src`, como nos outros pacotes.
+
+### Fluxo de dados
+
+```
+.pagina.tsx ──usa──▶ .logica.ts ──usa──▶ TanStack Query ──▶ .api.ts ──▶ cliente-http.ts ──▶ /api
+                         │                                                   │
+                         └── useSessao() ◀── sessao.contexto.tsx ◀───────────┘ (token em memória, renovação)
+```
+
+- **Access token só em memória** (dentro do `cliente-http.ts`), nunca em `localStorage`; o refresh token continua no cookie `httpOnly`.
+- Em `401 TOKEN_INVALIDO`, o cliente chama `renovar()` (já deduplicado e serializado entre abas) e repete a requisição **uma vez**; em `SESSAO_INVALIDA`, encerra a sessão e leva ao login.
+- A renovação periódica de 14 minutos deixa de ser necessária com a renovação sob demanda (pode ficar como renovação antecipada antes de expirar).
+- Permissão do usuário logado (`ADMIN`, `SUPER`, `MEMBRO`) vem de `GET /usuarios/perfil` e controla menu e rotas; a API continua sendo a barreira real.
+- Erros da API (`{ codigo, mensagem }`) viram texto em português num único mapa (`mensagens-erro.ts`); os de campo (`EMAIL_INVALIDO`, `SENHA_ATUAL_INCORRETA`...) aparecem junto ao campo.
+
+### Uso do template TailAdmin
+
+- **Copiar sob demanda**, só o que for usado, convertendo para TypeScript, renomeando em português e separando marcação e estilo. Nada é importado direto de `tailadmin-template/`.
+- O template é a versão **Pro** (paga): continua fora do Git, e o `tailadmin-template.zip` também.
+- Os componentes de demonstração atuais (`CardOne`, `ChartOne`, `MapOne`...) saem quando a página inicial real existir.
+
+### Testes
+
+- Vitest + **Testing Library** + `jsdom` (ou `happy-dom`) + **MSW** para simular a API.
+- `.logica.ts`: testados com `renderHook` — é onde estão as regras.
+- `.pagina.tsx`: testes de comportamento (preencher, enviar, ver erro), não de classes CSS.
+- `.estilos.ts`: sem teste (só classes).
+
+## Decisões (recomendações)
+
+| # | Decisão | Recomendação | Alternativas | Tarefa |
+| --- | --- | --- | --- | --- |
+| D1 | Como separar o estilo | `.estilos.ts` com `tailwind-variants` (variantes e partes tipadas, Tailwind continua gerando só o que é usado) | `.css` por componente com `@apply`; CSS Modules | F1, F3 |
+| D2 | Estado vindo da API | TanStack Query (cache, carregando/erro, `useInfiniteQuery` para o cursor de usuários, invalidação após alterar) | `useEffect` + `useState` à mão | F4 |
+| D3 | Formulários e validação | `react-hook-form`; validar conteúdo reaproveitando os objetos de valor de `@soluna/modulos` (`Email`, `Senha`, `NomeCompleto`) para não duplicar regras | só validação da API; Zod duplicando regras | F6 |
+| D4 | Onde guardar o access token | Em memória, com renovação sob demanda | `localStorage` (exposto a XSS) | F4 |
+| D5 | Versões | **Decidida na F1:** Vite 8, `@vitejs/plugin-react` 6 e React 19 | manter Vite 4 e React 18 | F1 |
+| D6 | Template | Copiar e converter para TSX sob demanda; Pro fora do Git | importar o template inteiro | F3 |
+
+## Ordem e dependências
+
+```
+F1 Fundação ─▶ F2 Identidade visual ─▶ F3 Componentes base ─▶ F5 Layout e rotas ─▶ F6 Login
+                                                                    ▲                   │
+F4 Cliente HTTP e sessão (depois de F1) ────────────────────────────┘                   ▼
+                                               F7 Perfil ─┬─ F8 Usuários ─┬─ F9 Início ─▶ F10 Erros e acabamento ─▶ F11 Documentação
+```
+
+F4 pode ser feita em paralelo com F2 e F3 (não toca em estilos). F7, F8 e F9 são independentes entre si depois de F6.
+
+---
+
+## F1 — Fundação do pacote
+
+- Criar a estrutura de pastas acima e o alias `@/`.
+- Alinhar versões (D5) e instalar `tailwind-variants`, Testing Library, `jsdom` e MSW.
+- `tsconfig.test.json` incluindo `test/` e script `typecheck` no pacote (o pipeline do Turborepo já chama `typecheck`).
+- Mover `main.tsx` para `app/` e o CSS para `estilos/global.css`, sem mudar comportamento.
+
+**Testes:** os atuais de sessão continuam passando com a nova configuração.
+**Commit:** `chore(web): estruturar pastas, alinhar dependencias e configurar testes`
+
+**Como foi feito:**
+- D5 resolvida com **React 19**: a raiz do monorepo já instala o React 19 (dependência do Prisma Studio), e a Testing Library, instalada na raiz, carregaria essa cópia enquanto a aplicação usava o React 18 — duas cópias do React quebram os hooks nos testes. Vite 4 → 8 e `@vitejs/plugin-react` 3 → 6.
+- `App.tsx` virou `app/aplicacao.tsx`, `sessao.ts` foi para `funcionalidades/autenticacao/`, os componentes de demonstração (com o mapa e as imagens) para `funcionalidades/inicio/demonstracao/`, a fonte e os ícones para `recursos/`. As pastas de `compartilhados/` nascem com as tarefas que as usam.
+- O `tsconfig.json` passou a ter `noUncheckedIndexedAccess` e `exactOptionalPropertyTypes`, como os outros pacotes.
+- `vitest.config.ts` reaproveita o `vite.config.ts`; ambiente `jsdom`; `test/configuracao.ts` liga o `jest-dom`, o MSW (`onUnhandledFrame: 'error'`, nome da opção no MSW 3) e a limpeza entre testes.
+- Novos testes da tela atual, para proteger as próximas refatorações: Deve levar ao login quem abre o painel sem sessão; Deve informar e-mail ou senha inválidos quando o login é recusado; Deve oferecer nova tentativa quando o servidor não responde ao restaurar a sessão.
+- O build avisa que o pacote JavaScript passa de 500 kB (ApexCharts e o mapa da demonstração); resolve-se com o carregamento sob demanda da F5 e a remoção da demonstração na F9.
+
+## F2 — Identidade visual (tokens)
+
+- Substituir a paleta do TailAdmin por tokens semânticos (`primaria`, `secundaria`, `superficie`, `fundo`, `texto`, `texto-suave`, `borda`, `sucesso`, `alerta`, `perigo`) em variáveis CSS (`estilos/tema.css`) ligadas ao `tailwind.config`.
+- Fonte, logotipo, favicon, raio das bordas e sombras do Soluna.
+- Tema escuro (classe `dark`), se confirmado.
+- Remover do `tailwind.config` o que não for usado (a lista de espaçamentos e animações do template é enorme).
+
+**Pronto quando:** nenhuma cor em hexadecimal aparece fora de `tema.css`.
+**Commit:** `feat(web): aplicar identidade visual do soluna`
+
+## F3 — Componentes base (a partir do TailAdmin)
+
+- `Botao` (primário, secundário, perigo, carregando), `Campo` (rótulo, erro, ajuda; texto, e-mail, senha com mostrar/ocultar), `Selecao`, `Alerta`, `Cartao`, `Tabela`, `Modal` (com foco preso e `Esc`), `Confirmacao`, `Selo` (permissão/situação), `MenuSuspenso`, `Carregando`, `Notificacao` (toast).
+- Cada um com `.componente.tsx` + `.estilos.ts`; lógica própria (ex.: modal) em `.logica.ts`.
+
+**Testes:** Deve associar a mensagem de erro ao campo (`aria-describedby`); Deve fechar o modal com Esc; Deve desabilitar o botão enquanto carrega.
+**Commit:** `feat(web): criar componentes base a partir do tailadmin`
+
+## F4 — Cliente HTTP e sessão
+
+- `cliente-http.ts`: prefixo `/api`, `Authorization: Bearer`, `ErroApi` com `codigo`, renovação e repetição única em `401 TOKEN_INVALIDO`, saída da sessão em `SESSAO_INVALIDA`.
+- `autenticacao.api.ts` (login, renovar, logout) a partir do `sessao.ts` atual.
+- `sessao.contexto.tsx`: restaura a sessão ao abrir, guarda o perfil (`GET /usuarios/perfil`) e expõe `useSessao()` com `usuario`, `ehAdmin`, `entrar`, `sair`.
+- `mensagens-erro.ts` com todos os códigos da API.
+- `QueryClient` em `provedores.tsx`.
+
+**Testes:** Deve enviar o token de acesso nas rotas protegidas; Deve renovar e repetir uma única vez quando o token expira; Deve encerrar a sessão quando a renovação é recusada; Deve traduzir o código de erro da API para a mensagem exibida.
+**Commit:** `feat(web): adicionar cliente http com renovacao automatica da sessao`
+
+## F5 — Layouts e rotas
+
+- `LayoutPainel` (barra lateral recolhível, cabeçalho, menu do usuário com "Meu perfil" e "Sair") e `LayoutAutenticacao`, a partir do `DefaultLayout`, `Sidebar`, `Header` e `DropdownUser` do template.
+- `rotas.tsx` com carregamento sob demanda e `RotaProtegida` (sessão) / `RotaAdministrador` (ADMIN ou SUPER).
+- Menu montado a partir de uma lista de itens com a permissão exigida.
+
+**Testes:** Deve levar ao login quem não tem sessão; Deve esconder o menu de usuários de quem é MEMBRO; Deve mostrar a página 403 para MEMBRO em rota de administrador.
+**Commit:** `feat(web): criar layouts do painel e rotas protegidas`
+
+## F6 — Login
+
+- Refazer a tela no padrão pagina/logica/estilos com o visual do Soluna.
+- Mensagens para `CREDENCIAIS_INVALIDAS`, `MUITAS_TENTATIVAS` (usando o `retry-after`) e servidor indisponível.
+- Voltar para a página que a pessoa tentou abrir antes do login.
+
+**Testes:** Deve mostrar "E-mail ou senha inválidos" para credenciais recusadas; Deve informar quanto tempo esperar após muitas tentativas; Deve voltar para a página pedida depois de entrar.
+**Commit:** `feat(web): refazer tela de login no padrao da aplicacao`
+
+## F7 — Meu perfil
+
+- Ver os próprios dados; alterar nome; alterar e-mail (pede a senha atual); alterar senha (senha atual + nova + confirmação), avisando que as outras sessões serão encerradas.
+
+**Testes:** Deve atualizar o nome exibido no cabeçalho após alterar; Deve mostrar o erro no campo de senha atual quando a API responde `SENHA_ATUAL_INCORRETA`; Deve exigir que a confirmação seja igual à nova senha.
+**Commit:** `feat(web): adicionar pagina de perfil`
+
+## F8 — Gestão de usuários (ADMIN/SUPER)
+
+- Listagem com paginação por cursor ("carregar mais"), selos de permissão e situação.
+- Cadastrar usuário (nome, e-mail, senha inicial, permissão ADMIN/MEMBRO).
+- Alterar permissão e desativar (com confirmação); ações bloqueadas para o SUPER e para usuários desativados, como na API.
+
+**Testes:** Deve carregar a próxima página usando o cursor recebido; Deve oferecer só ADMIN e MEMBRO no cadastro; Deve pedir confirmação antes de desativar; Deve atualizar a lista após alterar a permissão.
+**Commit:** `feat(web): adicionar gestao de usuarios`
+
+## F9 — Página inicial
+
+- Substituir o dashboard fictício pelo conteúdo definido (ver perguntas). Remover `components/` de demonstração e dependências que deixarem de ser usadas (ApexCharts, jsvectormap).
+
+**Commit:** `feat(web): substituir dashboard de demonstracao pela pagina inicial`
+
+## F10 — Erros e acabamento
+
+- Páginas 404, 403 e "servidor indisponível" (usando `GET /saude`), tela de carregamento inicial, título da aba por página, responsividade e revisão de acessibilidade (teclado, foco, contraste).
+
+**Commit:** `feat(web): adicionar paginas de erro e revisar acessibilidade`
+
+## F11 — Documentação
+
+- Atualizar a seção "Web" do [ARQUITETURA.md](ARQUITETURA.md) e o README do `apps/web`; criar a skill `.claude/skills/pagina/SKILL.md` com o passo a passo para criar uma página no padrão pagina/logica/estilos.
+
+**Commit:** `docs(web): documentar arquitetura do front-end`
+
+## Perguntas em aberto
+
+1. **Identidade visual:** quais são as cores (primária, secundária, neutras), a fonte e o logotipo do Soluna? Existe manual de marca, Figma ou referência?
+2. **Tema escuro:** a aplicação terá tema escuro (o TailAdmin já suporta)?
+3. **Página inicial:** o que a pessoa vê depois de entrar? Não há dados de negócio na API ainda — uma tela de boas-vindas basta por enquanto, ou há indicadores planejados?
+4. **Escopo de negócio:** além de perfil e usuários, quais módulos o Soluna terá (para prever menu e rotas)?
+5. **Estilo (D1):** de acordo com `.estilos.ts` + `tailwind-variants`, ou prefere arquivos `.css` com `@apply`?
+6. **Bibliotecas (D2/D3):** de acordo com TanStack Query, `react-hook-form` e reaproveitar os objetos de valor do domínio na validação?
+7. **Responsividade/público:** a web será usada em celular também, ou o celular fica só com o `apps/mobile`?
+8. **Licença do template:** a licença do TailAdmin Pro permite uso neste projeto, e ele deve continuar fora do Git?
+9. **Funcionalidades que dependem da API:** recuperar senha ("esqueci a senha"), reativar usuário e editar dados de outro usuário não existem no backend. Entram no escopo agora?

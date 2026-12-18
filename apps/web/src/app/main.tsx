@@ -1,9 +1,9 @@
 import React from 'react'
 import ReactDOM from 'react-dom/client'
 import { BrowserRouter } from 'react-router-dom'
-import App from './App'
-import './index.css'
+import Aplicacao from '@/app/aplicacao'
+import '@/estilos/global.css'
 
 ReactDOM.createRoot(document.getElementById('root')!).render(
-  <BrowserRouter><App /></BrowserRouter>,
+  <BrowserRouter><Aplicacao /></BrowserRouter>,
 )
