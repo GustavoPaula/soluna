@@ -5,7 +5,12 @@
     "types": ["vite/client", "node", "@testing-library/jest-dom/vitest"],
     "paths": {
       "@/test/*": ["./test/*"],
-      "@/*": ["./src/*"]
+      "@/*": ["./src/*"],
+      // A raiz tem @types/react 18 (do Prisma Studio): força as bibliotecas de teste a usar os tipos do React 19 da web.
+      "react": ["./node_modules/@types/react"],
+      "react/*": ["./node_modules/@types/react/*"],
+      "react-dom": ["./node_modules/@types/react-dom"],
+      "react-dom/*": ["./node_modules/@types/react-dom/*"]
     }
   },
   "include": ["src", "test", "vite.config.ts", "vitest.config.ts"]

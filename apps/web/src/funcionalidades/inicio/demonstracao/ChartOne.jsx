@@ -1,5 +1,8 @@
 import React, { Component } from 'react';
-import ReactApexChart from 'react-apexcharts'
+import moduloApexChart from 'react-apexcharts'
+
+// Pacote CommonJS antigo: o Vite 8 entrega o módulo inteiro em vez do componente.
+const ReactApexChart = moduloApexChart.default ?? moduloApexChart
 
 class ChartOne extends Component {
   constructor(props) {

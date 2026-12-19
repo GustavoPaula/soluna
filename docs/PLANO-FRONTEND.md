@@ -1,6 +1,6 @@
 # Plano de ação — front-end (`apps/web`)
 
-> **Status: em andamento.** F1 a F4 concluídas em 18/12/2026. Próxima: F5.
+> **Status: em andamento.** F1 a F5 concluídas em 18/12/2026. Próxima: F6.
 
 Objetivo: transformar o `apps/web` (hoje um protótipo com login e um dashboard de dados fictícios em um único `App.tsx`) na aplicação web do Soluna, usando o TailAdmin como base visual com a identidade do Soluna, cobrindo tudo o que a API já oferece (sessão, perfil e gestão de usuários) e separando **lógica**, **página (marcação)** e **estilo** em arquivos distintos.
 
@@ -71,7 +71,7 @@ apps/web/src/
 │   ├── autenticacao/
 │   │   ├── autenticacao.api.ts  login, renovar, logout
 │   │   ├── sessao.logica.ts     estado da sessão, usuário logado, permissão; sessao.componente.tsx (provedor)
-│   │   ├── rota-protegida.componente.tsx   exige sessão / exige ADMIN
+│   │   ├── rotas-sessao.componente.tsx     RotaProtegida, RotaPublica, RotaAdministrador
 │   │   └── login/               .pagina / .logica / .estilos
 │   ├── perfil/                  meus dados, alterar nome, e-mail e senha
 │   ├── usuarios/                listagem, cadastro, permissão, desativação (ADMIN/SUPER)
@@ -244,6 +244,18 @@ F4 pode ser feita em paralelo com F2 e F3 (não toca em estilos). F7, F8 e F9 s�
 
 **Testes:** Deve levar ao login quem não tem sessão; Deve esconder o menu de usuários de quem é MEMBRO; Deve mostrar a página 403 para MEMBRO em rota de administrador.
 **Commit:** `feat(web): criar layouts do painel e rotas protegidas`
+
+**Como foi feito:**
+- `app/rotas.tsx`: tabela de rotas. Cada página é carregada sob demanda (`lazy`, um arquivo JS por página); os layouts e as guardas ficam no pacote principal, que caiu de 1.104 kB para 398 kB porque a demonstração com gráficos e mapa só baixa na página inicial. A vitrine saiu do `main.tsx` para cá (continua só em desenvolvimento). O `aplicacao.tsx` foi removido.
+- Guardas em `funcionalidades/autenticacao/rotas-sessao.componente.tsx`: `RotaProtegida` (sem sessão → `/login`), `RotaPublica` (login; com sessão → `/`) e `RotaAdministrador` (MEMBRO vê "Acesso negado" no próprio painel, sem mudar o endereço). Enquanto a sessão é verificada aparece "Verificando sua sessão..."; servidor fora do ar mostra "Servidor indisponível" com "Tentar novamente".
+- `compartilhados/layouts/painel/`: barra lateral fixa em telas grandes e gaveta no celular (botão "Abrir menu", fecha com Esc, clique fora ou ao escolher um item; fechada, não existe no DOM e não recebe foco), link "Pular para o conteúdo", cabeçalho com a marca no celular e o menu da conta (iniciais + nome; "Meu perfil" e "Sair"; erro ao sair vira notificação). O menu vem de `itens-navegacao.ts` (`somenteAdministrador`), filtrado por `itensVisiveis`. Cada layout tem o próprio `Suspense`, então a barra e o cabeçalho ficam enquanto a página carrega.
+- `compartilhados/layouts/autenticacao/`: painel da marca + `<Outlet/>`. O login foi para `funcionalidades/autenticacao/login/` (pagina/logica/estilos, já com `Campo`, `CampoSenha`, `Alerta` e `Botao`); a F6 troca a lógica pelo react-hook-form e acrescenta a volta à página pedida.
+- Componentes novos: `Icone` (traços dos Heroicons; só os que usamos), `CabecalhoPagina` (`h1`, descrição, ações) e `TelaMensagem` (404, 403, servidor indisponível); `useTituloDocumento` põe "<página> | Soluna" na aba.
+- Páginas provisórias "em construção" para `/perfil` (F7) e `/usuarios` (F8); `/` mostra a demonstração até a F9; endereço desconhecido mostra 404 dentro do painel.
+- O `react-apexcharts` 1.4 (CommonJS antigo) chegava ao Vite 8 como objeto e quebrava a demonstração; os três gráficos agora usam `moduloApexChart.default ?? moduloApexChart`. O problema já existia, mas só apareceu ao abrir o painel no navegador.
+- `tsconfig.test.json` mapeia `react` e `react-dom` para os tipos da web: a raiz tem `@types/react` 18 (do Prisma Studio) e a Testing Library o pegava.
+- Testes (15 novos, no lugar dos 3 da tela provisória): rotas (login sem sessão, início com sessão, entrar pelo login, credenciais recusadas, servidor indisponível, menu por permissão, acesso negado, usuários para administradores, 404, perfil e sair pelo menu, falha ao sair) e layout (iniciais, filtro do menu, gaveta com Esc, item ativo). A página inicial é simulada nos testes de rotas, porque os gráficos da demonstração não rodam no jsdom.
+- Conferido no navegador sem senha: com o backend desligado, as respostas da API foram simuladas na página antes de "Tentar novamente". Vistos painel em tela grande e celular (gaveta), menu da conta, página inicial com a demonstração, 404 e sair até o login. A visão de MEMBRO ficou só nos testes.
 
 ## F6 — Login
 

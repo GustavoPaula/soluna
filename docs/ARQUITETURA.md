@@ -281,9 +281,9 @@ Estrutura atual de `src/` (alias `@/`):
 
 | Pasta | Conteúdo |
 | --- | --- |
-| `app/` | `main.tsx` (entrada), `provedores.tsx` (consultas, notificações e sessão), `cliente-consultas.ts` (QueryClient) e `aplicacao.tsx` (telas provisórias e rotas) |
-| `funcionalidades/<contexto>/` | código de cada funcionalidade; hoje `autenticacao/` (API e sessão), `perfil/` (API), `vitrine/` e `inicio/demonstracao/` |
-| `compartilhados/` | código usado por mais de uma funcionalidade: `api/` (cliente HTTP, `ErroApi`, mensagens de erro), `componentes/` (UI base, exportada por `index.ts`) e `estilos/variantes.ts` (o `tv` do projeto); layouts chegam na F5 |
+| `app/` | `main.tsx` (entrada), `rotas.tsx` (tabela de rotas, páginas sob demanda), `provedores.tsx` (consultas, notificações e sessão) e `cliente-consultas.ts` (QueryClient) |
+| `funcionalidades/<contexto>/` | código de cada funcionalidade; hoje `autenticacao/` (API, sessão, guardas de rota e login), `perfil/`, `usuarios/`, `inicio/` (com a `demonstracao/`), `erros/` (404, 403, servidor indisponível) e `vitrine/` |
+| `compartilhados/` | código usado por mais de uma funcionalidade: `api/` (cliente HTTP, `ErroApi`, mensagens de erro), `componentes/` (UI base, exportada por `index.ts`), `layouts/` (`painel/` e `autenticacao/`) e `estilos/variantes.ts` (o `tv` do projeto) |
 | `estilos/` | `tema.css` (cores da marca em variáveis CSS, só tema claro por enquanto: único lugar com valores de cor) e `global.css` (Tailwind, fonte, CSS de bibliotecas) |
 | `recursos/` | fontes e ícones |
 
@@ -294,7 +294,8 @@ Estrutura atual de `src/` (alias `@/`):
 - [`cliente-http.ts`](../apps/web/src/compartilhados/api/cliente-http.ts): toda chamada à API passa por `requisitar()`, em `/api/...` com `credentials: 'same-origin'`. O **token de acesso fica só em memória** e vai em `Authorization: Bearer`; quando a API responde `401 TOKEN_INVALIDO`, o cliente renova com o cookie e repete a requisição uma vez. A renovação é deduplicada e serializada entre abas com `navigator.locks` (o servidor troca o cookie a cada renovação). Se a sessão não vale mais, `aoEncerrarSessao` avisa a sessão, que volta ao login.
 - Erros: `ErroApi` (`status`, `codigo`, `tentarEmSegundos`) e `mensagemDeErro()` em [`mensagens-erro.ts`](../apps/web/src/compartilhados/api/mensagens-erro.ts), o único lugar que transforma erro em texto de tela.
 - Sessão: [`sessao.logica.ts`](../apps/web/src/funcionalidades/autenticacao/sessao.logica.ts) expõe `useSessao()` com `estado` (`verificando`, `autenticada`, `encerrada`, `indisponivel`), `usuario` (perfil de `GET /usuarios/perfil`, consulta `['sessao', 'perfil']` do TanStack Query), `ehAdministrador`, `entrar`, `sair` e `tentarNovamente`.
-- [`src/app/aplicacao.tsx`](../apps/web/src/app/aplicacao.tsx): login e dashboard provisórios sobre `useSessao()`. Rotas: `/login` e `/` (dashboard).
+- Rotas ([`rotas.tsx`](../apps/web/src/app/rotas.tsx)): `/login` (`RotaPublica` + `LayoutAutenticacao`); `/`, `/perfil` e `/usuarios` (`RotaProtegida` + `LayoutPainel`; `/usuarios` também em `RotaAdministrador`); qualquer outro endereço mostra 404 no painel. Cada página é um `default export` carregado com `lazy`.
+- Menu do painel: [`itens-navegacao.ts`](../apps/web/src/compartilhados/layouts/painel/itens-navegacao.ts); item com `somenteAdministrador` aparece só para ADMIN e SUPER, e a rota correspondente fica dentro de `RotaAdministrador`. Esconder no front não protege nada: a API é quem recusa.
 - `src/funcionalidades/inicio/demonstracao/`: cards, gráficos, mapa e tabela do TailAdmin com **dados fictícios**, até a página inicial real (F9).
 - Em desenvolvimento, o Vite faz proxy de `/api` para `http://127.0.0.1:${PORTA}`, removendo o prefixo. Em produção, o servidor web precisa fazer o mesmo e servir `index.html` nas rotas da SPA.
 
