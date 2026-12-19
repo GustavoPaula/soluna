@@ -20,13 +20,11 @@ function arquivosDe(pasta: string): string[] {
 }
 
 describe('Tema', () => {
-  test('Deve definir no tema claro e no escuro toda cor usada pelo Tailwind', () => {
+  test('Deve definir no tema toda cor usada pelo Tailwind', () => {
     const usadas = Object.values(configuracao.theme.colors).flatMap((valor) => valor.match(/--cor-([a-z-]+)/)?.[1] ?? [])
     expect(usadas.length).toBeGreaterThan(0)
-    for (const seletor of [':root', '.dark']) {
-      const definidas = variaveisDoBloco(seletor)
-      expect(usadas.filter((nome) => !definidas.has(nome)), seletor).toEqual([])
-    }
+    const definidas = variaveisDoBloco(':root')
+    expect(usadas.filter((nome) => !definidas.has(nome))).toEqual([])
   })
 
   test('Deve manter as cores em hexadecimal só no tema', () => {

@@ -5,16 +5,6 @@
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
     <title>Soluna</title>
-    <script>
-      // Aplica o tema antes da primeira pintura, para a tela não piscar em claro no tema escuro.
-      // Preferência salva em localStorage ('soluna-tema': 'claro' | 'escuro'); sem ela, segue o sistema.
-      ;(function () {
-        var salvo = null
-        try { salvo = localStorage.getItem('soluna-tema') } catch (e) {}
-        var escuro = salvo ? salvo === 'escuro' : window.matchMedia('(prefers-color-scheme: dark)').matches
-        document.documentElement.classList.toggle('dark', escuro)
-      })()
-    </script>
   </head>
   <body>
     <div id="root"></div>

@@ -6,12 +6,13 @@ const cor = (nome) => `rgb(var(--cor-${nome}) / <alpha-value>)`
 /** @type {import('tailwindcss').Config} */
 module.exports = {
   content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
+  // Só tema claro por enquanto. 'class' (e nenhuma classe dark aplicada) impede que as classes dark: da demonstração sigam o sistema.
   darkMode: 'class',
   theme: {
     fontFamily: {
       satoshi: ['Satoshi', ...defaultTheme.fontFamily.sans],
     },
-    // Só tokens semânticos: os valores ficam em tema.css (claro e escuro).
+    // Só tokens semânticos: os valores ficam em tema.css.
     colors: {
       current: 'currentColor',
       transparent: 'transparent',
@@ -25,6 +26,7 @@ module.exports = {
       'sobre-primaria-suave': cor('sobre-primaria-suave'),
       'sobre-destaque': cor('sobre-destaque'),
       'sobre-suave': cor('sobre-suave'),
+      'sobre-perigo': cor('sobre-perigo'),
       fundo: cor('fundo'),
       superficie: cor('superficie'),
       borda: cor('borda'),

@@ -1,6 +1,6 @@
 # Plano de ação — front-end (`apps/web`)
 
-> **Status: em andamento.** F1 e F2 concluídas em 18/12/2026. As decisões D1–D3 precisam ser confirmadas antes da F3.
+> **Status: em andamento.** F1, F2 e F3 concluídas em 18/12/2026. Próximas: F4 e depois F5.
 
 Objetivo: transformar o `apps/web` (hoje um protótipo com login e um dashboard de dados fictícios em um único `App.tsx`) na aplicação web do Soluna, usando o TailAdmin como base visual com a identidade do Soluna, cobrindo tudo o que a API já oferece (sessão, perfil e gestão de usuários) e separando **lógica**, **página (marcação)** e **estilo** em arquivos distintos.
 
@@ -44,7 +44,7 @@ export function PaginaLogin() {
 }
 ```
 
-A **identidade visual** não fica nos `.estilos.ts`: eles usam só **tokens semânticos** (`primaria`, `superficie`, `texto-suave`, `borda`, `perigo`...) definidos uma vez em `tailwind.config` e em variáveis CSS (`--cor-primaria`), o que permite trocar a marca ou ligar o tema escuro sem tocar nas telas.
+A **identidade visual** não fica nos `.estilos.ts`: eles usam só **tokens semânticos** (`primaria`, `superficie`, `texto-suave`, `borda`, `perigo`...) definidos uma vez em `tailwind.config` e em variáveis CSS (`--cor-primaria`), o que permite trocar a marca (ou, no futuro, ligar um tema escuro) sem tocar nas telas.
 
 ### Estrutura de pastas
 
@@ -55,7 +55,7 @@ apps/web/src/
 ├── app/
 │   ├── main.tsx                 ponto de entrada
 │   ├── rotas.tsx                tabela de rotas (lazy por página)
-│   └── provedores.tsx           Router, QueryClient, Sessão, Tema
+│   └── provedores.tsx           Router, QueryClient, Sessão, Notificações
 ├── compartilhados/
 │   ├── api/
 │   │   ├── cliente-http.ts      fetch + Bearer + renovação automática em 401
@@ -79,7 +79,7 @@ apps/web/src/
 │   └── erros/                   404, 403, servidor indisponível
 ├── estilos/
 │   ├── global.css               @tailwind, fontes, base, CSS de bibliotecas
-│   └── tema.css                 variáveis CSS dos tokens (claro e escuro)
+│   └── tema.css                 variáveis CSS dos tokens (só tema claro por enquanto)
 └── recursos/                    logo, ícones, fontes, imagens
 apps/web/test/                   espelha src/ (ex.: test/funcionalidades/autenticacao/login.logica.test.ts)
 ```
@@ -117,9 +117,9 @@ Alias `@/` para `src`, como nos outros pacotes.
 
 | # | Decisão | Recomendação | Alternativas | Tarefa |
 | --- | --- | --- | --- | --- |
-| D1 | Como separar o estilo | `.estilos.ts` com `tailwind-variants` (variantes e partes tipadas, Tailwind continua gerando só o que é usado) | `.css` por componente com `@apply`; CSS Modules | F1, F3 |
-| D2 | Estado vindo da API | TanStack Query (cache, carregando/erro, `useInfiniteQuery` para o cursor de usuários, invalidação após alterar) | `useEffect` + `useState` à mão | F4 |
-| D3 | Formulários e validação | `react-hook-form`; validar conteúdo reaproveitando os objetos de valor de `@soluna/modulos` (`Email`, `Senha`, `NomeCompleto`) para não duplicar regras | só validação da API; Zod duplicando regras | F6 |
+| D1 | Como separar o estilo | **Confirmada:** `.estilos.ts` com `tailwind-variants` (variantes e partes tipadas, Tailwind continua gerando só o que é usado) | `.css` por componente com `@apply`; CSS Modules | F1, F3 |
+| D2 | Estado vindo da API | **Confirmada:** TanStack Query (cache, carregando/erro, `useInfiniteQuery` para o cursor de usuários, invalidação após alterar) | `useEffect` + `useState` à mão | F4 |
+| D3 | Formulários e validação | **Confirmada:** `react-hook-form`; validar conteúdo reaproveitando os objetos de valor de `@soluna/modulos` (`Email`, `Senha`, `NomeCompleto`) para não duplicar regras | só validação da API; Zod duplicando regras | F6 |
 | D4 | Onde guardar o access token | Em memória, com renovação sob demanda | `localStorage` (exposto a XSS) | F4 |
 | D5 | Versões | **Decidida na F1:** Vite 8, `@vitejs/plugin-react` 6 e React 19 | manter Vite 4 e React 18 | F1 |
 | D6 | Template | Copiar e converter para TSX sob demanda; Pro fora do Git | importar o template inteiro | F3 |
@@ -184,11 +184,12 @@ F4 pode ser feita em paralelo com F2 e F3 (não toca em estilos). F7, F8 e F9 s�
 
   `borda`, o tema escuro e as cores de situação não vieram na paleta: foram derivados dela e podem ser ajustados só em `tema.css`.
 - As variáveis guardam canais RGB (`--cor-primaria: 8 41 30`), e o `tailwind.config` só aponta para elas, aceitando opacidade (`bg-destaque/90`). Com isso, as telas não precisam de `dark:` para cores.
-- **Tema escuro:** um script no `index.html` aplica a classe `dark` antes da primeira pintura, segundo `localStorage['soluna-tema']` (`claro` ou `escuro`) ou, sem ela, segundo o sistema. O botão de troca entra no cabeçalho na F5.
+- **Tema escuro (suspenso — ver abaixo):** um script no `index.html` aplicava a classe `dark` antes da primeira pintura, segundo `localStorage['soluna-tema']` (`claro` ou `escuro`) ou, sem ela, segundo o sistema. 
+- **Atualização (18/12/2026): só tema claro por enquanto.** O bloco `.dark` do `tema.css`, o script do `index.html` e a troca de tema da vitrine foram removidos. A coluna "Escuro" da tabela acima e o valor escuro de `sobre-perigo` (`#08291E`, F3) ficam como referência; o código completo está no commit `6888e35`. Para reativar: devolver o bloco `.dark` (com um valor para cada token), o script e o teste dos dois temas, e incluir a troca de tema na F5. O `darkMode: 'class'` continua no `tailwind.config` para as classes `dark:` da demonstração não seguirem o sistema.
 - Fonte Satoshi mantida. Ainda não há logotipo: a marca é o texto "Soluna" com o ponto em Kiwi, e o favicon (`public/favicon.svg`, sol e lua em Kiwi sobre Floresta) é provisório.
 - `tailwind.config` enxuto: só os tokens, as medidas usadas pelo código e as sombras `padrao` e `cartao`; tamanhos de título renomeados para `titulo-lg|md|sm`. O `global.css` perdeu o CSS de bibliotecas que o projeto não instala (flatpickr, swiper, datatables), e os ícones que só ele usava foram apagados. O CSS final caiu de 37,7 kB para 20,3 kB.
 - Os componentes de demonstração também passaram aos tokens, e os gráficos usam verdes da marca; são a única exceção à regra do hexadecimal (opções do ApexCharts), até a F9.
-- Testes: Deve definir no tema claro e no escuro toda cor usada pelo Tailwind; Deve manter as cores em hexadecimal só no tema.
+- Testes: Deve definir no tema toda cor usada pelo Tailwind (antes, nos dois temas); Deve manter as cores em hexadecimal só no tema.
 - Para a F3: o `tailwind-variants` resolve conflitos de classes pelas regras do Tailwind 4 e trata classes desconhecidas como `text-titulo-md` como cor, o que conflitaria com `text-texto`. Configurar o `twMergeConfig` com os tamanhos de título ao criar os primeiros `.estilos.ts`.
 
 ## F3 — Componentes base (a partir do TailAdmin)
@@ -198,6 +199,19 @@ F4 pode ser feita em paralelo com F2 e F3 (não toca em estilos). F7, F8 e F9 s�
 
 **Testes:** Deve associar a mensagem de erro ao campo (`aria-describedby`); Deve fechar o modal com Esc; Deve desabilitar o botão enquanto carrega.
 **Commit:** `feat(web): criar componentes base a partir do tailadmin`
+
+**Como foi feito:**
+- Componentes em `src/compartilhados/componentes/<nome>/`, exportados por `compartilhados/componentes/index.ts`: `Botao`, `Carregando`, `Selo`, `Alerta`, `Cartao` (variante `institucional` para cards de resumo), `Campo`, `CampoSenha`, `Selecao`, `Tabela` (genérica, com `<caption>` e mensagem de vazio), `Modal`, `Confirmacao`, `MenuSuspenso` e `ProvedorNotificacoes` com `useNotificar()`. Inspirados no visual do TailAdmin, mas escritos do zero em TSX: os do template são telas de demonstração sem comportamento de acessibilidade.
+- Lógica separada onde existe: `campo.logica.ts` (ids de rótulo, ajuda e erro; mostrar senha), `modal.logica.ts` (foco inicial, Tab preso, Esc, clique no fundo, rolagem travada, foco devolvido), `menu-suspenso.logica.ts` (padrão WAI-ARIA de menu: setas, Home, End, Esc, clique fora) e `notificacoes.logica.ts` (fila com tempo de vida e contexto).
+- `compartilhados/estilos/variantes.ts` exporta o `tv` do projeto (e `combinarClasses`), configurado com os nomes próprios do `tailwind.config`: sem isso, `text-titulo-md` seria tratado como cor e descartaria `text-texto`. Todo `.estilos.ts` importa o `tv` daí, não de `tailwind-variants`.
+- `Campo`, `CampoSenha` e `Selecao` repassam `ref` e atributos ao controle (React 19), prontos para o `register` do `react-hook-form`. O `Botao` usa `type="button"` por padrão.
+- No modal, `data-foco-inicial` escolhe o elemento focado ao abrir; a `Confirmacao` usa isso para começar em "Cancelar".
+- Novo token `sobre-perigo` (branco no claro, Floresta no escuro): branco sobre o vermelho do tema escuro tem contraste de 2,9:1. No menu, o item perigoso em foco fica com fundo vermelho cheio, pelo mesmo motivo.
+- `html { scrollbar-gutter: stable }`: a página não pula para o lado quando o modal trava a rolagem.
+- `main.tsx` passou a usar `StrictMode` (efeitos rodam duas vezes em desenvolvimento, o que expõe efeitos sem limpeza) e `ProvedorNotificacoes`.
+- **Vitrine** em `/vitrine` (`funcionalidades/vitrine/`), só em desenvolvimento (`import.meta.env.DEV` com `lazy`; fica fora do build): mostra todos os componentes. Conferida no tema claro (e, antes da suspensão, no escuro).
+- Testes (25 novos): botão carregando e `type` padrão; erro e ajuda associados ao campo; `ref` repassada; mostrar e ocultar senha; opções da seleção; papel do alerta; linhas e vazio da tabela; Esc, Tab preso, foco devolvido e clique no fundo do modal; foco inicial e bloqueio da confirmação; setas, Esc, clique fora e seleção no menu; tempo, fechamento e provedor obrigatório das notificações; regras do `tv`.
+- O JavaScript de produção cresceu de 982 kB para 1.068 kB (o motor de combinação de classes do `tailwind-variants` e os componentes); a divisão por página na F5 e a saída da demonstração na F9 reduzem o pacote inicial.
 
 ## F4 — Cliente HTTP e sessão
 
@@ -265,11 +279,11 @@ F4 pode ser feita em paralelo com F2 e F3 (não toca em estilos). F7, F8 e F9 s�
 ## Perguntas em aberto
 
 1. ~~**Identidade visual**~~ — paleta definida (ver F2). Falta o **logotipo**; até lá, marca em texto e favicon provisório.
-2. ~~**Tema escuro**~~ — sim (ver F2).
+2. ~~**Tema escuro**~~ — suspenso: por enquanto só o tema claro (ver F2).
 3. **Página inicial:** o que a pessoa vê depois de entrar? Não há dados de negócio na API ainda — uma tela de boas-vindas basta por enquanto, ou há indicadores planejados?
 4. **Escopo de negócio:** além de perfil e usuários, quais módulos o Soluna terá (para prever menu e rotas)?
-5. **Estilo (D1):** de acordo com `.estilos.ts` + `tailwind-variants`, ou prefere arquivos `.css` com `@apply`?
-6. **Bibliotecas (D2/D3):** de acordo com TanStack Query, `react-hook-form` e reaproveitar os objetos de valor do domínio na validação?
+5. ~~**Estilo (D1)**~~ — confirmado: `.estilos.ts` + `tailwind-variants`.
+6. ~~**Bibliotecas (D2/D3)**~~ — confirmado: TanStack Query, `react-hook-form` e objetos de valor do domínio na validação.
 7. **Responsividade/público:** a web será usada em celular também, ou o celular fica só com o `apps/mobile`?
 8. **Licença do template:** a licença do TailAdmin Pro permite uso neste projeto, e ele deve continuar fora do Git?
 9. **Funcionalidades que dependem da API:** recuperar senha ("esqueci a senha"), reativar usuário e editar dados de outro usuário não existem no backend. Entram no escopo agora?

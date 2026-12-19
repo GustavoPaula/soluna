@@ -1,6 +1,7 @@
 /*
  * Identidade visual do Soluna: o único lugar com valores de cor.
  * Cada variável guarda os canais RGB (sem rgb()), para o Tailwind aplicar opacidade: bg-primaria/50.
+ * Por enquanto só há o tema claro. Os valores do tema escuro estão no plano do front-end (F2) e no commit 6888e35.
  * Regra 60-30-10: 60% neutros (fundo, superficie), 30% institucional (primaria, secundaria), 10% destaque (Kiwi).
  */
 
@@ -19,6 +20,7 @@
   --cor-sobre-primaria-suave: 197 211 204; /* #C5D3CC */
   --cor-sobre-destaque: 8 41 30; /* #08291E */
   --cor-sobre-suave: 8 41 30; /* #08291E */
+  --cor-sobre-perigo: 255 255 255;
 
   /* Neutros */
   --cor-fundo: 248 250 249; /* #F8FAF9 */
@@ -32,30 +34,4 @@
   --cor-alerta: 180 83 9; /* #B45309 */
   --cor-perigo: 192 57 43; /* #C0392B */
   --cor-informacao: 31 111 168; /* #1F6FA8 */
-}
-
-.dark {
-  color-scheme: dark;
-
-  --cor-primaria: 5 27 20; /* #051B14 navegação um tom abaixo do fundo */
-  --cor-secundaria: 15 82 60; /* #0F523C */
-  --cor-destaque: 139 195 74; /* #8BC34A */
-  --cor-suave: 15 82 60; /* #0F523C */
-  --cor-realce: 139 195 74; /* #8BC34A o Esmeralda some sobre a superfície escura */
-
-  --cor-sobre-primaria: 230 244 239; /* #E6F4EF */
-  --cor-sobre-primaria-suave: 169 194 183; /* #A9C2B7 */
-  --cor-sobre-destaque: 8 41 30; /* #08291E */
-  --cor-sobre-suave: 230 244 239; /* #E6F4EF */
-
-  --cor-fundo: 8 41 30; /* #08291E Verde Floresta Profundo como fundo */
-  --cor-superficie: 13 53 40; /* #0D3528 */
-  --cor-borda: 26 74 58; /* #1A4A3A */
-  --cor-texto: 230 244 239; /* #E6F4EF */
-  --cor-texto-suave: 157 179 169; /* #9DB3A9 */
-
-  --cor-sucesso: 139 195 74; /* #8BC34A */
-  --cor-alerta: 245 176 65; /* #F5B041 */
-  --cor-perigo: 240 113 103; /* #F07167 */
-  --cor-informacao: 125 185 232; /* #7DB9E8 */
 }

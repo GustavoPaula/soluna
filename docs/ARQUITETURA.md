@@ -283,12 +283,14 @@ Estrutura atual de `src/` (alias `@/`):
 | --- | --- |
 | `app/` | `main.tsx` (entrada) e `aplicacao.tsx` (sessão e rotas) |
 | `funcionalidades/<contexto>/` | código de cada funcionalidade; hoje `autenticacao/sessao.ts` e `inicio/demonstracao/` |
-| `compartilhados/` | componentes, layouts e cliente HTTP usados por mais de uma funcionalidade (criada a partir da F3/F4) |
-| `estilos/` | `tema.css` (cores da marca em variáveis CSS, tema claro e escuro: único lugar com valores de cor) e `global.css` (Tailwind, fonte, CSS de bibliotecas) |
+| `compartilhados/` | código usado por mais de uma funcionalidade: `componentes/` (UI base, exportada por `index.ts`) e `estilos/variantes.ts` (o `tv` do projeto); layouts e cliente HTTP chegam na F4/F5 |
+| `estilos/` | `tema.css` (cores da marca em variáveis CSS, só tema claro por enquanto: único lugar com valores de cor) e `global.css` (Tailwind, fonte, CSS de bibliotecas) |
 | `recursos/` | fontes e ícones |
 
+- **Padrão de arquivos:** cada componente ou página separa marcação (`.componente.tsx` / `.pagina.tsx`), estilo (`.estilos.ts`, com o `tv` de `@/compartilhados/estilos/variantes`) e, quando tem comportamento, lógica (`.logica.ts`, hooks sem JSX). Exemplo completo em `compartilhados/componentes/modal/`.
+- **Vitrine:** em desenvolvimento, `/vitrine` mostra todos os componentes base; não entra no build.
 - **Cores:** o `tailwind.config.cjs` só tem tokens semânticos (`primaria`, `secundaria`, `destaque`, `suave`, `realce`, `fundo`, `superficie`, `borda`, `texto`, `texto-suave`, `sobre-*`, `sucesso`, `alerta`, `perigo`, `informacao`), ligados às variáveis de `tema.css`; a paleta e o uso de cada token estão na F2 do [plano do front-end](PLANO-FRONTEND.md). O Kiwi (`destaque`) não é usado como cor de texto. Um teste impede cor em hexadecimal fora de `tema.css` (exceto na demonstração).
-- **Tema escuro:** classe `dark` no `<html>`, aplicada por um script no `index.html` antes da primeira pintura, conforme `localStorage['soluna-tema']` (`claro`/`escuro`) ou a preferência do sistema.
+- **Tema:** só o claro, por enquanto. O tema escuro foi suspenso; os valores e como reativar estão na F2 do plano do front-end.
 - [`src/funcionalidades/autenticacao/sessao.ts`](../apps/web/src/funcionalidades/autenticacao/sessao.ts): cliente da API. Todas as chamadas vão para `/api/...` com `credentials: 'same-origin'`. `renovar()` deduplica chamadas simultâneas e usa `navigator.locks` para serializar renovações entre abas (o servidor rotaciona o cookie a cada renovação).
 - [`src/app/aplicacao.tsx`](../apps/web/src/app/aplicacao.tsx): ao abrir, tenta `renovar()` para restaurar a sessão; estados `carregando`, `autenticado`, `desconectado` e `indisponivel`; renova a cada 14 minutos. Rotas: `/login` e `/` (dashboard).
 - `src/funcionalidades/inicio/demonstracao/`: cards, gráficos, mapa e tabela do TailAdmin com **dados fictícios**, até a página inicial real (F9).
