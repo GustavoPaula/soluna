@@ -1,6 +1,7 @@
-import { useEffect, useState, type FormEvent } from 'react'
+import { useState, type FormEvent } from 'react'
 import { Navigate, Route, Routes, useNavigate } from 'react-router-dom'
-import { ErroApi, login, logout, renovar } from '@/funcionalidades/autenticacao/sessao'
+import { mensagemDeErro } from '@/compartilhados/api/mensagens-erro'
+import { useSessao } from '@/funcionalidades/autenticacao/sessao.logica'
 import CardOne from '@/funcionalidades/inicio/demonstracao/CardOne'
 import CardTwo from '@/funcionalidades/inicio/demonstracao/CardTwo'
 import CardThree from '@/funcionalidades/inicio/demonstracao/CardThree'
@@ -11,9 +12,10 @@ import ChartThree from '@/funcionalidades/inicio/demonstracao/ChartThree'
 import MapOne from '@/funcionalidades/inicio/demonstracao/MapOne'
 import TableOne from '@/funcionalidades/inicio/demonstracao/TableOne'
 
-type Estado = 'carregando' | 'autenticado' | 'desconectado' | 'indisponivel'
+// Telas provisórias: a F5 cria layouts e rotas e a F6 refaz o login no padrão pagina/logica/estilos.
 
-function Login({ aoEntrar }: { aoEntrar: () => void }) {
+function Login() {
+  const { entrar } = useSessao()
   const [email, setEmail] = useState('')
   const [senha, setSenha] = useState('')
   const [erro, setErro] = useState('')
@@ -25,12 +27,10 @@ function Login({ aoEntrar }: { aoEntrar: () => void }) {
     setErro('')
     setEnviando(true)
     try {
-      await login(email.trim(), senha)
-      aoEntrar()
+      await entrar(email.trim(), senha)
       navigate('/', { replace: true })
     } catch (e) {
-      setErro(e instanceof ErroApi && (e.status === 400 || e.status === 401)
-        ? 'E-mail ou senha inválidos.' : 'Não foi possível conectar ao servidor. Tente novamente.')
+      setErro(mensagemDeErro(e))
     } finally { setEnviando(false) }
   }
 
@@ -54,12 +54,13 @@ function Login({ aoEntrar }: { aoEntrar: () => void }) {
   </main>
 }
 
-function Dashboard({ aoSair }: { aoSair: () => Promise<void> }) {
+function Dashboard() {
+  const { usuario, sair: encerrarSessao } = useSessao()
   const [saindo, setSaindo] = useState(false)
   const [erro, setErro] = useState('')
   async function sair() {
     setSaindo(true); setErro('')
-    try { await aoSair() } catch { setErro('Não foi possível sair. Verifique a conexão e tente novamente.') }
+    try { await encerrarSessao() } catch { setErro('Não foi possível sair. Verifique a conexão e tente novamente.') }
     finally { setSaindo(false) }
   }
   return <div className="min-h-screen lg:flex">
@@ -68,7 +69,7 @@ function Dashboard({ aoSair }: { aoSair: () => Promise<void> }) {
       <nav aria-label="Menu principal" className="mt-6"><span aria-current="page" className="block rounded bg-secundaria px-4 py-3 font-medium">Dashboard</span></nav>
     </aside>
     <div className="min-w-0 flex-1">
-      <header className="flex items-center justify-between gap-4 bg-superficie px-4 py-5 shadow-padrao md:px-8"><span className="font-semibold text-texto">Dashboard</span><button onClick={sair} disabled={saindo} className="rounded border border-borda px-4 py-2 text-sm font-medium text-texto hover:border-realce disabled:opacity-65">{saindo ? 'Saindo...' : 'Sair'}</button></header>
+      <header className="flex items-center justify-between gap-4 bg-superficie px-4 py-5 shadow-padrao md:px-8"><span className="font-semibold text-texto">Dashboard</span><div className="flex items-center gap-4"><span className="text-sm text-texto-suave">{usuario?.nomeCompleto}</span><button onClick={sair} disabled={saindo} className="rounded border border-borda px-4 py-2 text-sm font-medium text-texto hover:border-realce disabled:opacity-65">{saindo ? 'Saindo...' : 'Sair'}</button></div></header>
       <main className="mx-auto max-w-screen-2xl p-4 md:p-6 2xl:p-10">
         {erro && <p role="alert" className="mb-4 rounded border border-perigo bg-superficie p-4 text-perigo">{erro}</p>}
         <div className="mb-6 rounded border border-secundaria/30 bg-suave p-4 text-sm text-sobre-suave"><strong>Dados de demonstração.</strong> Os indicadores, gráficos e tabela abaixo são exemplos do TailAdmin e não representam dados do Soluna.</div>
@@ -79,27 +80,14 @@ function Dashboard({ aoSair }: { aoSair: () => Promise<void> }) {
   </div>
 }
 
-export default function App() {
-  const [estado, setEstado] = useState<Estado>('carregando')
-  async function restaurar() {
-    setEstado('carregando')
-    try { await renovar(); setEstado('autenticado') }
-    catch (erro) { setEstado(erro instanceof ErroApi && erro.status === 401 ? 'desconectado' : 'indisponivel') }
-  }
-  useEffect(() => { void restaurar() }, [])
-  useEffect(() => {
-    if (estado !== 'autenticado') return
-    const timer = window.setInterval(() => {
-      renovar().catch(erro => { if (erro instanceof ErroApi && erro.status === 401) setEstado('desconectado') })
-    }, 14 * 60 * 1000)
-    return () => window.clearInterval(timer)
-  }, [estado])
-  async function sair() { await logout(); setEstado('desconectado') }
-  if (estado === 'carregando') return <main className="flex min-h-screen items-center justify-center">Carregando...</main>
-  if (estado === 'indisponivel') return <main className="flex min-h-screen flex-col items-center justify-center gap-4 p-4 text-center"><p role="alert">Não foi possível verificar sua sessão. Verifique a conexão com o servidor.</p><button onClick={() => void restaurar()} className="rounded bg-destaque px-5 py-3 font-semibold text-sobre-destaque">Tentar novamente</button></main>
+export default function Aplicacao() {
+  const { estado, tentarNovamente } = useSessao()
+  if (estado === 'verificando') return <main className="flex min-h-screen items-center justify-center">Carregando...</main>
+  if (estado === 'indisponivel') return <main className="flex min-h-screen flex-col items-center justify-center gap-4 p-4 text-center"><p role="alert">Não foi possível verificar sua sessão. Verifique a conexão com o servidor.</p><button onClick={tentarNovamente} className="rounded bg-destaque px-5 py-3 font-semibold text-sobre-destaque">Tentar novamente</button></main>
+  const autenticada = estado === 'autenticada'
   return <Routes>
-    <Route path="/login" element={estado === 'autenticado' ? <Navigate to="/" replace /> : <Login aoEntrar={() => setEstado('autenticado')} />} />
-    <Route path="/" element={estado === 'autenticado' ? <Dashboard aoSair={sair} /> : <Navigate to="/login" replace />} />
+    <Route path="/login" element={autenticada ? <Navigate to="/" replace /> : <Login />} />
+    <Route path="/" element={autenticada ? <Dashboard /> : <Navigate to="/login" replace />} />
     <Route path="*" element={<Navigate to="/" replace />} />
   </Routes>
 }

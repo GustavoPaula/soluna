@@ -281,9 +281,9 @@ Estrutura atual de `src/` (alias `@/`):
 
 | Pasta | Conteúdo |
 | --- | --- |
-| `app/` | `main.tsx` (entrada) e `aplicacao.tsx` (sessão e rotas) |
-| `funcionalidades/<contexto>/` | código de cada funcionalidade; hoje `autenticacao/sessao.ts` e `inicio/demonstracao/` |
-| `compartilhados/` | código usado por mais de uma funcionalidade: `componentes/` (UI base, exportada por `index.ts`) e `estilos/variantes.ts` (o `tv` do projeto); layouts e cliente HTTP chegam na F4/F5 |
+| `app/` | `main.tsx` (entrada), `provedores.tsx` (consultas, notificações e sessão), `cliente-consultas.ts` (QueryClient) e `aplicacao.tsx` (telas provisórias e rotas) |
+| `funcionalidades/<contexto>/` | código de cada funcionalidade; hoje `autenticacao/` (API e sessão), `perfil/` (API), `vitrine/` e `inicio/demonstracao/` |
+| `compartilhados/` | código usado por mais de uma funcionalidade: `api/` (cliente HTTP, `ErroApi`, mensagens de erro), `componentes/` (UI base, exportada por `index.ts`) e `estilos/variantes.ts` (o `tv` do projeto); layouts chegam na F5 |
 | `estilos/` | `tema.css` (cores da marca em variáveis CSS, só tema claro por enquanto: único lugar com valores de cor) e `global.css` (Tailwind, fonte, CSS de bibliotecas) |
 | `recursos/` | fontes e ícones |
 
@@ -291,12 +291,12 @@ Estrutura atual de `src/` (alias `@/`):
 - **Vitrine:** em desenvolvimento, `/vitrine` mostra todos os componentes base; não entra no build.
 - **Cores:** o `tailwind.config.cjs` só tem tokens semânticos (`primaria`, `secundaria`, `destaque`, `suave`, `realce`, `fundo`, `superficie`, `borda`, `texto`, `texto-suave`, `sobre-*`, `sucesso`, `alerta`, `perigo`, `informacao`), ligados às variáveis de `tema.css`; a paleta e o uso de cada token estão na F2 do [plano do front-end](PLANO-FRONTEND.md). O Kiwi (`destaque`) não é usado como cor de texto. Um teste impede cor em hexadecimal fora de `tema.css` (exceto na demonstração).
 - **Tema:** só o claro, por enquanto. O tema escuro foi suspenso; os valores e como reativar estão na F2 do plano do front-end.
-- [`src/funcionalidades/autenticacao/sessao.ts`](../apps/web/src/funcionalidades/autenticacao/sessao.ts): cliente da API. Todas as chamadas vão para `/api/...` com `credentials: 'same-origin'`. `renovar()` deduplica chamadas simultâneas e usa `navigator.locks` para serializar renovações entre abas (o servidor rotaciona o cookie a cada renovação).
-- [`src/app/aplicacao.tsx`](../apps/web/src/app/aplicacao.tsx): ao abrir, tenta `renovar()` para restaurar a sessão; estados `carregando`, `autenticado`, `desconectado` e `indisponivel`; renova a cada 14 minutos. Rotas: `/login` e `/` (dashboard).
+- [`cliente-http.ts`](../apps/web/src/compartilhados/api/cliente-http.ts): toda chamada à API passa por `requisitar()`, em `/api/...` com `credentials: 'same-origin'`. O **token de acesso fica só em memória** e vai em `Authorization: Bearer`; quando a API responde `401 TOKEN_INVALIDO`, o cliente renova com o cookie e repete a requisição uma vez. A renovação é deduplicada e serializada entre abas com `navigator.locks` (o servidor troca o cookie a cada renovação). Se a sessão não vale mais, `aoEncerrarSessao` avisa a sessão, que volta ao login.
+- Erros: `ErroApi` (`status`, `codigo`, `tentarEmSegundos`) e `mensagemDeErro()` em [`mensagens-erro.ts`](../apps/web/src/compartilhados/api/mensagens-erro.ts), o único lugar que transforma erro em texto de tela.
+- Sessão: [`sessao.logica.ts`](../apps/web/src/funcionalidades/autenticacao/sessao.logica.ts) expõe `useSessao()` com `estado` (`verificando`, `autenticada`, `encerrada`, `indisponivel`), `usuario` (perfil de `GET /usuarios/perfil`, consulta `['sessao', 'perfil']` do TanStack Query), `ehAdministrador`, `entrar`, `sair` e `tentarNovamente`.
+- [`src/app/aplicacao.tsx`](../apps/web/src/app/aplicacao.tsx): login e dashboard provisórios sobre `useSessao()`. Rotas: `/login` e `/` (dashboard).
 - `src/funcionalidades/inicio/demonstracao/`: cards, gráficos, mapa e tabela do TailAdmin com **dados fictícios**, até a página inicial real (F9).
 - Em desenvolvimento, o Vite faz proxy de `/api` para `http://127.0.0.1:${PORTA}`, removendo o prefixo. Em produção, o servidor web precisa fazer o mesmo e servir `index.html` nas rotas da SPA.
-
-Hoje a web usa só o cookie de renovação; o `accessToken` retornado ainda não é guardado nem enviado a outras rotas.
 
 ## Testes
 
@@ -304,7 +304,7 @@ Hoje a web usa só o cookie de renovação; o `accessToken` retornado ainda não
 | --- | --- | --- |
 | `modulos` | `modulos/test/modulos/**` | unitários de objetos de valor, entidades e casos de uso, com repositórios falsos (`vi.fn`); `vitest run --coverage` |
 | `backend` | `apps/backend/test/**` | rotas testadas com `app.inject` sobre o app real (`construirAppTeste`, que injeta repositório de usuários e hash de senha falsos e `SessaoMemoria`), com os testes separados em `autenticacao/`, `usuarios/`, `sessoes/`, `saude/` e `compartilhados/`; testes de integração com PostgreSQL (repositórios de usuários e de sessões, incluindo a rotação concorrente do refresh token) só rodam com `TESTAR_POSTGRES=1`. O `vitest.config.mts` externaliza `modulos/dist` e `apps/bd/dist` (`server.deps.external`): sem isso, o Vite carregaria uma segunda cópia das classes do domínio e do Prisma, e `instanceof` falharia nos testes. Os testes de integração usam usuários e datas próprios (sessões no ano 2000) e apagam o que criam |
-| `web` | `apps/web/test/**` (espelha `src/`) | Vitest com `jsdom`; telas testadas com Testing Library e a API simulada pelo MSW (`test/suporte/servidor-api.ts`, que falha em requisição sem resposta registrada); `test/configuracao.ts` liga os matchers do `jest-dom`, o MSW e a limpeza entre testes. O `vitest.config.ts` reaproveita o `vite.config.ts` (alias e plugins) |
+| `web` | `apps/web/test/**` (espelha `src/`) | Vitest com `jsdom`; telas testadas com Testing Library e a API simulada pelo MSW (`test/suporte/servidor-api.ts`, que falha em requisição sem resposta registrada); `test/configuracao.ts` liga os matchers do `jest-dom`, o MSW e a limpeza entre testes (inclusive do token de acesso). `test/suporte/provedores-teste.tsx` renderiza com roteador e provedores (consultas sem repetição) e `respostas-api.ts` reúne respostas simuladas da API. O `vitest.config.ts` reaproveita o `vite.config.ts` (alias e plugins) |
 
 Regras do [`AGENTS.md`](../AGENTS.md): a descrição de todo teste começa com **"Deve"**, e cada teste verifica uma única regra.
 

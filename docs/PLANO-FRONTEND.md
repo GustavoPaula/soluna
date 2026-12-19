@@ -1,6 +1,6 @@
 # Plano de ação — front-end (`apps/web`)
 
-> **Status: em andamento.** F1, F2 e F3 concluídas em 18/12/2026. Próximas: F4 e depois F5.
+> **Status: em andamento.** F1 a F4 concluídas em 18/12/2026. Próxima: F5.
 
 Objetivo: transformar o `apps/web` (hoje um protótipo com login e um dashboard de dados fictícios em um único `App.tsx`) na aplicação web do Soluna, usando o TailAdmin como base visual com a identidade do Soluna, cobrindo tudo o que a API já oferece (sessão, perfil e gestão de usuários) e separando **lógica**, **página (marcação)** e **estilo** em arquivos distintos.
 
@@ -70,7 +70,7 @@ apps/web/src/
 ├── funcionalidades/
 │   ├── autenticacao/
 │   │   ├── autenticacao.api.ts  login, renovar, logout
-│   │   ├── sessao.contexto.tsx  estado da sessão, usuário logado, permissão
+│   │   ├── sessao.logica.ts     estado da sessão, usuário logado, permissão; sessao.componente.tsx (provedor)
 │   │   ├── rota-protegida.componente.tsx   exige sessão / exige ADMIN
 │   │   └── login/               .pagina / .logica / .estilos
 │   ├── perfil/                  meus dados, alterar nome, e-mail e senha
@@ -91,7 +91,7 @@ Alias `@/` para `src`, como nos outros pacotes.
 ```
 .pagina.tsx ──usa──▶ .logica.ts ──usa──▶ TanStack Query ──▶ .api.ts ──▶ cliente-http.ts ──▶ /api
                          │                                                   │
-                         └── useSessao() ◀── sessao.contexto.tsx ◀───────────┘ (token em memória, renovação)
+                         └── useSessao() ◀── sessao.logica.ts ◀──────────────┘ (token em memória, renovação)
 ```
 
 - **Access token só em memória** (dentro do `cliente-http.ts`), nunca em `localStorage`; o refresh token continua no cookie `httpOnly`.
@@ -223,6 +223,18 @@ F4 pode ser feita em paralelo com F2 e F3 (não toca em estilos). F7, F8 e F9 s�
 
 **Testes:** Deve enviar o token de acesso nas rotas protegidas; Deve renovar e repetir uma única vez quando o token expira; Deve encerrar a sessão quando a renovação é recusada; Deve traduzir o código de erro da API para a mensagem exibida.
 **Commit:** `feat(web): adicionar cliente http com renovacao automatica da sessao`
+
+**Como foi feito:**
+- `compartilhados/api/cliente-http.ts`: `requisitar<T>(caminho, { metodo, corpo, consulta, publica })`. O token de acesso fica numa variável do módulo (nunca em `localStorage`). Em `401 TOKEN_INVALIDO` renova e repete **uma** vez; em `SESSAO_INVALIDA`, renovação recusada ou novo 401 após renovar, avisa os ouvintes de `aoEncerrarSessao`. Rotas `publica` (login, renovar, logout) não mandam `Authorization` nem renovam. A renovação continua deduplicada e serializada entre abas com `navigator.locks` (`comTravaDeSessao`).
+- `erro-api.ts`: `ErroApi { status, codigo, message, tentarEmSegundos }`; status 0 e código `SEM_CONEXAO` quando o servidor não responde; `tentarEmSegundos` vem do cabeçalho `retry-after`.
+- `mensagens-erro.ts`: `mensagemDeErro(erro)` dá o texto da tela. Textos próprios para credenciais, sessão expirada, acesso negado, muitas tentativas (com o tempo: "Tente novamente em 50 segundos"), dados inválidos, erro interno e sem conexão; nos demais códigos usa a mensagem do domínio (já em português), com ponto final; códigos técnicos (hashes, datas de sessão, ids) e erros que não são da API viram uma mensagem genérica. Os códigos não foram importados de `@soluna/modulos` porque o pacote é CommonJS compilado e o Vite não o pré-processa por estar ligado no monorepo — ver a decisão D3 na F6.
+- `funcionalidades/autenticacao/autenticacao.api.ts` (`entrar`, `restaurarSessao`, `sair`) e `funcionalidades/perfil/perfil.api.ts` (`buscarPerfil`, tipos `PerfilUsuario` e `Permissao`). O antigo `sessao.ts` foi removido.
+- Sessão: `sessao.logica.ts` (`useSessao()`, `ehAdministrador`, `chavesSessao`) e `sessao.componente.tsx` (`ProvedorSessao`). Estados `verificando`, `autenticada`, `encerrada` e `indisponivel`. O perfil é uma consulta do TanStack Query (`['sessao', 'perfil']`, válida por 5 minutos), carregada no `entrar` antes de mudar o estado; a F7 atualiza essa chave ao alterar o perfil. Sair ou perder a sessão limpa todo o cache de consultas.
+- A renovação a cada 14 minutos saiu: o token passa a ser renovado sob demanda, quando a API o recusa.
+- `app/cliente-consultas.ts`: o `QueryClient` repete só falhas passageiras (sem conexão ou 5xx, até 2 vezes); 4xx não se repetem. `app/provedores.tsx`: consultas, notificações e sessão; o roteador fica por fora (`BrowserRouter` no `main.tsx`, `MemoryRouter` nos testes).
+- O `aplicacao.tsx` usa `useSessao()` e mostra o nome de quem está logado no cabeçalho; continua provisório até a F5 e a F6.
+- Testes (21 novos, no lugar dos 3 do antigo `sessao.ts`): cliente HTTP (token enviado, renovação com repetição única, renovação compartilhada, encerramento por renovação recusada e por sessão revogada, código e mensagem do erro, `retry-after`, sem conexão, consulta sem parâmetros vazios), mensagens de erro, API de autenticação e sessão (restaurar, sem sessão, indisponível e nova tentativa, entrar e sair, revogação durante o uso, administradores). Apoio em `test/suporte/`: `provedores-teste.tsx` e `respostas-api.ts`.
+- Conferido no navegador com o backend real: abrir sem sessão faz **uma** renovação (o `StrictMode` roda o efeito duas vezes, a renovação compartilhada junta as chamadas) e leva ao login; credenciais erradas; servidor desligado e "Tentar novamente"; limite de tentativas com o tempo do `retry-after` passando pelo proxy do Vite. O caminho com sessão válida (perfil, renovação, sair) ficou coberto pelos testes, sem conferência manual.
 
 ## F5 — Layouts e rotas
 

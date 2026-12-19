@@ -1,9 +1,9 @@
-import { render, screen } from '@testing-library/react'
+import { screen } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
-import { MemoryRouter } from 'react-router-dom'
 import { describe, expect, test } from 'vitest'
 import Aplicacao from '@/app/aplicacao'
+import { renderizarComProvedores } from '@/test/suporte/provedores-teste'
 import { servidorApi } from '@/test/suporte/servidor-api'
 
 function semSessao() {
@@ -11,7 +11,7 @@ function semSessao() {
 }
 
 function renderizar(caminho: string) {
-  return render(<MemoryRouter initialEntries={[caminho]}><Aplicacao /></MemoryRouter>)
+  return renderizarComProvedores(<Aplicacao />, { rota: caminho })
 }
 
 describe('Aplicação', () => {
