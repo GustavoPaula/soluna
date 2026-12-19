@@ -1,0 +1,61 @@
+/*
+ * Identidade visual do Soluna: o único lugar com valores de cor.
+ * Cada variável guarda os canais RGB (sem rgb()), para o Tailwind aplicar opacidade: bg-primaria/50.
+ * Regra 60-30-10: 60% neutros (fundo, superficie), 30% institucional (primaria, secundaria), 10% destaque (Kiwi).
+ */
+
+:root {
+  color-scheme: light;
+
+  /* Paleta da marca */
+  --cor-primaria: 8 41 30; /* #08291E Verde Floresta Profundo: navegação, cabeçalhos, cards de resumo */
+  --cor-secundaria: 15 82 60; /* #0F523C Verde Esmeralda: bordas de destaque, degradês, apoio */
+  --cor-destaque: 139 195 74; /* #8BC34A Verde Kiwi: botões de confirmação, ícones ativos (nunca como cor de texto) */
+  --cor-suave: 230 244 239; /* #E6F4EF Verde Água Pálido: alertas positivos, tags, realces */
+  --cor-realce: 15 82 60; /* #0F523C texto de destaque e links sobre fundo e superfície */
+
+  /* Texto sobre as cores da marca */
+  --cor-sobre-primaria: 255 255 255;
+  --cor-sobre-primaria-suave: 197 211 204; /* #C5D3CC */
+  --cor-sobre-destaque: 8 41 30; /* #08291E */
+  --cor-sobre-suave: 8 41 30; /* #08291E */
+
+  /* Neutros */
+  --cor-fundo: 248 250 249; /* #F8FAF9 */
+  --cor-superficie: 255 255 255; /* #FFFFFF cards e blocos de dados */
+  --cor-borda: 220 229 224; /* #DCE5E0 */
+  --cor-texto: 17 24 21; /* #111815 */
+  --cor-texto-suave: 92 107 100; /* #5C6B64 legendas e rótulos */
+
+  /* Situações (contraste mínimo de 4,5:1 sobre a superfície) */
+  --cor-sucesso: 59 125 35; /* #3B7D23 */
+  --cor-alerta: 180 83 9; /* #B45309 */
+  --cor-perigo: 192 57 43; /* #C0392B */
+  --cor-informacao: 31 111 168; /* #1F6FA8 */
+}
+
+.dark {
+  color-scheme: dark;
+
+  --cor-primaria: 5 27 20; /* #051B14 navegação um tom abaixo do fundo */
+  --cor-secundaria: 15 82 60; /* #0F523C */
+  --cor-destaque: 139 195 74; /* #8BC34A */
+  --cor-suave: 15 82 60; /* #0F523C */
+  --cor-realce: 139 195 74; /* #8BC34A o Esmeralda some sobre a superfície escura */
+
+  --cor-sobre-primaria: 230 244 239; /* #E6F4EF */
+  --cor-sobre-primaria-suave: 169 194 183; /* #A9C2B7 */
+  --cor-sobre-destaque: 8 41 30; /* #08291E */
+  --cor-sobre-suave: 230 244 239; /* #E6F4EF */
+
+  --cor-fundo: 8 41 30; /* #08291E Verde Floresta Profundo como fundo */
+  --cor-superficie: 13 53 40; /* #0D3528 */
+  --cor-borda: 26 74 58; /* #1A4A3A */
+  --cor-texto: 230 244 239; /* #E6F4EF */
+  --cor-texto-suave: 157 179 169; /* #9DB3A9 */
+
+  --cor-sucesso: 139 195 74; /* #8BC34A */
+  --cor-alerta: 245 176 65; /* #F5B041 */
+  --cor-perigo: 240 113 103; /* #F07167 */
+  --cor-informacao: 125 185 232; /* #7DB9E8 */
+}

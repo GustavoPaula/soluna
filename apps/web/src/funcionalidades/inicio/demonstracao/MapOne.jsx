@@ -15,11 +15,11 @@ const MapOne = () => {
 
       regionStyle: {
         initial: {
-          fill: '#C8D0D8',
+          fill: '#C5D3CC',
         },
         hover: {
           fillOpacity: 1,
-          fill: '#3056D3',
+          fill: '#0F523C',
         },
       },
       regionLabelStyle: {
@@ -45,8 +45,8 @@ const MapOne = () => {
   }, []);
 
   return (
-    <div className='col-span-12 rounded-sm border border-stroke bg-white py-6 px-7.5 shadow-default dark:border-strokedark dark:bg-boxdark xl:col-span-7'>
-      <h4 className='mb-2 text-xl font-semibold text-black dark:text-white'>
+    <div className='col-span-12 rounded-sm border border-borda bg-superficie py-6 px-7.5 shadow-padrao dark:border-borda dark:bg-superficie xl:col-span-7'>
+      <h4 className='mb-2 text-xl font-semibold text-texto dark:text-white'>
         Region labels
       </h4>
       <div id='mapOne' className='mapOne map-btn h-90'></div>

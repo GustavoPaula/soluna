@@ -284,9 +284,11 @@ Estrutura atual de `src/` (alias `@/`):
 | `app/` | `main.tsx` (entrada) e `aplicacao.tsx` (sessão e rotas) |
 | `funcionalidades/<contexto>/` | código de cada funcionalidade; hoje `autenticacao/sessao.ts` e `inicio/demonstracao/` |
 | `compartilhados/` | componentes, layouts e cliente HTTP usados por mais de uma funcionalidade (criada a partir da F3/F4) |
-| `estilos/` | `global.css` (Tailwind, fontes, CSS de bibliotecas) |
+| `estilos/` | `tema.css` (cores da marca em variáveis CSS, tema claro e escuro: único lugar com valores de cor) e `global.css` (Tailwind, fonte, CSS de bibliotecas) |
 | `recursos/` | fontes e ícones |
 
+- **Cores:** o `tailwind.config.cjs` só tem tokens semânticos (`primaria`, `secundaria`, `destaque`, `suave`, `realce`, `fundo`, `superficie`, `borda`, `texto`, `texto-suave`, `sobre-*`, `sucesso`, `alerta`, `perigo`, `informacao`), ligados às variáveis de `tema.css`; a paleta e o uso de cada token estão na F2 do [plano do front-end](PLANO-FRONTEND.md). O Kiwi (`destaque`) não é usado como cor de texto. Um teste impede cor em hexadecimal fora de `tema.css` (exceto na demonstração).
+- **Tema escuro:** classe `dark` no `<html>`, aplicada por um script no `index.html` antes da primeira pintura, conforme `localStorage['soluna-tema']` (`claro`/`escuro`) ou a preferência do sistema.
 - [`src/funcionalidades/autenticacao/sessao.ts`](../apps/web/src/funcionalidades/autenticacao/sessao.ts): cliente da API. Todas as chamadas vão para `/api/...` com `credentials: 'same-origin'`. `renovar()` deduplica chamadas simultâneas e usa `navigator.locks` para serializar renovações entre abas (o servidor rotaciona o cookie a cada renovação).
 - [`src/app/aplicacao.tsx`](../apps/web/src/app/aplicacao.tsx): ao abrir, tenta `renovar()` para restaurar a sessão; estados `carregando`, `autenticado`, `desconectado` e `indisponivel`; renova a cada 14 minutos. Rotas: `/login` e `/` (dashboard).
 - `src/funcionalidades/inicio/demonstracao/`: cards, gráficos, mapa e tabela do TailAdmin com **dados fictícios**, até a página inicial real (F9).

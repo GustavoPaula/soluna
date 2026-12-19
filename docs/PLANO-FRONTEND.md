@@ -1,6 +1,6 @@
 # Plano de ação — front-end (`apps/web`)
 
-> **Status: em andamento.** F1 concluída em 18/12/2026. As decisões D1–D3 e as perguntas em aberto precisam ser confirmadas antes da F2.
+> **Status: em andamento.** F1 e F2 concluídas em 18/12/2026. As decisões D1–D3 precisam ser confirmadas antes da F3.
 
 Objetivo: transformar o `apps/web` (hoje um protótipo com login e um dashboard de dados fictícios em um único `App.tsx`) na aplicação web do Soluna, usando o TailAdmin como base visual com a identidade do Soluna, cobrindo tudo o que a API já oferece (sessão, perfil e gestão de usuários) e separando **lógica**, **página (marcação)** e **estilo** em arquivos distintos.
 
@@ -165,6 +165,32 @@ F4 pode ser feita em paralelo com F2 e F3 (não toca em estilos). F7, F8 e F9 s�
 **Pronto quando:** nenhuma cor em hexadecimal aparece fora de `tema.css`.
 **Commit:** `feat(web): aplicar identidade visual do soluna`
 
+**Como foi feito:**
+- Paleta definida em 18/12/2026, com a regra 60-30-10 (60% neutros, 30% institucional, 10% Kiwi):
+
+  | Token | Claro | Escuro | Uso |
+  | --- | --- | --- | --- |
+  | `primaria` | `#08291E` Verde Floresta Profundo | `#051B14` | navegação, cabeçalhos, cards de resumo |
+  | `secundaria` | `#0F523C` Verde Esmeralda | `#0F523C` | bordas de destaque, degradês, item ativo do menu |
+  | `destaque` | `#8BC34A` Verde Kiwi | `#8BC34A` | botões de confirmação, ícones ativos; **nunca como cor de texto** (contraste 2,1:1 sobre branco) |
+  | `suave` | `#E6F4EF` Verde Água Pálido | `#0F523C` | alertas positivos, tags, realces |
+  | `realce` | `#0F523C` | `#8BC34A` | texto de destaque, links, borda de foco (o Esmeralda some sobre a superfície escura) |
+  | `fundo` | `#F8FAF9` | `#08291E` | fundo da página |
+  | `superficie` | `#FFFFFF` | `#0D3528` | cards e blocos de dados |
+  | `borda` | `#DCE5E0` | `#1A4A3A` | bordas e divisórias |
+  | `texto` / `texto-suave` | `#111815` / `#5C6B64` | `#E6F4EF` / `#9DB3A9` | texto principal / legendas e rótulos |
+  | `sobre-*` | — | — | texto sobre `primaria`, `destaque` (sempre `#08291E`) e `suave` |
+  | `sucesso`, `alerta`, `perigo`, `informacao` | `#3B7D23`, `#B45309`, `#C0392B`, `#1F6FA8` | `#8BC34A`, `#F5B041`, `#F07167`, `#7DB9E8` | situações; todos com contraste de pelo menos 4,5:1 sobre a superfície |
+
+  `borda`, o tema escuro e as cores de situação não vieram na paleta: foram derivados dela e podem ser ajustados só em `tema.css`.
+- As variáveis guardam canais RGB (`--cor-primaria: 8 41 30`), e o `tailwind.config` só aponta para elas, aceitando opacidade (`bg-destaque/90`). Com isso, as telas não precisam de `dark:` para cores.
+- **Tema escuro:** um script no `index.html` aplica a classe `dark` antes da primeira pintura, segundo `localStorage['soluna-tema']` (`claro` ou `escuro`) ou, sem ela, segundo o sistema. O botão de troca entra no cabeçalho na F5.
+- Fonte Satoshi mantida. Ainda não há logotipo: a marca é o texto "Soluna" com o ponto em Kiwi, e o favicon (`public/favicon.svg`, sol e lua em Kiwi sobre Floresta) é provisório.
+- `tailwind.config` enxuto: só os tokens, as medidas usadas pelo código e as sombras `padrao` e `cartao`; tamanhos de título renomeados para `titulo-lg|md|sm`. O `global.css` perdeu o CSS de bibliotecas que o projeto não instala (flatpickr, swiper, datatables), e os ícones que só ele usava foram apagados. O CSS final caiu de 37,7 kB para 20,3 kB.
+- Os componentes de demonstração também passaram aos tokens, e os gráficos usam verdes da marca; são a única exceção à regra do hexadecimal (opções do ApexCharts), até a F9.
+- Testes: Deve definir no tema claro e no escuro toda cor usada pelo Tailwind; Deve manter as cores em hexadecimal só no tema.
+- Para a F3: o `tailwind-variants` resolve conflitos de classes pelas regras do Tailwind 4 e trata classes desconhecidas como `text-titulo-md` como cor, o que conflitaria com `text-texto`. Configurar o `twMergeConfig` com os tamanhos de título ao criar os primeiros `.estilos.ts`.
+
 ## F3 — Componentes base (a partir do TailAdmin)
 
 - `Botao` (primário, secundário, perigo, carregando), `Campo` (rótulo, erro, ajuda; texto, e-mail, senha com mostrar/ocultar), `Selecao`, `Alerta`, `Cartao`, `Tabela`, `Modal` (com foco preso e `Esc`), `Confirmacao`, `Selo` (permissão/situação), `MenuSuspenso`, `Carregando`, `Notificacao` (toast).
@@ -238,8 +264,8 @@ F4 pode ser feita em paralelo com F2 e F3 (não toca em estilos). F7, F8 e F9 s�
 
 ## Perguntas em aberto
 
-1. **Identidade visual:** quais são as cores (primária, secundária, neutras), a fonte e o logotipo do Soluna? Existe manual de marca, Figma ou referência?
-2. **Tema escuro:** a aplicação terá tema escuro (o TailAdmin já suporta)?
+1. ~~**Identidade visual**~~ — paleta definida (ver F2). Falta o **logotipo**; até lá, marca em texto e favicon provisório.
+2. ~~**Tema escuro**~~ — sim (ver F2).
 3. **Página inicial:** o que a pessoa vê depois de entrar? Não há dados de negócio na API ainda — uma tela de boas-vindas basta por enquanto, ou há indicadores planejados?
 4. **Escopo de negócio:** além de perfil e usuários, quais módulos o Soluna terá (para prever menu e rotas)?
 5. **Estilo (D1):** de acordo com `.estilos.ts` + `tailwind-variants`, ou prefere arquivos `.css` com `@apply`?
