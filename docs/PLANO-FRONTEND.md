@@ -1,6 +1,6 @@
 # Plano de ação — front-end (`apps/web`)
 
-> **Status: em andamento.** F1 a F5 concluídas em 18/12/2026 e F6 em 25/12/2026. Próxima: F7.
+> **Status: em andamento.** F1 a F5 concluídas em 18/12/2026; F6 e F7 em 25/12/2026. Próxima: F8.
 
 Objetivo: transformar o `apps/web` (hoje um protótipo com login e um dashboard de dados fictícios em um único `App.tsx`) na aplicação web do Soluna, usando o TailAdmin como base visual com a identidade do Soluna, cobrindo tudo o que a API já oferece (sessão, perfil e gestão de usuários) e separando **lógica**, **página (marcação)** e **estilo** em arquivos distintos.
 
@@ -281,6 +281,21 @@ F4 pode ser feita em paralelo com F2 e F3 (não toca em estilos). F7, F8 e F9 s�
 
 **Testes:** Deve atualizar o nome exibido no cabeçalho após alterar; Deve mostrar o erro no campo de senha atual quando a API responde `SENHA_ATUAL_INCORRETA`; Deve exigir que a confirmação seja igual à nova senha.
 **Commit:** `feat(web): adicionar pagina de perfil`
+
+**Como foi feito:**
+- **Regras do domínio na web (D3):** `compartilhados/validacao/regras-dominio.ts` é o único arquivo que importa `@soluna/modulos` (`Email`, `NomeCompleto`, `Senha`, do pacote compilado) e expõe `validarNomeCompleto`, `validarEmail` e `validarSenha` no formato do `validate` do react-hook-form, com a mensagem do domínio e ponto final. A web passou a depender de `@soluna/modulos`, então o Turborepo compila o domínio antes do `dev`, dos testes e do build da web.
+  - Vite: `optimizeDeps.include` lista cada arquivo do domínio importado (sem isso, em desenvolvimento o navegador recebia o CommonJS cru). No build e no Vitest funciona sem ajuste. Novo arquivo do domínio na web → acrescentar à lista. Mudou o domínio com o Vite aberto → `npm run build -w @soluna/modulos` e reiniciar o Vite com `--force`.
+  - `Senha` usava `Buffer.byteLength` (só existe no Node); passou a `new TextEncoder().encode(senha).length`, que dá o mesmo número de bytes no Node e no navegador. Os 230 testes do domínio continuam passando.
+  - Conferido no navegador em desenvolvimento e no build de produção (`vite preview`).
+- `perfil.api.ts`: `alterarNome`, `alterarEmail` e `alterarSenha` (todas 204) e `rotulosPermissao` (Superusuário, Administrador, Membro).
+- `perfil.logica.ts`: um hook por formulário, com `useMutation`. Depois de alterar nome ou e-mail, invalida `['sessao', 'perfil']` e o cabeçalho e os dados mostram o valor novo; sucesso vira notificação.
+  - Nome: começa com o nome atual e só deixa salvar depois de alterado.
+  - E-mail: novo e-mail (regra do domínio; igual ao atual é recusado na tela) e senha atual; o formulário é limpo depois de salvar.
+  - Senha: senha atual, nova (regra do domínio; igual à atual é recusada) e confirmação igual à nova; aviso de que as outras sessões serão encerradas (o servidor revoga as demais e mantém a atual).
+- `compartilhados/formularios/erros-formulario.ts`: `aplicarErroApi(formulario, erro, campoDoCodigo)` põe o erro da API no campo certo, com foco (`SENHA_ATUAL_INCORRETA` → "Senha atual", `EMAIL_*` → "Novo e-mail", `NOME_*`, `SENHA_*`); sem campo, vira erro geral do formulário (`Alerta`). A F8 reaproveita.
+- Página: "Dados da conta" (nome, e-mail, permissão) e os três formulários em `Cartao`, em duas colunas a partir de `xl`.
+- Testes (15 novos): regras do domínio na web (nome, e-mail, senha com o limite de 72 bytes) e a página (dados, nome no cabeçalho após alterar, botão só com nome alterado, nome sem sobrenome sem chamar a API, alterar e-mail, `SENHA_ATUAL_INCORRETA` no campo, e-mail já cadastrado no campo, e-mail igual ou inválido, confirmação diferente, regras da nova senha, alterar senha, erro geral).
+- Conferido no navegador com a API simulada na página: dados, troca de nome refletida no cabeçalho e a regra de 72 bytes da senha rodando no navegador.
 
 ## F8 — Gestão de usuários (ADMIN/SUPER)
 

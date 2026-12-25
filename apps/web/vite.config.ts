@@ -14,6 +14,16 @@ export default defineConfig(({ mode }) => {
         { find: '@', replacement: fileURLToPath(new URL('./src', import.meta.url)) },
       ],
     },
+    // @soluna/modulos é ligado pelo workspace e compilado em CommonJS: sem pré-processar, o navegador recebe
+    // `exports.Email = ...` cru em desenvolvimento. Liste aqui cada arquivo do domínio importado pela web
+    // (hoje só em src/compartilhados/validacao/regras-dominio.ts). No build, o Rolldown já converte sozinho.
+    optimizeDeps: {
+      include: [
+        '@soluna/modulos/compartilhados/email.ov',
+        '@soluna/modulos/usuarios/modelo/nome-completo.ov',
+        '@soluna/modulos/usuarios/modelo/senha.ov',
+      ],
+    },
     server: {
       proxy: {
         '/api': {
