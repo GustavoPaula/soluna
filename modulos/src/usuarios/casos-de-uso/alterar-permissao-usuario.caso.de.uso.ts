@@ -16,6 +16,10 @@ export default class AlterarPermissaoUsuarioCasoDeUso implements CasoDeUso<Dados
     async executar(dados: DadosEntrada, idUsuarioLogado: string): Promise<void> {
         await exigirAdministrador(this.repositorio, idUsuarioLogado)
 
+        if (dados.idUsuario === idUsuarioLogado) {
+            throw new ErroRegraNegocio(Erros.OPERACAO_NA_PROPRIA_CONTA, 'Não é possível alterar a própria permissão')
+        }
+
         const usuario = await this.repositorio.buscarPorId(dados.idUsuario)
         if (!usuario) {
             throw new ErroNaoEncontrado(Erros.USUARIO_NAO_ENCONTRADO, 'Usuário não encontrado')

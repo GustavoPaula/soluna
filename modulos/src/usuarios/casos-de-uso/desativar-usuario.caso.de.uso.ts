@@ -1,4 +1,5 @@
 import CasoDeUso from '@/compartilhados/caso-de-uso'
+import { ErroRegraNegocio } from '@/compartilhados/erros/erro-regra-negocio'
 import { ErroNaoEncontrado } from '@/compartilhados/erros/erro-nao-encontrado'
 import Erros from '@/compartilhados/erros/constantes-erros'
 import UsuarioRepositorio from '@/usuarios/provedores/usuario.repositorio'
@@ -17,6 +18,10 @@ export default class DesativarUsuarioCasoDeUso implements CasoDeUso<DadosEntrada
 
     async executar(dados: DadosEntrada, idUsuarioLogado: string): Promise<void> {
         await exigirAdministrador(this.repositorio, idUsuarioLogado)
+
+        if (dados.idUsuario === idUsuarioLogado) {
+            throw new ErroRegraNegocio(Erros.OPERACAO_NA_PROPRIA_CONTA, 'Não é possível desativar a própria conta')
+        }
 
         const usuario = await this.repositorio.buscarPorId(dados.idUsuario)
         if (!usuario) {

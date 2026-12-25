@@ -20,7 +20,7 @@ export function useRecarregarUsuarios() {
 /**
  * Ações que a tela oferece para a linha. Como na API, o SUPER não pode ser alterado nem desativado.
  * A tela também não oferece ações sobre a própria conta, para ninguém se rebaixar ou se desativar por engano
- * (a API hoje não impede isso: a regra é só da interface).
+ * (a API também impede, com `OPERACAO_NA_PROPRIA_CONTA`; aqui só se evita oferecer uma ação que falharia).
  */
 export function podeGerenciar(usuario: UsuarioListado, idUsuarioLogado: string | undefined) {
   return usuario.permissao !== 'SUPER' && usuario.id !== idUsuarioLogado

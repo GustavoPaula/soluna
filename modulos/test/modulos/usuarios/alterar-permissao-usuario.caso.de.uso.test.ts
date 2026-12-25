@@ -109,6 +109,20 @@ describe('AlterarPermissaoUsuarioCasoDeUso', () => {
         expect(repositorio.atualizar).not.toHaveBeenCalled()
     })
 
+    test.each([
+        { permissao: 'ADMIN', novaPermissao: 'MEMBRO' },
+        { permissao: 'SUPER', novaPermissao: 'ADMIN' }
+    ])('Deve impedir que o $permissao altere a própria permissão para $novaPermissao', async ({ permissao, novaPermissao }) => {
+        const solicitante = administrador.clonar({ permissao })
+        const { repositorio, caso } = preparar()
+        repositorio.buscarPorId.mockResolvedValue(solicitante)
+
+        const resultado = caso.executar({ idUsuario: solicitante.id.valor, novaPermissao }, solicitante.id.valor)
+        await expect(resultado).rejects.toBeInstanceOf(ErroRegraNegocio)
+        await expect(resultado).rejects.toMatchObject({ codigo: Erros.OPERACAO_NA_PROPRIA_CONTA })
+        expect(repositorio.atualizar).not.toHaveBeenCalled()
+    })
+
     test('Deve impedir que a permissão SUPER seja atribuída', async () => {
         const { repositorio, caso } = preparar()
 

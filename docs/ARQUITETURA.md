@@ -153,13 +153,14 @@ O pacote é exportado como `@soluna/modulos/<caminho>` (ex.: `@soluna/modulos/us
 | `ErroNaoAutorizado` | 403 | `ACESSO_NEGADO` (solicitante não é administrador ativo), `SENHA_ATUAL_INCORRETA` (senha atual errada ao alterar senha ou e-mail; 403, e não 401, porque a sessão continua válida) |
 | `ErroNaoEncontrado` | 404 | usuário inexistente |
 | `ErroDuplicidade` | 409 | e-mail já cadastrado |
-| `ErroRegraNegocio` | 422 | alterar um usuário desativado, rebaixar ou desativar o SUPER, atribuir a permissão SUPER |
+| `ErroRegraNegocio` | 422 | alterar um usuário desativado, rebaixar ou desativar o SUPER (`SUPER_PROTEGIDO`), atribuir a permissão SUPER (`PERMISSAO_NAO_ATRIBUIVEL`), alterar a própria permissão ou desativar a própria conta (`OPERACAO_NA_PROPRIA_CONTA`) |
 
 ### Regras de negócio
 
 - **Autorização no domínio**: cadastrar, listar, alterar permissão e desativar usuários exigem um administrador ativo (`exigirAdministrador`). O middleware do backend continua como primeira barreira.
 - **Usuário ativo**: as operações sobre o próprio perfil exigem que o usuário logado exista e esteja ativo (`buscarUsuarioAtivo`). Usuários desativados não fazem login.
 - **Usuário SUPER**: existe um único usuário `SUPER`, criado por migração. Ele tem todas as permissões de administrador, só ele altera os próprios dados (pelas rotas de perfil) e não pode ser rebaixado nem desativado (`SUPER_PROTEGIDO`). A permissão `SUPER` não pode ser atribuída pela aplicação (`PERMISSAO_NAO_ATRIBUIVEL`). Como o SUPER sempre existe e está ativo, o sistema nunca fica sem administrador, sem precisar contar administradores nem usar transação.
+- **Própria conta**: quem faz a operação não pode alterar a própria permissão nem desativar a própria conta pelas rotas de gestão de usuários (`OPERACAO_NA_PROPRIA_CONTA`), para que um administrador não se rebaixe ou se desative por engano. A verificação vem logo depois de `exigirAdministrador`, antes de buscar o usuário alvo, e vale também para o SUPER.
 - **Desativação**: grava `deletadoEm` (*soft delete*), é idempotente e revoga todas as sessões ativas do usuário.
 - **E-mail único**: a unicidade considera o e-mail normalizado (minúsculas, sem espaços nas pontas).
 

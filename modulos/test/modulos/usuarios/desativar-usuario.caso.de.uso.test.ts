@@ -93,24 +93,31 @@ describe('DesativarUsuarioCasoDeUso', () => {
         expect(repositorio.atualizar).not.toHaveBeenCalled()
     })
 
-    test('Deve impedir a desativação do usuário SUPER, inclusive por ele mesmo', async () => {
+    test('Deve impedir que um administrador desative o usuário SUPER', async () => {
         const superUsuario = Usuario.criar({ nomeCompleto: 'Administrador Sistema', email: 'admin@admin.com', permissao: 'SUPER' })
         const { repositorio, sessoes, caso } = preparar()
-        repositorio.buscarPorId.mockResolvedValue(superUsuario)
+        repositorio.buscarPorId.mockResolvedValueOnce(administrador).mockResolvedValueOnce(superUsuario)
 
-        const resultado = caso.executar({ idUsuario: superUsuario.id.valor }, superUsuario.id.valor)
+        const resultado = caso.executar({ idUsuario: superUsuario.id.valor }, administrador.id.valor)
         await expect(resultado).rejects.toBeInstanceOf(ErroRegraNegocio)
         await expect(resultado).rejects.toMatchObject({ codigo: Erros.SUPER_PROTEGIDO })
         expect(repositorio.atualizar).not.toHaveBeenCalled()
         expect(sessoes.revogarTodasDoUsuario).not.toHaveBeenCalled()
     })
 
-    test('Deve permitir que um administrador desative a si mesmo', async () => {
-        const { repositorio, caso } = preparar()
-        repositorio.buscarPorId.mockResolvedValue(administrador)
+    test.each([
+        { permissao: 'ADMIN' },
+        { permissao: 'SUPER' }
+    ])('Deve impedir que o $permissao desative a própria conta', async ({ permissao }) => {
+        const solicitante = administrador.clonar({ permissao })
+        const { repositorio, sessoes, caso } = preparar()
+        repositorio.buscarPorId.mockResolvedValue(solicitante)
 
-        await caso.executar({ idUsuario: administrador.id.valor }, administrador.id.valor)
-        expect(repositorio.atualizar).toHaveBeenCalledExactlyOnceWith(expect.objectContaining({ id: administrador.id, deletadoEm: expect.any(Date) }))
+        const resultado = caso.executar({ idUsuario: solicitante.id.valor }, solicitante.id.valor)
+        await expect(resultado).rejects.toBeInstanceOf(ErroRegraNegocio)
+        await expect(resultado).rejects.toMatchObject({ codigo: Erros.OPERACAO_NA_PROPRIA_CONTA })
+        expect(repositorio.atualizar).not.toHaveBeenCalled()
+        expect(sessoes.revogarTodasDoUsuario).not.toHaveBeenCalled()
     })
 
     test('Deve revogar as sessões do usuário desativado', async () => {
