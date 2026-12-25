@@ -1,5 +1,7 @@
 # Plano de ação — domínio (`modulos`)
 
+> **Permissões renomeadas em 25/12/2026:** neste documento, `SUPER` corresponde ao atual `ADMIN`, e `ADMIN` (administrador) ao atual `SUPERVISOR`.
+
 > **Status: concluído em 16/12/2026.** O estado atual do domínio está descrito em [ARQUITETURA.md](ARQUITETURA.md). Este arquivo fica como registro das decisões.
 >
 > | Tarefa | Commit |

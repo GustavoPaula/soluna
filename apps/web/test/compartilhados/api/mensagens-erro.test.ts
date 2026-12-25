@@ -5,7 +5,7 @@ import { mensagemDeErro } from '@/compartilhados/api/mensagens-erro'
 describe('Mensagens de erro', () => {
   test('Deve traduzir os códigos que têm texto próprio na interface', () => {
     expect(mensagemDeErro(new ErroApi(401, 'CREDENCIAIS_INVALIDAS', 'Credenciais inválidas'))).toBe('E-mail ou senha inválidos.')
-    expect(mensagemDeErro(new ErroApi(403, 'ACESSO_NEGADO', 'Somente administradores'))).toBe('Você não tem permissão para fazer isso.')
+    expect(mensagemDeErro(new ErroApi(403, 'ACESSO_NEGADO', 'Somente supervisores'))).toBe('Você não tem permissão para fazer isso.')
     expect(mensagemDeErro(new ErroApi(0, SEM_CONEXAO, ''))).toBe('Não foi possível conectar ao servidor. Verifique a conexão e tente novamente.')
   })
 

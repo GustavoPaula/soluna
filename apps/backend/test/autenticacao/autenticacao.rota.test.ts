@@ -118,11 +118,11 @@ describe('Rotas de autenticação', () => {
     test('Deve renovar o token com a permissão atual do usuário', async () => {
         const { app, repositorio } = await construirAppTeste()
         const login = await app.inject({ method: 'POST', url: '/autenticacao/login', payload: { email: usuario.email, senha: 'senha123' } })
-        repositorio.buscarPorId.mockResolvedValue(usuario.clonar({ permissao: 'ADMIN' }))
+        repositorio.buscarPorId.mockResolvedValue(usuario.clonar({ permissao: 'SUPERVISOR' }))
         const resposta = await app.inject({ method: 'POST', url: '/autenticacao/renovar', cookies: { refreshToken: login.cookies[0]!.value } })
         expect(resposta.statusCode).toBe(200)
         const conteudoToken = JSON.parse(Buffer.from(resposta.json().accessToken.split('.')[1], 'base64url').toString())
-        expect(conteudoToken.permissao).toBe('ADMIN')
+        expect(conteudoToken.permissao).toBe('SUPERVISOR')
         expect(repositorio.buscarPorId).toHaveBeenCalledWith(usuario.id.valor)
         expect(resposta.cookies[0]?.name).toBe('refreshToken')
         await app.close()

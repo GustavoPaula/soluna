@@ -1,7 +1,7 @@
 import { PermissaoUsuario } from '@/usuarios/modelo/permissao-usuario.ov'
 import { ErroRegraNegocio } from '@/compartilhados/erros/erro-regra-negocio'
 import { Email } from '@/compartilhados/email.ov'
-import { exigirAdministrador } from '@/usuarios/casos-de-uso/verificacoes-usuario'
+import { exigirSupervisor } from '@/usuarios/casos-de-uso/verificacoes-usuario'
 import CasoDeUso from '@/compartilhados/caso-de-uso'
 import UsuarioRepositorio from '@/usuarios/provedores/usuario.repositorio'
 import ProvedorHashSenha from '@/usuarios/provedores/hash-senha.provedor'
@@ -25,7 +25,7 @@ export default class AdicionarUsuarioCasoDeUso implements CasoDeUso<DadosEntrada
 
     /** Retorna o usuário criado, sem a senha. */
     async executar(usuario: DadosEntrada, idUsuarioLogado: string): Promise<Usuario> {
-        await exigirAdministrador(this.repositorio, idUsuarioLogado)
+        await exigirSupervisor(this.repositorio, idUsuarioLogado)
         if (!PermissaoUsuario.criar(usuario.permissao).ehAtribuivel()) {
             throw new ErroRegraNegocio(Erros.PERMISSAO_NAO_ATRIBUIVEL, 'Esta permissão não pode ser atribuída')
         }

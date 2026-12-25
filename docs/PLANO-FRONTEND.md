@@ -1,5 +1,7 @@
 # Plano de ação — front-end (`apps/web`)
 
+> **Permissões renomeadas em 25/12/2026:** neste documento, `SUPER` corresponde ao atual `ADMIN`, e `ADMIN` (administrador) ao atual `SUPERVISOR`.
+
 > **Status: concluído.** F1 a F5 em 18/12/2026; F6 a F11 em 25/12/2026. O que ficou de fora está em "Perguntas em aberto", no fim deste documento.
 
 Objetivo: transformar o `apps/web` (hoje um protótipo com login e um dashboard de dados fictícios em um único `App.tsx`) na aplicação web do Soluna, usando o TailAdmin como base visual com a identidade do Soluna, cobrindo tudo o que a API já oferece (sessão, perfil e gestão de usuários) e separando **lógica**, **página (marcação)** e **estilo** em arquivos distintos.

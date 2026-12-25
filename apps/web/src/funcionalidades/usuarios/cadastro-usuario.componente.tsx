@@ -24,7 +24,7 @@ export function ModalCadastroUsuario({ aberto, aoFechar }: { aberto: boolean; ao
         <Campo rotulo="Nome completo" autoComplete="off" data-foco-inicial erro={cadastro.erros.nomeCompleto} {...cadastro.campos.nomeCompleto} />
         <Campo rotulo="E-mail" type="email" autoComplete="off" erro={cadastro.erros.email} {...cadastro.campos.email} />
         <CampoSenha rotulo="Senha inicial" autoComplete="new-password" ajuda="De 6 a 50 caracteres, sem espaços." erro={cadastro.erros.senha} {...cadastro.campos.senha} />
-        <Selecao rotulo="Permissão" opcoes={opcoesPermissao} ajuda="Administradores gerenciam usuários." erro={cadastro.erros.permissao} {...cadastro.campos.permissao} />
+        <Selecao rotulo="Permissão" opcoes={opcoesPermissao} ajuda="Supervisores gerenciam usuários." erro={cadastro.erros.permissao} {...cadastro.campos.permissao} />
         {cadastro.erroGeral && <Alerta tipo="perigo">{cadastro.erroGeral}</Alerta>}
       </form>
     </Modal>

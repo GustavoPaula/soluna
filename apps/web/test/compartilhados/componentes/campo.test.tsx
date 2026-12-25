@@ -34,9 +34,9 @@ describe('Campos de formulário', () => {
   })
 
   test('Deve listar as opções da seleção com o rótulo associado', async () => {
-    render(<Selecao rotulo="Permissão" textoVazio="Selecione" defaultValue="" opcoes={[{ valor: 'ADMIN', rotulo: 'Administrador' }, { valor: 'MEMBRO', rotulo: 'Membro' }]} />)
+    render(<Selecao rotulo="Permissão" textoVazio="Selecione" defaultValue="" opcoes={[{ valor: 'SUPERVISOR', rotulo: 'Supervisor' }, { valor: 'MEMBRO', rotulo: 'Membro' }]} />)
     const selecao = screen.getByLabelText('Permissão')
-    expect(screen.getAllByRole('option').map((opcao) => opcao.textContent)).toEqual(['Selecione', 'Administrador', 'Membro'])
+    expect(screen.getAllByRole('option').map((opcao) => opcao.textContent)).toEqual(['Selecione', 'Supervisor', 'Membro'])
     await userEvent.selectOptions(selecao, 'MEMBRO')
     expect(selecao).toHaveValue('MEMBRO')
   })

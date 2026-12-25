@@ -21,7 +21,7 @@ export type Sessao = {
   motivoEncerramento: MotivoEncerramento
   /** Perfil de quem está logado; `null` fora do estado `autenticada`. */
   usuario: PerfilUsuario | null
-  ehAdministrador: boolean
+  ehSupervisor: boolean
   entrar: (email: string, senha: string) => Promise<void>
   sair: () => Promise<void>
   /** Tenta restaurar a sessão de novo (depois de `indisponivel`). */
@@ -33,9 +33,9 @@ export const chavesSessao = {
   perfil: ['sessao', 'perfil'] as const,
 }
 
-/** ADMIN e SUPER veem as telas de administração; a API continua sendo quem garante a permissão. */
-export function ehAdministrador(permissao: Permissao) {
-  return permissao === 'ADMIN' || permissao === 'SUPER'
+/** SUPERVISOR e ADMIN veem as telas de administração; a API continua sendo quem garante a permissão. */
+export function ehSupervisor(permissao: Permissao) {
+  return permissao === 'SUPERVISOR' || permissao === 'ADMIN'
 }
 
 export const ContextoSessao = createContext<Sessao | null>(null)
@@ -105,7 +105,7 @@ export function useEstadoSessao(): Sessao {
     estado,
     motivoEncerramento: estado === 'encerrada' ? motivoEncerramento : null,
     usuario,
-    ehAdministrador: usuario ? ehAdministrador(usuario.permissao) : false,
+    ehSupervisor: usuario ? ehSupervisor(usuario.permissao) : false,
     entrar,
     sair,
     tentarNovamente: () => void restaurar(),

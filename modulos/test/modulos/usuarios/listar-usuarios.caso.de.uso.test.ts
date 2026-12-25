@@ -4,17 +4,17 @@ import { Usuario } from '@/usuarios/modelo/usuario.entidade'
 import ListarUsuariosCasoDeUso from '@/usuarios/casos-de-uso/listar-usuarios.caso.de.uso'
 
 describe('ListarUsuariosCasoDeUso', () => {
-    const administrador = Usuario.criar({ nomeCompleto: 'Ana Oliveira', email: 'ana@example.com', permissao: 'ADMIN' })
+    const supervisor = Usuario.criar({ nomeCompleto: 'Ana Oliveira', email: 'ana@example.com', permissao: 'SUPERVISOR' })
 
     function preparar() {
-        const repositorio = { salvar: vi.fn(), atualizar: vi.fn(), buscarPorEmail: vi.fn(), buscarPorId: vi.fn().mockResolvedValue(administrador), listar: vi.fn() }
+        const repositorio = { salvar: vi.fn(), atualizar: vi.fn(), buscarPorEmail: vi.fn(), buscarPorId: vi.fn().mockResolvedValue(supervisor), listar: vi.fn() }
         return { repositorio, caso: new ListarUsuariosCasoDeUso(repositorio) }
     }
 
     test('Deve retornar lista vazia quando não houver usuários', async () => {
         const { repositorio, caso } = preparar()
         repositorio.listar.mockResolvedValue({ usuarios: [], proximoCursor: null })
-        await expect(caso.executar({ limite: 20 }, administrador.id.valor)).resolves.toEqual({ usuarios: [], proximoCursor: null })
+        await expect(caso.executar({ limite: 20 }, supervisor.id.valor)).resolves.toEqual({ usuarios: [], proximoCursor: null })
         expect(repositorio.listar).toHaveBeenCalledWith({ limite: 20 })
     })
 
@@ -23,17 +23,17 @@ describe('ListarUsuariosCasoDeUso', () => {
         const usuario = Usuario.criar({ nomeCompleto: 'Maria Silva', email: 'maria@example.com', senha: `$2b$12$${'a'.repeat(21)}.${'a'.repeat(30)}.`, permissao: 'MEMBRO' })
         const cursor = { id: usuario.id.valor, criadoEm: new Date('2026-01-01T00:00:00.000Z') }
         repositorio.listar.mockResolvedValue({ usuarios: [usuario], proximoCursor: cursor })
-        const resultado = await caso.executar({ limite: 1 }, administrador.id.valor)
+        const resultado = await caso.executar({ limite: 1 }, supervisor.id.valor)
         expect(resultado.usuarios[0]?.id.valor).toBe(usuario.id.valor)
         expect(resultado.usuarios[0]?.senha).toBeUndefined()
         expect(resultado.proximoCursor).toEqual(cursor)
     })
 
-    test('Deve rejeitar a listagem quando o solicitante não for administrador ativo', async () => {
+    test('Deve rejeitar a listagem quando o solicitante não for supervisor ativo', async () => {
         const { repositorio, caso } = preparar()
-        repositorio.buscarPorId.mockResolvedValue(administrador.alterarPermissao('MEMBRO'))
+        repositorio.buscarPorId.mockResolvedValue(supervisor.alterarPermissao('MEMBRO'))
 
-        await expect(caso.executar({ limite: 20 }, administrador.id.valor)).rejects.toMatchObject({ codigo: Erros.ACESSO_NEGADO })
+        await expect(caso.executar({ limite: 20 }, supervisor.id.valor)).rejects.toMatchObject({ codigo: Erros.ACESSO_NEGADO })
         expect(repositorio.listar).not.toHaveBeenCalled()
     })
 })

@@ -4,11 +4,11 @@ import { ErroNaoAutenticado } from '@/compartilhados/erros/erro-nao-autenticado'
 import { ErroNaoAutorizado } from '@/compartilhados/erros/erro-nao-autorizado'
 import { ErroNaoEncontrado } from '@/compartilhados/erros/erro-nao-encontrado'
 import { Usuario } from '@/usuarios/modelo/usuario.entidade'
-import { buscarUsuarioAtivo, exigirAdministrador } from '@/usuarios/casos-de-uso/verificacoes-usuario'
+import { buscarUsuarioAtivo, exigirSupervisor } from '@/usuarios/casos-de-uso/verificacoes-usuario'
 
 describe('Verificações de usuário', () => {
     const membro = Usuario.criar({ nomeCompleto: 'Maria Silva', email: 'maria@example.com', permissao: 'MEMBRO' })
-    const administrador = Usuario.criar({ nomeCompleto: 'Ana Oliveira', email: 'ana@example.com', permissao: 'ADMIN' })
+    const supervisor = Usuario.criar({ nomeCompleto: 'Ana Oliveira', email: 'ana@example.com', permissao: 'SUPERVISOR' })
     const desativadoEm = new Date('2026-01-01')
 
     function repositorio(usuario: Usuario | null) {
@@ -31,16 +31,16 @@ describe('Verificações de usuário', () => {
         await expect(resultado).rejects.toMatchObject({ codigo: Erros.USUARIO_DESATIVADO })
     })
 
-    test('Deve retornar o solicitante quando ele for um administrador ativo', async () => {
-        await expect(exigirAdministrador(repositorio(administrador), administrador.id.valor)).resolves.toBe(administrador)
+    test('Deve retornar o solicitante quando ele for um supervisor ativo', async () => {
+        await expect(exigirSupervisor(repositorio(supervisor), supervisor.id.valor)).resolves.toBe(supervisor)
     })
 
-    test('Deve negar acesso quando o solicitante não for administrador, estiver desativado, não existir ou não for informado', async () => {
+    test('Deve negar acesso quando o solicitante não for supervisor, estiver desativado, não existir ou não for informado', async () => {
         const casos = [
-            exigirAdministrador(repositorio(membro), membro.id.valor),
-            exigirAdministrador(repositorio(administrador.desativar(desativadoEm)), administrador.id.valor),
-            exigirAdministrador(repositorio(null), administrador.id.valor),
-            exigirAdministrador(repositorio(administrador), undefined)
+            exigirSupervisor(repositorio(membro), membro.id.valor),
+            exigirSupervisor(repositorio(supervisor.desativar(desativadoEm)), supervisor.id.valor),
+            exigirSupervisor(repositorio(null), supervisor.id.valor),
+            exigirSupervisor(repositorio(supervisor), undefined)
         ]
         for (const resultado of casos) {
             await expect(resultado).rejects.toBeInstanceOf(ErroNaoAutorizado)
@@ -48,8 +48,8 @@ describe('Verificações de usuário', () => {
         }
     })
 
-    test('Deve aceitar o usuário SUPER como administrador', async () => {
-        const superUsuario = Usuario.criar({ nomeCompleto: 'Administrador Sistema', email: 'admin@admin.com', permissao: 'SUPER' })
-        await expect(exigirAdministrador(repositorio(superUsuario), superUsuario.id.valor)).resolves.toBe(superUsuario)
+    test('Deve aceitar o usuário ADMIN como supervisor', async () => {
+        const admin = Usuario.criar({ nomeCompleto: 'Administrador Sistema', email: 'admin@admin.com', permissao: 'ADMIN' })
+        await expect(exigirSupervisor(repositorio(admin), admin.id.valor)).resolves.toBe(admin)
     })
 })

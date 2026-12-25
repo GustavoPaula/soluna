@@ -1,7 +1,7 @@
 import { http, HttpResponse } from 'msw'
 import type { PerfilUsuario } from '@/funcionalidades/perfil/perfil.api'
 
-export const perfilAna: PerfilUsuario = { id: '0b6f2c1e-0000-4000-8000-000000000001', nomeCompleto: 'Ana Souza', email: 'ana@exemplo.com', permissao: 'ADMIN' }
+export const perfilAna: PerfilUsuario = { id: '0b6f2c1e-0000-4000-8000-000000000001', nomeCompleto: 'Ana Souza', email: 'ana@exemplo.com', permissao: 'SUPERVISOR' }
 
 export function erroApi(status: number, codigo: string, mensagem = 'Falhou.', cabecalhos: Record<string, string> = {}) {
   return HttpResponse.json({ codigo, mensagem }, { status, headers: cabecalhos })

@@ -18,7 +18,7 @@ Em produção, o servidor web ou o proxy reverso precisa encaminhar `/api` ao ba
 - **Login** (`/login`), com a sessão restaurada pelo cookie de renovação ao abrir a aplicação; o token de acesso fica só em memória.
 - **Início** (`/`): saudação, dados da conta e atalhos.
 - **Meu perfil** (`/perfil`): alterar nome, e-mail e senha.
-- **Usuários** (`/usuarios`, só ADMIN e SUPER): listar, cadastrar, trocar a permissão e desativar.
+- **Usuários** (`/usuarios`, só SUPERVISOR e ADMIN): listar, cadastrar, trocar a permissão e desativar.
 - Páginas de erro (404, 403, servidor indisponível, falha inesperada) e, em desenvolvimento, a vitrine dos componentes em `/vitrine`.
 
 ## Organização

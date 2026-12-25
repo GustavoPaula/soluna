@@ -15,9 +15,9 @@ export type PaginaUsuarios = {
   temProximaPagina: boolean
 }
 
-/** Permissões que a aplicação pode atribuir. A SUPER só existe por migração. */
-export type PermissaoAtribuivel = Exclude<Permissao, 'SUPER'>
-export const PERMISSOES_ATRIBUIVEIS: readonly PermissaoAtribuivel[] = ['ADMIN', 'MEMBRO']
+/** Permissões que a aplicação pode atribuir. A ADMIN só existe por migração. */
+export type PermissaoAtribuivel = Exclude<Permissao, 'ADMIN'>
+export const PERMISSOES_ATRIBUIVEIS: readonly PermissaoAtribuivel[] = ['SUPERVISOR', 'MEMBRO']
 
 export const TAMANHO_PAGINA = 20
 

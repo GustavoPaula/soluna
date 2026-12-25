@@ -2,7 +2,7 @@ import { act, waitFor } from '@testing-library/react'
 import { http, HttpResponse } from 'msw'
 import { describe, expect, test } from 'vitest'
 import { requisitar } from '@/compartilhados/api/cliente-http'
-import { ehAdministrador, useSessao } from '@/funcionalidades/autenticacao/sessao.logica'
+import { ehSupervisor, useSessao } from '@/funcionalidades/autenticacao/sessao.logica'
 import { servidorApi } from '@/test/suporte/servidor-api'
 import { renderizarHookComProvedores } from '@/test/suporte/provedores-teste'
 import { erroApi, perfilAna, respostas } from '@/test/suporte/respostas-api'
@@ -14,7 +14,7 @@ describe('Sessão', () => {
     expect(result.current.estado).toBe('verificando')
     await waitFor(() => expect(result.current.estado).toBe('autenticada'))
     expect(result.current.usuario).toEqual(perfilAna)
-    expect(result.current.ehAdministrador).toBe(true)
+    expect(result.current.ehSupervisor).toBe(true)
   })
 
   test('Deve ficar sem sessão quando não há cookie de renovação válido', async () => {
@@ -54,9 +54,9 @@ describe('Sessão', () => {
     expect(result.current.estado).toBe('encerrada')
   })
 
-  test('Deve tratar ADMIN e SUPER como administradores e MEMBRO não', () => {
-    expect(ehAdministrador('SUPER')).toBe(true)
-    expect(ehAdministrador('ADMIN')).toBe(true)
-    expect(ehAdministrador('MEMBRO')).toBe(false)
+  test('Deve tratar SUPERVISOR e ADMIN como supervisores e MEMBRO não', () => {
+    expect(ehSupervisor('ADMIN')).toBe(true)
+    expect(ehSupervisor('SUPERVISOR')).toBe(true)
+    expect(ehSupervisor('MEMBRO')).toBe(false)
   })
 })

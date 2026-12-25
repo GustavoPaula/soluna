@@ -7,13 +7,13 @@ export type Atalho = {
   descricao: string
   caminho: string
   icone: NomeIcone
-  somenteAdministrador?: boolean
+  somenteSupervisor?: boolean
 }
 
 /** Atalhos da página inicial. Novos módulos do Soluna entram aqui e no menu (`itens-navegacao.ts`). */
 export const atalhos: readonly Atalho[] = [
   { titulo: 'Meu perfil', descricao: 'Altere seu nome, e-mail e senha.', caminho: '/perfil', icone: 'perfil' },
-  { titulo: 'Usuários', descricao: 'Cadastre pessoas e defina quem administra o Soluna.', caminho: '/usuarios', icone: 'usuarios', somenteAdministrador: true },
+  { titulo: 'Usuários', descricao: 'Cadastre pessoas e defina quem administra o Soluna.', caminho: '/usuarios', icone: 'usuarios', somenteSupervisor: true },
 ]
 
 /** Saudação pela hora local: 5h–11h "Bom dia", 12h–17h "Boa tarde", o resto "Boa noite". */
@@ -36,7 +36,7 @@ export function dataPorExtenso(data: Date) {
 }
 
 export function useInicio(agora: Date = new Date()) {
-  const { usuario, ehAdministrador } = useSessao()
+  const { usuario, ehSupervisor } = useSessao()
   // A página só abre dentro da RotaProtegida, com o perfil carregado.
   const perfil = usuario as PerfilUsuario
   return {
@@ -44,6 +44,6 @@ export function useInicio(agora: Date = new Date()) {
     data: dataPorExtenso(agora),
     email: perfil.email,
     rotuloPermissao: rotulosPermissao[perfil.permissao],
-    atalhos: atalhos.filter((atalho) => ehAdministrador || !atalho.somenteAdministrador),
+    atalhos: atalhos.filter((atalho) => ehSupervisor || !atalho.somenteSupervisor),
   }
 }

@@ -1,10 +1,10 @@
 import { requisitar } from '@/compartilhados/api/cliente-http'
 
-export type Permissao = 'SUPER' | 'ADMIN' | 'MEMBRO'
+export type Permissao = 'ADMIN' | 'SUPERVISOR' | 'MEMBRO'
 
 export const rotulosPermissao: Record<Permissao, string> = {
-  SUPER: 'Superusuário',
   ADMIN: 'Administrador',
+  SUPERVISOR: 'Supervisor',
   MEMBRO: 'Membro',
 }
 
