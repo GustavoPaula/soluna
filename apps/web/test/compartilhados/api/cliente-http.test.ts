@@ -69,6 +69,11 @@ describe('Cliente HTTP', () => {
     await expect(requisitar('/saude', { publica: true })).rejects.toMatchObject({ status: 0, codigo: SEM_CONEXAO })
   })
 
+  test('Deve informar falta de conexão quando o proxy responde no lugar do servidor', async () => {
+    servidorApi.use(http.get('/api/saude', () => new HttpResponse('Bad Gateway', { status: 502 })))
+    await expect(requisitar('/saude', { publica: true })).rejects.toMatchObject({ status: 502, codigo: SEM_CONEXAO })
+  })
+
   test('Deve montar a consulta ignorando parâmetros vazios', async () => {
     const listar = vi.fn(({ request }: { request: Request }) => HttpResponse.json({ busca: new URL(request.url).search }))
     servidorApi.use(http.get('/api/usuarios', listar))

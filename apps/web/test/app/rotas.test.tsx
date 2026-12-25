@@ -5,7 +5,7 @@ import { describe, expect, test, vi } from 'vitest'
 import { Rotas } from '@/app/rotas'
 import type { PerfilUsuario } from '@/funcionalidades/perfil/perfil.api'
 import { renderizarComProvedores } from '@/test/suporte/provedores-teste'
-import { erroApi, perfilAna, respostas } from '@/test/suporte/respostas-api'
+import { perfilAna, respostas } from '@/test/suporte/respostas-api'
 import { servidorApi } from '@/test/suporte/servidor-api'
 
 // A página inicial ainda é a demonstração do TailAdmin (gráficos que não rodam no jsdom); a F9 a substitui.
@@ -32,27 +32,6 @@ describe('Rotas', () => {
     comSessao()
     renderizar('/login')
     expect(await screen.findByRole('heading', { name: 'Início' })).toBeInTheDocument()
-  })
-
-  test('Deve entrar pelo login e abrir o painel com o nome de quem entrou', async () => {
-    servidorApi.use(respostas.semSessao(), respostas.loginAceito('token-login'), respostas.perfil(perfilAna, 'token-login'))
-    renderizar('/login')
-    const usuario = userEvent.setup()
-    await usuario.type(await screen.findByLabelText('E-mail'), 'ana@exemplo.com')
-    await usuario.type(screen.getByLabelText('Senha'), 'segredo')
-    await usuario.click(screen.getByRole('button', { name: 'Entrar' }))
-    expect(await screen.findByRole('heading', { name: 'Início' })).toBeInTheDocument()
-    expect(screen.getByRole('button', { name: 'Ana Souza' })).toBeInTheDocument()
-  })
-
-  test('Deve informar e-mail ou senha inválidos quando o login é recusado', async () => {
-    servidorApi.use(respostas.semSessao(), http.post('/api/autenticacao/login', () => erroApi(401, 'CREDENCIAIS_INVALIDAS', 'Credenciais inválidas')))
-    renderizar('/login')
-    const usuario = userEvent.setup()
-    await usuario.type(await screen.findByLabelText('E-mail'), 'pessoa@exemplo.com')
-    await usuario.type(screen.getByLabelText('Senha'), 'incorreta')
-    await usuario.click(screen.getByRole('button', { name: 'Entrar' }))
-    expect(await screen.findByRole('alert')).toHaveTextContent('E-mail ou senha inválidos.')
   })
 
   test('Deve oferecer nova tentativa quando o servidor não responde ao restaurar a sessão', async () => {

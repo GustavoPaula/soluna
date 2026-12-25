@@ -1,6 +1,6 @@
 # Plano de ação — front-end (`apps/web`)
 
-> **Status: em andamento.** F1 a F5 concluídas em 18/12/2026. Próxima: F6.
+> **Status: em andamento.** F1 a F5 concluídas em 18/12/2026 e F6 em 25/12/2026. Próxima: F7.
 
 Objetivo: transformar o `apps/web` (hoje um protótipo com login e um dashboard de dados fictícios em um único `App.tsx`) na aplicação web do Soluna, usando o TailAdmin como base visual com a identidade do Soluna, cobrindo tudo o que a API já oferece (sessão, perfil e gestão de usuários) e separando **lógica**, **página (marcação)** e **estilo** em arquivos distintos.
 
@@ -119,7 +119,7 @@ Alias `@/` para `src`, como nos outros pacotes.
 | --- | --- | --- | --- | --- |
 | D1 | Como separar o estilo | **Confirmada:** `.estilos.ts` com `tailwind-variants` (variantes e partes tipadas, Tailwind continua gerando só o que é usado) | `.css` por componente com `@apply`; CSS Modules | F1, F3 |
 | D2 | Estado vindo da API | **Confirmada:** TanStack Query (cache, carregando/erro, `useInfiniteQuery` para o cursor de usuários, invalidação após alterar) | `useEffect` + `useState` à mão | F4 |
-| D3 | Formulários e validação | **Confirmada:** `react-hook-form`; validar conteúdo reaproveitando os objetos de valor de `@soluna/modulos` (`Email`, `Senha`, `NomeCompleto`) para não duplicar regras | só validação da API; Zod duplicando regras | F6 |
+| D3 | Formulários e validação | **Confirmada:** `react-hook-form`; validar conteúdo reaproveitando os objetos de valor de `@soluna/modulos` (`Email`, `Senha`, `NomeCompleto`) para não duplicar regras | só validação da API; Zod duplicando regras | F6 (login), F7 e F8 (objetos de valor) |
 | D4 | Onde guardar o access token | Em memória, com renovação sob demanda | `localStorage` (exposto a XSS) | F4 |
 | D5 | Versões | **Decidida na F1:** Vite 8, `@vitejs/plugin-react` 6 e React 19 | manter Vite 4 e React 18 | F1 |
 | D6 | Template | Copiar e converter para TSX sob demanda; Pro fora do Git | importar o template inteiro | F3 |
@@ -265,6 +265,15 @@ F4 pode ser feita em paralelo com F2 e F3 (não toca em estilos). F7, F8 e F9 s�
 
 **Testes:** Deve mostrar "E-mail ou senha inválidos" para credenciais recusadas; Deve informar quanto tempo esperar após muitas tentativas; Deve voltar para a página pedida depois de entrar.
 **Commit:** `feat(web): refazer tela de login no padrao da aplicacao`
+
+**Como foi feito:**
+- `login.logica.ts` com `react-hook-form` (`useLogin`): e-mail obrigatório e em formato válido (sem espaços nas pontas), senha obrigatória; o formulário usa `noValidate`, então as mensagens são as nossas, no campo (`aria-invalid` + descrição), com foco no primeiro campo inválido. O login não precisou dos objetos de valor do domínio (D3): a API só diz se as credenciais valem, e checar regras de senha no login revelaria a regra a quem tenta adivinhar. A questão de importar `@soluna/modulos` (CommonJS) no Vite fica para a F7.
+- Erro da API vira `Alerta` acima do botão (`mensagemDeErro`): "E-mail ou senha inválidos.", "Muitas tentativas. Tente novamente em 50 segundos." ou "Não foi possível conectar ao servidor...". Depois de um erro, a senha é limpa e recebe o foco; o e-mail fica.
+- `cliente-http.ts`: 502, 503 ou 504 sem o corpo da API (resposta do proxy com o backend desligado) agora viram `SEM_CONEXAO`, em vez da mensagem genérica.
+- Volta à página pedida: a `RotaProtegida` passa `{ de: { pathname, search, hash } }` no estado da navegação; a `RotaPublica`, ao ver a sessão autenticada, vai para `destinoAposLogin(estado)` (`destino-login.ts`), que só aceita caminho interno e nunca volta ao `/login`. Como o destino vem do estado, e não de `?redirect=` na URL, não há redirecionamento aberto. A lógica do login não navega: quem decide é a `RotaPublica`.
+- A sessão expõe `motivoEncerramento` (`saida` ou `expirada`): quem sai pelo menu volta ao login sem página lembrada (outra pessoa pode entrar a seguir); quando o servidor encerra a sessão durante o uso, o login mostra "Sua sessão expirou. Entre novamente para continuar." e, ao entrar, volta à mesma página.
+- Testes (12 novos; os 2 de login que estavam nas rotas vieram para cá): campos obrigatórios sem chamar a API, e-mail inválido, e-mail sem espaços, credenciais recusadas com senha limpa, muitas tentativas, servidor indisponível, volta à página pedida, sem volta depois de sair, aviso de sessão expirada, proxy sem resposta da API no cliente HTTP e `destinoAposLogin` (interno, externo, `/login`).
+- Conferido no navegador com o backend real: `/usuarios` sem sessão leva ao login; validação dos campos; credenciais erradas; backend desligado durante o login. O retorno à página após um login válido ficou só nos testes (sem senha para entrar).
 
 ## F7 — Meu perfil
 

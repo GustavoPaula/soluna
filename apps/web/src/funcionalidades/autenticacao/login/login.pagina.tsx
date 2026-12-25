@@ -13,10 +13,13 @@ export default function PaginaLogin() {
         <h1 className={s.titulo()}>Entrar na sua conta</h1>
         <p className={s.descricao()}>Informe seus dados para continuar.</p>
       </div>
-      <form onSubmit={login.enviar} className={s.formulario()}>
-        <Campo rotulo="E-mail" type="email" autoComplete="username" required value={login.email} onChange={(e) => login.setEmail(e.target.value)} placeholder="seu@email.com" />
-        <CampoSenha rotulo="Senha" autoComplete="current-password" required value={login.senha} onChange={(e) => login.setSenha(e.target.value)} placeholder="Digite sua senha" />
-        {login.erro && <Alerta tipo="perigo">{login.erro}</Alerta>}
+      {login.sessaoExpirada && !login.erroEnvio && (
+        <Alerta tipo="alerta" className={s.aviso()}>Sua sessão expirou. Entre novamente para continuar.</Alerta>
+      )}
+      <form noValidate onSubmit={login.enviar} className={s.formulario()}>
+        <Campo rotulo="E-mail" type="email" autoComplete="username" placeholder="seu@email.com" erro={login.erros.email} {...login.campos.email} />
+        <CampoSenha rotulo="Senha" autoComplete="current-password" placeholder="Digite sua senha" erro={login.erros.senha} {...login.campos.senha} />
+        {login.erroEnvio && <Alerta tipo="perigo">{login.erroEnvio}</Alerta>}
         <Botao type="submit" larguraTotal tamanho="lg" carregando={login.enviando}>
           {login.enviando ? 'Entrando...' : 'Entrar'}
         </Botao>

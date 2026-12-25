@@ -72,6 +72,8 @@ async function enviar(caminho: string, opcoes: OpcoesRequisicao) {
 async function lerErro(resposta: Response) {
   const dados: { codigo?: string; mensagem?: string } | null = await resposta.json().catch(() => null)
   const espera = Number(resposta.headers.get('retry-after'))
+  // 502/503/504 sem o corpo da API: quem respondeu foi o proxy ou o balanceador, não o backend.
+  if (!dados?.codigo && [502, 503, 504].includes(resposta.status)) return new ErroApi(resposta.status, SEM_CONEXAO, 'O servidor não respondeu.')
   return new ErroApi(
     resposta.status,
     dados?.codigo ?? 'ERRO_DESCONHECIDO',

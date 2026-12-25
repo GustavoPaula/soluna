@@ -17,6 +17,7 @@
     "react": "^19.3.1",
     "react-apexcharts": "1.4.0",
     "react-dom": "^19.3.1",
+    "react-hook-form": "^7.94.0",
     "react-router-dom": "^7.18.7",
     "tailwind-variants": "^4.1.0"
   },
