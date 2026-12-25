@@ -1,6 +1,6 @@
 # Plano de ação — front-end (`apps/web`)
 
-> **Status: em andamento.** F1 a F5 concluídas em 18/12/2026; F6 e F7 em 25/12/2026. Próxima: F8.
+> **Status: em andamento.** F1 a F5 concluídas em 18/12/2026; F6, F7 e F8 em 25/12/2026. Próxima: F9.
 
 Objetivo: transformar o `apps/web` (hoje um protótipo com login e um dashboard de dados fictícios em um único `App.tsx`) na aplicação web do Soluna, usando o TailAdmin como base visual com a identidade do Soluna, cobrindo tudo o que a API já oferece (sessão, perfil e gestão de usuários) e separando **lógica**, **página (marcação)** e **estilo** em arquivos distintos.
 
@@ -305,6 +305,17 @@ F4 pode ser feita em paralelo com F2 e F3 (não toca em estilos). F7, F8 e F9 s�
 
 **Testes:** Deve carregar a próxima página usando o cursor recebido; Deve oferecer só ADMIN e MEMBRO no cadastro; Deve pedir confirmação antes de desativar; Deve atualizar a lista após alterar a permissão.
 **Commit:** `feat(web): adicionar gestao de usuarios`
+
+**Como foi feito:**
+- **Diferença em relação ao plano:** a listagem da API (`GET /usuarios`) só traz usuários ativos e não informa a situação. Por isso não há selo de situação nem ações bloqueadas para desativados: quem é desativado sai da lista. Se um dia a API listar desativados (para reativar, por exemplo), entra o selo.
+- `usuarios.api.ts`: `listarUsuarios(cursor)` (20 por página), `cadastrarUsuario`, `alterarPermissao`, `desativarUsuario`; `PERMISSOES_ATRIBUIVEIS` = ADMIN e MEMBRO (a SUPER só existe por migração).
+- Listagem: `useInfiniteQuery` (`['usuarios', 'lista']`) com o `proximoCursor` da resposta; "Carregar mais" enquanto `temProximaPagina`; erro ao carregar a lista com "Tentar novamente" e erro ao carregar mais acima do botão. Colunas: nome (com o selo "Você" na própria conta), e-mail, permissão por extenso e ações.
+- Ações por linha num `MenuSuspenso` ("Ações para <nome>"): "Alterar permissão" e "Desativar". O SUPER aparece como "Protegido" (a API recusa com `SUPER_PROTEGIDO`). A própria conta aparece como "Sua conta" e também fica sem ações, para ninguém se rebaixar ou se desativar por engano. **A API hoje não impede isso**: a regra é só da interface (`podeGerenciar`).
+- Cadastro em `Modal` (`cadastro-usuario.*`): nome, e-mail, senha inicial e permissão (só Administrador e Membro, Membro já escolhido), com as regras do domínio; `EMAIL_JA_CADASTRADO` e os demais erros de campo vão para o campo certo (`aplicarErroApi`).
+- Alterar permissão em `Modal` (`alterar-permissao.*`): só deixa salvar se a permissão mudou; erro da API (usuário desativado ou removido por outra pessoa) aparece no modal e a lista é recarregada.
+- Desativar com `Confirmacao` perigosa, explicando que a pessoa não entra mais, que as sessões dela são encerradas e que a aplicação ainda não reativa usuários. Depois de cada ação, a lista inteira é recarregada e uma notificação confirma ("Usuário cadastrado: …", "Permissão de … alterada para …", "Usuário desativado: …"; sem presumir o gênero).
+- Testes (11 novos): lista com permissões e sem ações para o SUPER e a própria conta, próxima página pelo cursor, só ADMIN e MEMBRO no cadastro, cadastrar e ver na lista, validação do domínio sem chamar a API, e-mail já cadastrado no campo, lista atualizada após alterar a permissão, erro no modal com recarga da lista, confirmação antes de desativar (cancelar e confirmar), nova tentativa quando a lista falha e `podeGerenciar`. O servidor simulado guarda os usuários em memória e copia os objetos a cada teste (uma cópia rasa fazia a permissão alterada vazar para o teste seguinte).
+- Conferido no navegador com a API simulada na página: tabela, "Carregar mais", validação do cadastro, confirmação e desativação.
 
 ## F9 — Página inicial
 
