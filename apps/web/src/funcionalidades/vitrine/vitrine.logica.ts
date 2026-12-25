@@ -1,11 +1,11 @@
 import { useState } from 'react'
 import { useNotificar, type TipoAlerta } from '@/compartilhados/componentes'
 
-export type Exemplo = { id: string; nome: string; email: string; permissao: 'SUPER' | 'ADMIN' | 'MEMBRO'; ativo: boolean }
+export type Exemplo = { id: string; nome: string; email: string; permissao: 'ADMIN' | 'SUPERVISOR' | 'MEMBRO'; ativo: boolean }
 
 const exemplos: Exemplo[] = [
-  { id: '1', nome: 'Ana Souza', email: 'ana@exemplo.com', permissao: 'SUPER', ativo: true },
-  { id: '2', nome: 'Bruno Lima', email: 'bruno@exemplo.com', permissao: 'ADMIN', ativo: true },
+  { id: '1', nome: 'Ana Souza', email: 'ana@exemplo.com', permissao: 'ADMIN', ativo: true },
+  { id: '2', nome: 'Bruno Lima', email: 'bruno@exemplo.com', permissao: 'SUPERVISOR', ativo: true },
   { id: '3', nome: 'Carla Dias', email: 'carla@exemplo.com', permissao: 'MEMBRO', ativo: false },
 ]
 

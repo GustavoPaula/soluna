@@ -7,7 +7,7 @@ describe('ValidarSessaoUsuarioCasoDeUso', () => {
     const usuario = Usuario.criar({
         nomeCompleto: 'Maria Silva',
         email: 'maria@example.com',
-        permissao: 'ADMIN',
+        permissao: 'SUPERVISOR',
         senha: `$2b$12$${'a'.repeat(21)}.${'a'.repeat(30)}.`
     })
 

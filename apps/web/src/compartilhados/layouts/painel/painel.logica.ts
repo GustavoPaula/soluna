@@ -32,7 +32,7 @@ function useFocoAoNavegar() {
 }
 
 export function useLayoutPainel() {
-  const { usuario, ehAdministrador, sair } = useSessao()
+  const { usuario, ehSupervisor, sair } = useSessao()
   const notificar = useNotificar()
   const navegar = useNavigate()
   // Barra lateral no celular; em telas grandes ela fica sempre visível.
@@ -60,7 +60,7 @@ export function useLayoutPainel() {
   return {
     nomeUsuario: usuario?.nomeCompleto ?? '',
     iniciaisUsuario: usuario ? iniciais(usuario.nomeCompleto) : '',
-    itens: itensVisiveis(itensNavegacao, ehAdministrador),
+    itens: itensVisiveis(itensNavegacao, ehSupervisor),
     acoesUsuario,
     refConteudo,
     barraAberta,

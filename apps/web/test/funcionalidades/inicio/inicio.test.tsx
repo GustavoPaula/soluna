@@ -43,11 +43,11 @@ describe('Página inicial', () => {
     await abrirInicio()
     expect(screen.getByRole('heading', { level: 1 })).toHaveTextContent(/^(Bom dia|Boa tarde|Boa noite), Ana$/)
     expect(screen.getByText('ana@exemplo.com')).toBeInTheDocument()
-    expect(screen.getByText('Administrador')).toBeInTheDocument()
+    expect(screen.getByText('Supervisor')).toBeInTheDocument()
     expect(document.title).toBe('Início | Soluna')
   })
 
-  test('Deve mostrar o atalho de usuários só para administradores', async () => {
+  test('Deve mostrar o atalho de usuários só para supervisores', async () => {
     await abrirInicio(perfilAna)
     expect(titulosDosAtalhos()).toEqual(['Meu perfil', 'Usuários'])
   })

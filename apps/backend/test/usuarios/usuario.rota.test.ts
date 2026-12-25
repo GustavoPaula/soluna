@@ -11,11 +11,11 @@ describe('Rotas de usuário', () => {
         return async (id: string) => (id === solicitante.id.valor ? solicitante : alvo)
     }
 
-    test('Deve permitir que administrador liste usuários sem expor a senha', async () => {
+    test('Deve permitir que supervisor liste usuários sem expor a senha', async () => {
         const { app, repositorio } = await construirAppTeste()
-        const administrador = usuario.clonar({ permissao: 'ADMIN' })
-        repositorio.buscarPorEmail.mockResolvedValue(administrador)
-        repositorio.buscarPorId.mockResolvedValue(administrador)
+        const supervisor = usuario.clonar({ permissao: 'SUPERVISOR' })
+        repositorio.buscarPorEmail.mockResolvedValue(supervisor)
+        repositorio.buscarPorId.mockResolvedValue(supervisor)
         repositorio.listar.mockResolvedValue({ usuarios: [usuario], proximoCursor: null })
         const login = await app.inject({ method: 'POST', url: '/autenticacao/login', payload: { email: usuario.email, senha: 'senha123' } })
         const resposta = await app.inject({ method: 'GET', url: '/usuarios', headers: { authorization: `Bearer ${login.json().accessToken}` } })
@@ -27,9 +27,9 @@ describe('Rotas de usuário', () => {
 
     test('Deve retornar o cursor e encaminhar sua posição na próxima página', async () => {
         const { app, repositorio } = await construirAppTeste()
-        const administrador = usuario.clonar({ permissao: 'ADMIN' })
-        repositorio.buscarPorEmail.mockResolvedValue(administrador)
-        repositorio.buscarPorId.mockResolvedValue(administrador)
+        const supervisor = usuario.clonar({ permissao: 'SUPERVISOR' })
+        repositorio.buscarPorEmail.mockResolvedValue(supervisor)
+        repositorio.buscarPorId.mockResolvedValue(supervisor)
         const cursor = { criadoEm: new Date('2026-01-01T00:00:00.000Z'), id: usuario.id.valor }
         repositorio.listar.mockResolvedValueOnce({ usuarios: [usuario], proximoCursor: cursor }).mockResolvedValueOnce({ usuarios: [], proximoCursor: null })
         const login = await app.inject({ method: 'POST', url: '/autenticacao/login', payload: { email: usuario.email, senha: 'senha123' } })
@@ -62,9 +62,9 @@ describe('Rotas de usuário', () => {
 
     test('Deve rejeitar limites fora do intervalo ou que não sejam inteiros', async () => {
         const { app, repositorio } = await construirAppTeste()
-        const administrador = usuario.clonar({ permissao: 'ADMIN' })
-        repositorio.buscarPorEmail.mockResolvedValue(administrador)
-        repositorio.buscarPorId.mockResolvedValue(administrador)
+        const supervisor = usuario.clonar({ permissao: 'SUPERVISOR' })
+        repositorio.buscarPorEmail.mockResolvedValue(supervisor)
+        repositorio.buscarPorId.mockResolvedValue(supervisor)
         const login = await app.inject({ method: 'POST', url: '/autenticacao/login', payload: { email: usuario.email, senha: 'senha123' } })
         const headers = { authorization: `Bearer ${login.json().accessToken}` }
         for (const limite of ['0', '101', '1.5', 'abc', '']) {
@@ -77,9 +77,9 @@ describe('Rotas de usuário', () => {
 
     test('Deve rejeitar cursores malformados ou com dados inválidos', async () => {
         const { app, repositorio } = await construirAppTeste()
-        const administrador = usuario.clonar({ permissao: 'ADMIN' })
-        repositorio.buscarPorEmail.mockResolvedValue(administrador)
-        repositorio.buscarPorId.mockResolvedValue(administrador)
+        const supervisor = usuario.clonar({ permissao: 'SUPERVISOR' })
+        repositorio.buscarPorEmail.mockResolvedValue(supervisor)
+        repositorio.buscarPorId.mockResolvedValue(supervisor)
         const login = await app.inject({ method: 'POST', url: '/autenticacao/login', payload: { email: usuario.email, senha: 'senha123' } })
         const headers = { authorization: `Bearer ${login.json().accessToken}` }
         const cursores = ['***', Buffer.from('não é json').toString('base64url'), Buffer.from(JSON.stringify({ criadoEm: 'inválido', id: usuario.id.valor })).toString('base64url')]
@@ -96,18 +96,18 @@ describe('Rotas de usuário', () => {
         const resposta = await app.inject({
             method: 'POST',
             url: '/usuarios',
-            payload: { nomeCompleto: 'Maria Silva', email: 'maria@example.com', senha: 'senha123', permissao: 'ADMIN' }
+            payload: { nomeCompleto: 'Maria Silva', email: 'maria@example.com', senha: 'senha123', permissao: 'SUPERVISOR' }
         })
         expect(resposta.statusCode).toBe(401)
         expect(repositorio.salvar).not.toHaveBeenCalled()
         await app.close()
     })
 
-    test('Deve permitir cadastro de membro por administrador ativo e responder o id criado', async () => {
+    test('Deve permitir cadastro de membro por supervisor ativo e responder o id criado', async () => {
         const { app, repositorio } = await construirAppTeste()
-        const administrador = usuario.clonar({ permissao: 'ADMIN' })
-        repositorio.buscarPorEmail.mockResolvedValueOnce(administrador)
-        repositorio.buscarPorId.mockResolvedValue(administrador)
+        const supervisor = usuario.clonar({ permissao: 'SUPERVISOR' })
+        repositorio.buscarPorEmail.mockResolvedValueOnce(supervisor)
+        repositorio.buscarPorId.mockResolvedValue(supervisor)
         const login = await app.inject({ method: 'POST', url: '/autenticacao/login', payload: { email: usuario.email, senha: 'senha123' } })
         repositorio.buscarPorEmail.mockResolvedValue(null)
         const resposta = await app.inject({
@@ -239,9 +239,9 @@ describe('Rotas de usuário', () => {
 
     test('Deve responder 404 ao desativar um usuário inexistente', async () => {
         const { app, repositorio } = await construirAppTeste()
-        const administrador = usuario.clonar({ permissao: 'ADMIN' })
-        repositorio.buscarPorEmail.mockResolvedValue(administrador)
-        repositorio.buscarPorId.mockImplementation(async (id: string) => (id === administrador.id.valor ? administrador : null))
+        const supervisor = usuario.clonar({ permissao: 'SUPERVISOR' })
+        repositorio.buscarPorEmail.mockResolvedValue(supervisor)
+        repositorio.buscarPorId.mockImplementation(async (id: string) => (id === supervisor.id.valor ? supervisor : null))
         const login = await app.inject({ method: 'POST', url: '/autenticacao/login', payload: { email: usuario.email, senha: 'senha123' } })
 
         const resposta = await app.inject({ method: 'DELETE', url: `/usuarios/${randomUUID()}`, headers: { authorization: `Bearer ${login.json().accessToken}` } })
@@ -254,10 +254,10 @@ describe('Rotas de usuário', () => {
 
     test('Deve responder 204 ao desativar um usuário já desativado, sem alterá-lo de novo', async () => {
         const { app, repositorio, sessoes } = await construirAppTeste()
-        const administrador = usuario.clonar({ permissao: 'ADMIN' })
+        const supervisor = usuario.clonar({ permissao: 'SUPERVISOR' })
         const desativado = Usuario.criar({ nomeCompleto: 'Ana Souza Lima', email: 'ana@example.com', permissao: 'MEMBRO' }).desativar(new Date('2026-01-01'))
-        repositorio.buscarPorEmail.mockResolvedValue(administrador)
-        repositorio.buscarPorId.mockImplementation(async (id: string) => (id === administrador.id.valor ? administrador : desativado))
+        repositorio.buscarPorEmail.mockResolvedValue(supervisor)
+        repositorio.buscarPorId.mockImplementation(async (id: string) => (id === supervisor.id.valor ? supervisor : desativado))
         const revogarTodas = vi.spyOn(sessoes, 'revogarTodasDoUsuario')
         const login = await app.inject({ method: 'POST', url: '/autenticacao/login', payload: { email: usuario.email, senha: 'senha123' } })
 
@@ -271,7 +271,7 @@ describe('Rotas de usuário', () => {
 
     test('Deve negar operações administrativas quando a permissão tiver sido revogada', async () => {
         const { app, repositorio } = await construirAppTeste()
-        repositorio.buscarPorEmail.mockResolvedValue(usuario.clonar({ permissao: 'ADMIN' }))
+        repositorio.buscarPorEmail.mockResolvedValue(usuario.clonar({ permissao: 'SUPERVISOR' }))
         const login = await app.inject({ method: 'POST', url: '/autenticacao/login', payload: { email: usuario.email, senha: 'senha123' } })
         const resposta = await app.inject({ method: 'DELETE', url: `/usuarios/${usuario.id.valor}`, headers: { authorization: `Bearer ${login.json().accessToken}` } })
         expect(resposta.statusCode).toBe(403)
@@ -279,11 +279,11 @@ describe('Rotas de usuário', () => {
         await app.close()
     })
 
-    test('Deve permitir que administrador ativo desative um usuário', async () => {
+    test('Deve permitir que supervisor ativo desative um usuário', async () => {
         const { app, repositorio } = await construirAppTeste()
-        const administrador = usuario.clonar({ permissao: 'ADMIN' })
-        repositorio.buscarPorEmail.mockResolvedValue(administrador)
-        repositorio.buscarPorId.mockImplementation(buscarSolicitanteOuAlvo(administrador))
+        const supervisor = usuario.clonar({ permissao: 'SUPERVISOR' })
+        repositorio.buscarPorEmail.mockResolvedValue(supervisor)
+        repositorio.buscarPorId.mockImplementation(buscarSolicitanteOuAlvo(supervisor))
         const login = await app.inject({ method: 'POST', url: '/autenticacao/login', payload: { email: usuario.email, senha: 'senha123' } })
         const resposta = await app.inject({ method: 'DELETE', url: `/usuarios/${alvo.id.valor}`, headers: { authorization: `Bearer ${login.json().accessToken}` } })
         expect(resposta.statusCode).toBe(204)
@@ -293,9 +293,9 @@ describe('Rotas de usuário', () => {
 
     test('Deve revogar as sessões do usuário desativado', async () => {
         const { app, repositorio } = await construirAppTeste()
-        const administrador = usuario.clonar({ permissao: 'ADMIN' })
-        repositorio.buscarPorEmail.mockResolvedValueOnce(alvo).mockResolvedValue(administrador)
-        repositorio.buscarPorId.mockImplementation(buscarSolicitanteOuAlvo(administrador))
+        const supervisor = usuario.clonar({ permissao: 'SUPERVISOR' })
+        repositorio.buscarPorEmail.mockResolvedValueOnce(alvo).mockResolvedValue(supervisor)
+        repositorio.buscarPorId.mockImplementation(buscarSolicitanteOuAlvo(supervisor))
         const loginAlvo = await app.inject({ method: 'POST', url: '/autenticacao/login', payload: { email: alvo.email, senha: 'senha123' } })
         const refreshToken = loginAlvo.cookies[0]!.value
         const login = await app.inject({ method: 'POST', url: '/autenticacao/login', payload: { email: usuario.email, senha: 'senha123' } })
@@ -323,7 +323,7 @@ describe('Rotas de usuário', () => {
             method: 'PATCH',
             url: `/usuarios/${usuario.id.valor}/permissao`,
             headers: { authorization: `Bearer ${login.json().accessToken}` },
-            payload: { novaPermissao: 'ADMIN' }
+            payload: { novaPermissao: 'SUPERVISOR' }
         })
         expect(resposta.statusCode).toBe(403)
         expect(repositorio.atualizar).not.toHaveBeenCalled()
@@ -332,9 +332,9 @@ describe('Rotas de usuário', () => {
 
     test('Deve responder com o código do domínio quando a nova permissão não existir', async () => {
         const { app, repositorio } = await construirAppTeste()
-        const administrador = usuario.clonar({ permissao: 'ADMIN' })
-        repositorio.buscarPorEmail.mockResolvedValue(administrador)
-        repositorio.buscarPorId.mockImplementation(buscarSolicitanteOuAlvo(administrador))
+        const supervisor = usuario.clonar({ permissao: 'SUPERVISOR' })
+        repositorio.buscarPorEmail.mockResolvedValue(supervisor)
+        repositorio.buscarPorId.mockImplementation(buscarSolicitanteOuAlvo(supervisor))
         const login = await app.inject({ method: 'POST', url: '/autenticacao/login', payload: { email: usuario.email, senha: 'senha123' } })
         const resposta = await app.inject({
             method: 'PATCH',
@@ -348,11 +348,11 @@ describe('Rotas de usuário', () => {
         await app.close()
     })
 
-    test('Deve permitir que o usuário SUPER acesse as rotas administrativas', async () => {
+    test('Deve permitir que o usuário ADMIN acesse as rotas administrativas', async () => {
         const { app, repositorio } = await construirAppTeste()
-        const superUsuario = usuario.clonar({ permissao: 'SUPER' })
-        repositorio.buscarPorEmail.mockResolvedValue(superUsuario)
-        repositorio.buscarPorId.mockResolvedValue(superUsuario)
+        const admin = usuario.clonar({ permissao: 'ADMIN' })
+        repositorio.buscarPorEmail.mockResolvedValue(admin)
+        repositorio.buscarPorId.mockResolvedValue(admin)
         const login = await app.inject({ method: 'POST', url: '/autenticacao/login', payload: { email: usuario.email, senha: 'senha123' } })
 
         const resposta = await app.inject({ method: 'GET', url: '/usuarios', headers: { authorization: `Bearer ${login.json().accessToken}` } })
@@ -361,29 +361,29 @@ describe('Rotas de usuário', () => {
         await app.close()
     })
 
-    test('Deve impedir que o usuário SUPER seja rebaixado ou desativado por um administrador', async () => {
+    test('Deve impedir que o usuário ADMIN seja rebaixado ou desativado por um supervisor', async () => {
         const { app, repositorio } = await construirAppTeste()
-        const administrador = usuario.clonar({ permissao: 'ADMIN' })
-        const superUsuario = alvo.clonar({ permissao: 'SUPER' })
-        repositorio.buscarPorEmail.mockResolvedValue(administrador)
-        repositorio.buscarPorId.mockImplementation(async (id: string) => (id === administrador.id.valor ? administrador : superUsuario))
+        const supervisor = usuario.clonar({ permissao: 'SUPERVISOR' })
+        const admin = alvo.clonar({ permissao: 'ADMIN' })
+        repositorio.buscarPorEmail.mockResolvedValue(supervisor)
+        repositorio.buscarPorId.mockImplementation(async (id: string) => (id === supervisor.id.valor ? supervisor : admin))
         const login = await app.inject({ method: 'POST', url: '/autenticacao/login', payload: { email: usuario.email, senha: 'senha123' } })
         const headers = { authorization: `Bearer ${login.json().accessToken}` }
 
-        const rebaixamento = await app.inject({ method: 'PATCH', url: `/usuarios/${superUsuario.id.valor}/permissao`, headers, payload: { novaPermissao: 'ADMIN' } })
-        const desativacao = await app.inject({ method: 'DELETE', url: `/usuarios/${superUsuario.id.valor}`, headers })
+        const rebaixamento = await app.inject({ method: 'PATCH', url: `/usuarios/${admin.id.valor}/permissao`, headers, payload: { novaPermissao: 'SUPERVISOR' } })
+        const desativacao = await app.inject({ method: 'DELETE', url: `/usuarios/${admin.id.valor}`, headers })
 
         for (const resposta of [rebaixamento, desativacao]) {
             expect(resposta.statusCode).toBe(422)
-            expect(resposta.json()).toMatchObject({ codigo: 'SUPER_PROTEGIDO' })
+            expect(resposta.json()).toMatchObject({ codigo: 'ADMIN_PROTEGIDO' })
         }
         expect(repositorio.atualizar).not.toHaveBeenCalled()
         await app.close()
     })
 
     test.each([
-        { permissao: 'ADMIN' },
-        { permissao: 'SUPER' }
+        { permissao: 'SUPERVISOR' },
+        { permissao: 'ADMIN' }
     ])('Deve responder 422 OPERACAO_NA_PROPRIA_CONTA quando o $permissao tentar alterar a própria permissão ou desativar a própria conta', async ({ permissao }) => {
         const { app, repositorio, sessoes } = await construirAppTeste()
         const solicitante = usuario.clonar({ permissao })
@@ -405,21 +405,21 @@ describe('Rotas de usuário', () => {
         await app.close()
     })
 
-    test('Deve impedir que a permissão SUPER seja atribuída pela API', async () => {
+    test('Deve impedir que a permissão ADMIN seja atribuída pela API', async () => {
         const { app, repositorio } = await construirAppTeste()
-        const administrador = usuario.clonar({ permissao: 'ADMIN' })
-        repositorio.buscarPorEmail.mockResolvedValue(administrador)
-        repositorio.buscarPorId.mockImplementation(buscarSolicitanteOuAlvo(administrador))
+        const supervisor = usuario.clonar({ permissao: 'SUPERVISOR' })
+        repositorio.buscarPorEmail.mockResolvedValue(supervisor)
+        repositorio.buscarPorId.mockImplementation(buscarSolicitanteOuAlvo(supervisor))
         const login = await app.inject({ method: 'POST', url: '/autenticacao/login', payload: { email: usuario.email, senha: 'senha123' } })
         const headers = { authorization: `Bearer ${login.json().accessToken}` }
 
-        const alteracao = await app.inject({ method: 'PATCH', url: `/usuarios/${alvo.id.valor}/permissao`, headers, payload: { novaPermissao: 'SUPER' } })
+        const alteracao = await app.inject({ method: 'PATCH', url: `/usuarios/${alvo.id.valor}/permissao`, headers, payload: { novaPermissao: 'ADMIN' } })
         repositorio.buscarPorEmail.mockResolvedValue(null)
         const cadastro = await app.inject({
             method: 'POST',
             url: '/usuarios',
             headers,
-            payload: { nomeCompleto: 'Joana Souza', email: 'joana@example.com', senha: 'senha123', permissao: 'SUPER' }
+            payload: { nomeCompleto: 'Joana Souza', email: 'joana@example.com', senha: 'senha123', permissao: 'ADMIN' }
         })
 
         for (const resposta of [alteracao, cadastro]) {
@@ -431,15 +431,15 @@ describe('Rotas de usuário', () => {
         await app.close()
     })
 
-    test('Deve negar alteração de permissão após revogação de administrador', async () => {
+    test('Deve negar alteração de permissão após revogação de supervisor', async () => {
         const { app, repositorio } = await construirAppTeste()
-        repositorio.buscarPorEmail.mockResolvedValue(usuario.clonar({ permissao: 'ADMIN' }))
+        repositorio.buscarPorEmail.mockResolvedValue(usuario.clonar({ permissao: 'SUPERVISOR' }))
         const login = await app.inject({ method: 'POST', url: '/autenticacao/login', payload: { email: usuario.email, senha: 'senha123' } })
         const resposta = await app.inject({
             method: 'PATCH',
             url: `/usuarios/${usuario.id.valor}/permissao`,
             headers: { authorization: `Bearer ${login.json().accessToken}` },
-            payload: { novaPermissao: 'ADMIN' }
+            payload: { novaPermissao: 'SUPERVISOR' }
         })
         expect(resposta.statusCode).toBe(403)
         expect(repositorio.atualizar).not.toHaveBeenCalled()

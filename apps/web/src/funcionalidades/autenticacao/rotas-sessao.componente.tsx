@@ -35,8 +35,8 @@ export function RotaPublica() {
   return <Outlet />
 }
 
-/** Telas de administração (ADMIN e SUPER), dentro de `RotaProtegida`. Os demais veem "Acesso negado". */
-export function RotaAdministrador() {
-  const { ehAdministrador } = useSessao()
-  return ehAdministrador ? <Outlet /> : <TelaAcessoNegado />
+/** Telas de administração (SUPERVISOR e ADMIN), dentro de `RotaProtegida`. Os demais veem "Acesso negado". */
+export function RotaSupervisor() {
+  const { ehSupervisor } = useSessao()
+  return ehSupervisor ? <Outlet /> : <TelaAcessoNegado />
 }

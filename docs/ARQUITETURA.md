@@ -75,7 +75,7 @@ O domínio (`modulos`) não conhece o backend, o Prisma nem o Fastify. O backend
     | `npm test` | executa os testes via Turborepo |
     | `npm run typecheck` | checa os tipos do domínio, do backend e da web, incluindo os testes (`tsconfig.test.json`) |
 
-3. A migração inicial cria o usuário **SUPER** (`admin@admin.com`), o único com essa permissão. Use-o para o primeiro login e cadastre os demais usuários pela API — não existe cadastro público.
+3. A migração inicial cria o usuário **ADMIN** (`admin@admin.com`), o único com essa permissão. Use-o para o primeiro login e cadastre os demais usuários pela API — não existe cadastro público.
 
 ### Pipeline do Turborepo
 
@@ -120,7 +120,7 @@ O pacote é exportado como `@soluna/modulos/<caminho>` (ex.: `@soluna/modulos/us
 | `NomeCompleto` | usuários | remove espaços das pontas; só letras e espaços, sem espaços duplos, com sobrenome, 10–100 caracteres |
 | `Senha` | usuários | 6–50 caracteres, sem espaços, ≤ 72 bytes (limite do bcrypt) |
 | `SenhaHash` | usuários | formato de hash bcrypt |
-| `PermissaoUsuario` | usuários | `SUPER`, `ADMIN` ou `MEMBRO` (tipo `Permissao`); `ehAdmin()` (verdadeiro para `SUPER` e `ADMIN`), `ehSuper()`, `ehAtribuivel()` (só `ADMIN` e `MEMBRO`) |
+| `PermissaoUsuario` | usuários | `ADMIN`, `SUPERVISOR` ou `MEMBRO` (tipo `Permissao`); `ehSupervisor()` (verdadeiro para `ADMIN` e `SUPERVISOR`), `ehAdmin()`, `ehAtribuivel()` (só `SUPERVISOR` e `MEMBRO`) |
 | `DataDesativacao` | usuários | data válida ou `null` (usuário ativo) |
 | `RefreshTokenHash` | sessões | SHA-256 em hexadecimal (64 caracteres) |
 | `DataCriacaoSessao`, `DataExpiracaoSessao`, `DataRevogacaoSessao` | sessões | datas válidas; expiração posterior à criação; revogação opcional |
@@ -128,8 +128,8 @@ O pacote é exportado como `@soluna/modulos/<caminho>` (ex.: `@soluna/modulos/us
 **Entidade** ([`entidade.ts`](../modulos/src/compartilhados/entidade.ts)) — identidade por `Id`, propriedades congeladas, igualdade por id e `clonar(novasPropriedades)`, que passa pelo construtor e portanto **revalida** tudo. As entidades concretas usam construtor privado + `static criar`, validam cada atributo com o respectivo objeto de valor e expõem métodos de comportamento que retornam uma **nova instância**.
 
 - `Usuario`: `nomeCompleto`, `email`, `senha` (hash, opcional e privada), `permissao`, `deletadoEm`.
-    - Consultas: `ehAdmin()` (inclui o SUPER), `ehSuper()`, `estaAtivo()`.
-    - Alterações: `alterarNomeCompleto`, `alterarEmail`, `alterarSenha(hash)`, `alterarPermissao`, `desativar(agora)` (não altera um usuário já desativado). `alterarPermissao` e `desativar` lançam `SUPER_PROTEGIDO` para o SUPER.
+    - Consultas: `ehSupervisor()` (inclui o ADMIN), `ehAdmin()`, `estaAtivo()`.
+    - Alterações: `alterarNomeCompleto`, `alterarEmail`, `alterarSenha(hash)`, `alterarPermissao`, `desativar(agora)` (não altera um usuário já desativado). `alterarPermissao` e `desativar` lançam `ADMIN_PROTEGIDO` para o ADMIN.
     - `semSenha()` devolve um clone sem o hash; `paraJSON()` expõe apenas `id`, `nomeCompleto`, `email` e `permissao`.
 - `Sessao`: `usuarioId`, `refreshTokenHash`, `criadaEm`, `expiraEm`, `revogadaEm`.
     - `Sessao.iniciar({ usuarioId, refreshTokenHash, agora })` cria uma sessão que expira em `DURACAO_SESSAO_EM_SEGUNDOS` (7 dias).
@@ -150,17 +150,17 @@ O pacote é exportado como `@soluna/modulos/<caminho>` (ex.: `@soluna/modulos/us
 | --- | --- | --- |
 | `ErroValidacao` | 400 | e-mail em formato inválido |
 | `ErroNaoAutenticado` | 401 | `CREDENCIAIS_INVALIDAS` (só no login), `SESSAO_INVALIDA` (sessão revogada, expirada ou já renovada; usuário logado inexistente ou desativado), `USUARIO_DESATIVADO` (operação no próprio perfil por usuário desativado; na API, `verificarJwt` responde antes com `SESSAO_INVALIDA`) |
-| `ErroNaoAutorizado` | 403 | `ACESSO_NEGADO` (solicitante não é administrador ativo), `SENHA_ATUAL_INCORRETA` (senha atual errada ao alterar senha ou e-mail; 403, e não 401, porque a sessão continua válida) |
+| `ErroNaoAutorizado` | 403 | `ACESSO_NEGADO` (solicitante não é supervisor ativo), `SENHA_ATUAL_INCORRETA` (senha atual errada ao alterar senha ou e-mail; 403, e não 401, porque a sessão continua válida) |
 | `ErroNaoEncontrado` | 404 | usuário inexistente |
 | `ErroDuplicidade` | 409 | e-mail já cadastrado |
-| `ErroRegraNegocio` | 422 | alterar um usuário desativado, rebaixar ou desativar o SUPER (`SUPER_PROTEGIDO`), atribuir a permissão SUPER (`PERMISSAO_NAO_ATRIBUIVEL`), alterar a própria permissão ou desativar a própria conta (`OPERACAO_NA_PROPRIA_CONTA`) |
+| `ErroRegraNegocio` | 422 | alterar um usuário desativado, rebaixar ou desativar o ADMIN (`ADMIN_PROTEGIDO`), atribuir a permissão ADMIN (`PERMISSAO_NAO_ATRIBUIVEL`), alterar a própria permissão ou desativar a própria conta (`OPERACAO_NA_PROPRIA_CONTA`) |
 
 ### Regras de negócio
 
-- **Autorização no domínio**: cadastrar, listar, alterar permissão e desativar usuários exigem um administrador ativo (`exigirAdministrador`). O middleware do backend continua como primeira barreira.
+- **Autorização no domínio**: cadastrar, listar, alterar permissão e desativar usuários exigem um supervisor ativo (`exigirSupervisor`). O middleware do backend continua como primeira barreira.
 - **Usuário ativo**: as operações sobre o próprio perfil exigem que o usuário logado exista e esteja ativo (`buscarUsuarioAtivo`). Usuários desativados não fazem login.
-- **Usuário SUPER**: existe um único usuário `SUPER`, criado por migração. Ele tem todas as permissões de administrador, só ele altera os próprios dados (pelas rotas de perfil) e não pode ser rebaixado nem desativado (`SUPER_PROTEGIDO`). A permissão `SUPER` não pode ser atribuída pela aplicação (`PERMISSAO_NAO_ATRIBUIVEL`). Como o SUPER sempre existe e está ativo, o sistema nunca fica sem administrador, sem precisar contar administradores nem usar transação.
-- **Própria conta**: quem faz a operação não pode alterar a própria permissão nem desativar a própria conta pelas rotas de gestão de usuários (`OPERACAO_NA_PROPRIA_CONTA`), para que um administrador não se rebaixe ou se desative por engano. A verificação vem logo depois de `exigirAdministrador`, antes de buscar o usuário alvo, e vale também para o SUPER.
+- **Usuário ADMIN**: existe um único usuário `ADMIN`, criado por migração. Ele tem todas as permissões de supervisor, só ele altera os próprios dados (pelas rotas de perfil) e não pode ser rebaixado nem desativado (`ADMIN_PROTEGIDO`). A permissão `ADMIN` não pode ser atribuída pela aplicação (`PERMISSAO_NAO_ATRIBUIVEL`). Como o ADMIN sempre existe e está ativo, o sistema nunca fica sem administrador, sem precisar contar administradores nem usar transação.
+- **Própria conta**: quem faz a operação não pode alterar a própria permissão nem desativar a própria conta pelas rotas de gestão de usuários (`OPERACAO_NA_PROPRIA_CONTA`), para que um supervisor não se rebaixe ou se desative por engano. A verificação vem logo depois de `exigirSupervisor`, antes de buscar o usuário alvo, e vale também para o ADMIN.
 - **Desativação**: grava `deletadoEm` (*soft delete*), é idempotente e revoga todas as sessões ativas do usuário.
 - **E-mail único**: a unicidade considera o e-mail normalizado (minúsculas, sem espaços nas pontas).
 
@@ -170,13 +170,13 @@ As verificações compartilhadas ficam em [`verificacoes-usuario.ts`](../modulos
 
 | Contexto | Caso de uso | Resumo |
 | --- | --- | --- |
-| usuários | `AdicionarUsuario` | admin; recusa a permissão SUPER, valida senha, rejeita e-mail duplicado, gera hash e salva |
+| usuários | `AdicionarUsuario` | supervisor; recusa a permissão ADMIN, valida senha, rejeita e-mail duplicado, gera hash e salva |
 | usuários | `AutenticacaoUsuario` | confere e-mail/senha; usuários desativados não entram. Sem usuário, sem senha ou desativado, compara a senha com um hash fictício (gerado pelo provedor na primeira vez), para o tempo de resposta não revelar quais e-mails existem |
 | usuários | `BuscarPerfilUsuario` | retorna o usuário ativo sem senha |
 | usuários | `AlterarNomeCompleto`, `AlterarEmail`, `AlterarSenha` | alteram dados do próprio usuário ativo (e-mail continua único). `AlterarEmail` e `AlterarSenha` exigem `senhaAtual`; `AlterarSenha` também recebe `sessaoAtualId` e revoga as outras sessões do usuário |
-| usuários | `AlterarPermissaoUsuario` | admin; recusa usuários desativados, o SUPER como alvo e a atribuição de SUPER |
-| usuários | `DesativarUsuario` | admin; desativa e revoga sessões; recusa o SUPER; idempotente |
-| usuários | `ListarUsuarios` | admin; lista ativos com paginação por cursor |
+| usuários | `AlterarPermissaoUsuario` | supervisor; recusa usuários desativados, o ADMIN como alvo e a atribuição de ADMIN |
+| usuários | `DesativarUsuario` | supervisor; desativa e revoga sessões; recusa o ADMIN; idempotente |
+| usuários | `ListarUsuarios` | supervisor; lista ativos com paginação por cursor |
 | usuários | `ValidarSessaoUsuario` | garante que o usuário do token existe e está ativo |
 | sessões | `CriarSessao` | gera o token de renovação, grava a sessão só com o hash dele e devolve `{ sessao, tokenRenovacao }` |
 | sessões | `ValidarSessao` | devolve a sessão ativa (não revogada nem expirada) |
@@ -189,7 +189,7 @@ As verificações compartilhadas ficam em [`verificacoes-usuario.ts`](../modulos
 - Schema em [`schema.prisma`](../apps/bd/prisma/schema.prisma); o cliente é gerado em CommonJS em `prisma/generated` (não versionado).
 - Tabelas em snake_case mapeadas para campos camelCase:
     - `usuarios` — `email` único (o domínio grava sempre normalizado), enum `PermissaoUsuario`, `deletado_em` para desativação lógica.
-      A migração `20261206000000_criar_tabela_usuarios` cria um índice único parcial (no máximo um `SUPER`) e um `CHECK` que impede o `SUPER` de ficar desativado. O schema do Prisma não representa esses dois itens; preserve-os se gerar migrações com `prisma migrate dev`.
+      A migração `20261206000000_criar_tabela_usuarios` cria um índice único parcial (no máximo um `ADMIN`) e um `CHECK` que impede o `ADMIN` de ficar desativado. Nela o nível ainda se chama `SUPER`; a migração `20261225000000_renomear_permissoes` renomeou `SUPER` para `ADMIN` e o antigo `ADMIN` para `SUPERVISOR`. O schema do Prisma não representa esses dois itens; preserve-os se gerar migrações com `prisma migrate dev`.
     - `sessoes` — FK para `usuarios` (`ON DELETE RESTRICT`), índices em `usuario_id` e `expira_em`.
 - Migrações SQL em `prisma/migrations/` com prefixo de data (`AAAAMMDDhhmmss_descricao`).
 - O pacote é compilado para `dist/` (`tsconfig.build.json`) e exporta `@soluna/bd/prisma/client` com `criarPrisma(urlConexao)`, que cria o `PrismaClient` com o adaptador `pg`, e o tipo `ClientePrisma`. O backend cria um cliente em `servidor.ts` com `DATABASE_URL` validada e o passa aos repositórios pelo construtor.
@@ -213,7 +213,7 @@ src/
 ├── autenticacao/
 │   ├── autenticacao.rota.ts      rotasAutenticacao: login, renovação, logout
 │   ├── autenticacao.controller.ts login, renovação, logout
-│   └── autenticacao.middleware.ts verificarJwt e verificarAdministrador
+│   └── autenticacao.middleware.ts verificarJwt e verificarSupervisor
 ├── usuarios/
 │   ├── usuario.rota.ts           rotasUsuarios: cadastro, listagem, perfil, permissão, desativação
 │   ├── usuario.controller.ts     endpoints de usuários; valida a forma da entrada com Zod
@@ -244,14 +244,14 @@ O logger do Fastify (pino, em JSON) fica ligado no servidor e desligado nos test
 | POST | `/autenticacao/login` | público | `200 { accessToken }` + cookie `refreshToken`; `429 MUITAS_TENTATIVAS` acima do limite |
 | POST | `/autenticacao/renovar` | cookie de renovação | `200 { accessToken }` + novo cookie |
 | POST | `/autenticacao/logout` | cookie de renovação | `204`, remove o cookie; idempotente (também sem cookie ou com token inválido, já renovado ou já revogado) |
-| POST | `/usuarios` | ADMIN ou SUPER | `201 { id }`; `422` para permissão SUPER |
-| GET | `/usuarios?limite=&cursor=` | ADMIN ou SUPER | `{ usuarios, proximoCursor, temProximaPagina }` |
+| POST | `/usuarios` | SUPERVISOR ou ADMIN | `201 { id }`; `422` para permissão ADMIN |
+| GET | `/usuarios?limite=&cursor=` | SUPERVISOR ou ADMIN | `{ usuarios, proximoCursor, temProximaPagina }` |
 | GET | `/usuarios/perfil` | autenticado | dados do usuário |
 | PATCH | `/usuarios/perfil/nome` | autenticado | `204` (`{ novoNomeCompleto }`) |
 | PATCH | `/usuarios/perfil/email` | autenticado | `204` (`{ senhaAtual, novoEmail }`); `403 SENHA_ATUAL_INCORRETA` |
 | PATCH | `/usuarios/perfil/senha` | autenticado | `204` (`{ senhaAtual, novaSenha }`), revoga as outras sessões; `403 SENHA_ATUAL_INCORRETA` |
-| PATCH | `/usuarios/:id/permissao` | ADMIN ou SUPER | `204` (`{ novaPermissao }`); `404` para usuário inexistente; `422` para usuário desativado, alvo SUPER ou `novaPermissao` SUPER |
-| DELETE | `/usuarios/:id` | ADMIN ou SUPER | `204` (desativação lógica e revogação das sessões; também para usuário já desativado); `404` para usuário inexistente; `422` para o SUPER |
+| PATCH | `/usuarios/:id/permissao` | SUPERVISOR ou ADMIN | `204` (`{ novaPermissao }`); `404` para usuário inexistente; `422` para usuário desativado, alvo ADMIN ou `novaPermissao` ADMIN |
+| DELETE | `/usuarios/:id` | SUPERVISOR ou ADMIN | `204` (desativação lógica e revogação das sessões; também para usuário já desativado); `404` para usuário inexistente; `422` para o ADMIN |
 
 Os corpos são validados com `z.object(...).strict()`, em esquemas declarados no topo de cada controller. O Zod confere só a forma da entrada (campos presentes, tipos, UUID nos parâmetros de rota, inteiro na paginação): campo ausente, de tipo errado ou extra gera `400 DADOS_INVALIDOS`. O conteúdo (e-mail, senha, nome, permissão) é validado pelo domínio, que responde com o código específico, por exemplo `400 EMAIL_INVALIDO` ou `400 PERMISSAO_USUARIO_INVALIDA`. A listagem aceita `limite` de 1 a 100 (padrão 20).
 
@@ -264,7 +264,7 @@ Os corpos são validados com `z.object(...).strict()`, em esquemas declarados no
 - `verificarJwt` valida o access token, a sessão (`sid` ativa e não revogada) e o usuário (existe e não está desativado) em toda requisição protegida, preenchendo `request.usuarioAutenticado`. Logout e desativação têm efeito imediato, e a desativação também revoga as sessões no banco.
 - **Limite de tentativas de login** (`@fastify/rate-limit`, registrado com `global: false`): 5 por minuto por IP e e-mail e 20 por minuto por IP, com qualquer e-mail. Acima disso, `429 MUITAS_TENTATIVAS` com o cabeçalho `retry-after`. Os contadores ficam na memória do processo. Os valores estão em [`autenticacao.rota.ts`](../apps/backend/src/autenticacao/autenticacao.rota.ts), que usa `createRateLimit` porque o plugin só deixa um hook `rateLimit` rodar por requisição.
 - Alterar a senha revoga as outras sessões do usuário; a sessão que fez a alteração continua ativa.
-- `verificarAdministrador()` lança `403 ACESSO_NEGADO` se o usuário não for `ADMIN` nem `SUPER`. É a primeira barreira: os casos de uso repetem a verificação no domínio.
+- `verificarSupervisor()` lança `403 ACESSO_NEGADO` se o usuário não for `SUPERVISOR` nem `ADMIN`. É a primeira barreira: os casos de uso repetem a verificação no domínio.
 
 ### Formato de erro
 
@@ -295,12 +295,12 @@ Estrutura atual de `src/` (alias `@/`):
 - [`cliente-http.ts`](../apps/web/src/compartilhados/api/cliente-http.ts): toda chamada à API passa por `requisitar()`, em `/api/...` com `credentials: 'same-origin'`. O **token de acesso fica só em memória** e vai em `Authorization: Bearer`; quando a API responde `401 TOKEN_INVALIDO`, o cliente renova com o cookie e repete a requisição uma vez. A renovação é deduplicada e serializada entre abas com `navigator.locks` (o servidor troca o cookie a cada renovação). Se a sessão não vale mais, `aoEncerrarSessao` avisa a sessão, que volta ao login.
 - Erros: `ErroApi` (`status`, `codigo`, `tentarEmSegundos`) e `mensagemDeErro()` em [`mensagens-erro.ts`](../apps/web/src/compartilhados/api/mensagens-erro.ts), o único lugar que transforma erro em texto de tela. Nos formulários, `aplicarErroApi` ([`erros-formulario.ts`](../apps/web/src/compartilhados/formularios/erros-formulario.ts)) põe o erro no campo a que ele se refere.
 - Validação dos formulários: react-hook-form com as regras do domínio. [`regras-dominio.ts`](../apps/web/src/compartilhados/validacao/regras-dominio.ts) é o único arquivo da web que importa `@soluna/modulos` (o pacote compilado, em CommonJS); cada arquivo do domínio importado precisa estar em `optimizeDeps.include` no `vite.config.ts`, e o domínio importado não pode usar APIs só do Node (por isso `Senha` usa `TextEncoder`). A API continua sendo quem valida de verdade.
-- Sessão: [`sessao.logica.ts`](../apps/web/src/funcionalidades/autenticacao/sessao.logica.ts) expõe `useSessao()` com `estado` (`verificando`, `autenticada`, `encerrada`, `indisponivel`), `usuario` (perfil de `GET /usuarios/perfil`, consulta `['sessao', 'perfil']` do TanStack Query), `ehAdministrador`, `entrar`, `sair` e `tentarNovamente`.
-- Rotas ([`rotas.tsx`](../apps/web/src/app/rotas.tsx)): `/login` (`RotaPublica` + `LayoutAutenticacao`); `/`, `/perfil` e `/usuarios` (`RotaProtegida` + `LayoutPainel`; `/usuarios` também em `RotaAdministrador`); qualquer outro endereço mostra 404 no painel. Em `/usuarios`, ADMIN e SUPER listam (paginação por cursor), cadastram, trocam a permissão e desativam usuários; o SUPER e a própria conta não têm ações na tela. Cada página é um `default export` carregado com `lazy`. Sem sessão, a `RotaProtegida` leva ao login guardando a página pedida no estado da navegação, e a `RotaPublica` volta a ela depois de entrar (`destinoAposLogin`, só caminhos internos); quem sai pelo menu não tem página guardada. Se a sessão cair durante o uso, o login avisa que ela expirou.
+- Sessão: [`sessao.logica.ts`](../apps/web/src/funcionalidades/autenticacao/sessao.logica.ts) expõe `useSessao()` com `estado` (`verificando`, `autenticada`, `encerrada`, `indisponivel`), `usuario` (perfil de `GET /usuarios/perfil`, consulta `['sessao', 'perfil']` do TanStack Query), `ehSupervisor`, `entrar`, `sair` e `tentarNovamente`.
+- Rotas ([`rotas.tsx`](../apps/web/src/app/rotas.tsx)): `/login` (`RotaPublica` + `LayoutAutenticacao`); `/`, `/perfil` e `/usuarios` (`RotaProtegida` + `LayoutPainel`; `/usuarios` também em `RotaSupervisor`); qualquer outro endereço mostra 404 no painel. Em `/usuarios`, SUPERVISOR e ADMIN listam (paginação por cursor), cadastram, trocam a permissão e desativam usuários; o ADMIN e a própria conta não têm ações na tela. Cada página é um `default export` carregado com `lazy`. Sem sessão, a `RotaProtegida` leva ao login guardando a página pedida no estado da navegação, e a `RotaPublica` volta a ela depois de entrar (`destinoAposLogin`, só caminhos internos); quem sai pelo menu não tem página guardada. Se a sessão cair durante o uso, o login avisa que ela expirou.
 - Erros: `LimitePagina` (nos layouts) e `LimiteAplicacao` (no `main.tsx`) seguram erros de renderização e falhas ao baixar uma página, com [`erros.componente.tsx`](../apps/web/src/funcionalidades/erros/erros.componente.tsx). A tela de servidor indisponível consulta `GET /saude` a cada 10 segundos e restaura a sessão quando o servidor volta.
 - Acessibilidade: "Pular para o conteúdo" no painel, foco no `<main>` a cada troca de página, `prefers-reduced-motion` respeitado e títulos de aba por página (`useTituloDocumento`).
-- Menu do painel: [`itens-navegacao.ts`](../apps/web/src/compartilhados/layouts/painel/itens-navegacao.ts); item com `somenteAdministrador` aparece só para ADMIN e SUPER, e a rota correspondente fica dentro de `RotaAdministrador`. Esconder no front não protege nada: a API é quem recusa.
-- Página inicial ([`inicio.logica.ts`](../apps/web/src/funcionalidades/inicio/inicio.logica.ts)): saudação, conta e atalhos. A lista `atalhos` segue a mesma regra do menu (`somenteAdministrador`); um módulo novo entra nos dois.
+- Menu do painel: [`itens-navegacao.ts`](../apps/web/src/compartilhados/layouts/painel/itens-navegacao.ts); item com `somenteSupervisor` aparece só para SUPERVISOR e ADMIN, e a rota correspondente fica dentro de `RotaSupervisor`. Esconder no front não protege nada: a API é quem recusa.
+- Página inicial ([`inicio.logica.ts`](../apps/web/src/funcionalidades/inicio/inicio.logica.ts)): saudação, conta e atalhos. A lista `atalhos` segue a mesma regra do menu (`somenteSupervisor`); um módulo novo entra nos dois.
 - Em desenvolvimento, o Vite faz proxy de `/api` para `http://127.0.0.1:${PORTA}`, removendo o prefixo. Em produção, o servidor web precisa fazer o mesmo e servir `index.html` nas rotas da SPA.
 
 ## Testes
@@ -336,7 +336,7 @@ O `tsconfig.json` de cada pacote compila só `src`; o `tsconfig.test.json` esten
 
 ## Pontos de atenção
 
-- Troque a senha do usuário SUPER criado pela migração inicial em qualquer ambiente que não seja local.
+- Troque a senha do usuário ADMIN criado pela migração inicial em qualquer ambiente que não seja local.
 - O limite de login usa `request.ip`. Atrás de um proxy reverso, defina `PROXIES_CONFIAVEIS` com o número de proxies, ou todos os acessos parecerão vir do IP do proxy. Não defina sem proxy: qualquer cliente poderia escolher o próprio IP pelo `X-Forwarded-For` e driblar o limite. Com mais de uma instância do backend, os contadores em memória não são compartilhados.
 - A limpeza de sessões roda em cada instância do backend; com várias instâncias, ela só se repete (é idempotente).
-- Ainda não existe transferência da permissão SUPER. Se for preciso trocar o SUPER, a mudança é feita direto no banco, respeitando o índice único (rebaixe o atual antes de promover o novo, na mesma transação).
+- Ainda não existe transferência da permissão ADMIN. Se for preciso trocar o ADMIN, a mudança é feita direto no banco, respeitando o índice único (rebaixe o atual antes de promover o novo, na mesma transação).

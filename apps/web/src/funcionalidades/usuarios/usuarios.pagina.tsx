@@ -7,7 +7,7 @@ import { estilosUsuarios } from './usuarios.estilos'
 import { useDesativacao, useListaUsuarios, type LinhaUsuario } from './usuarios.logica'
 
 const s = estilosUsuarios()
-const tomPermissao = { SUPER: 'marca', ADMIN: 'informacao', MEMBRO: 'neutro' } as const
+const tomPermissao = { ADMIN: 'marca', SUPERVISOR: 'informacao', MEMBRO: 'neutro' } as const
 
 export default function PaginaUsuarios() {
   const lista = useListaUsuarios()

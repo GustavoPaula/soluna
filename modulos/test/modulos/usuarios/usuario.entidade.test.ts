@@ -67,12 +67,12 @@ describe('Usuario', () => {
         const comNome = usuario.alterarNomeCompleto('Maria Oliveira')
         const comEmail = usuario.alterarEmail('nova@example.com')
         const comSenha = usuario.alterarSenha(outroHash)
-        const comPermissao = usuario.alterarPermissao('ADMIN')
+        const comPermissao = usuario.alterarPermissao('SUPERVISOR')
 
         expect(comNome.nomeCompleto).toBe('Maria Oliveira')
         expect(comEmail.email).toBe('nova@example.com')
         expect(comSenha.senha).toBe(outroHash)
-        expect(comPermissao.permissao).toBe('ADMIN')
+        expect(comPermissao.permissao).toBe('SUPERVISOR')
         for (const alterado of [comNome, comEmail, comSenha, comPermissao]) {
             expect(alterado).not.toBe(usuario)
             expect(alterado.igual(usuario)).toBe(true)
@@ -111,34 +111,34 @@ describe('Usuario', () => {
         expect(() => Usuario.criar({ ...dados, deletadoEm: new Date('data inválida') })).toThrow(expect.objectContaining({ codigo: Erros.DATA_DESATIVACAO_INVALIDA }))
     })
 
-    test('Deve informar se o usuário é administrador', () => {
+    test('Deve informar se o usuário é supervisor', () => {
+        expect(Usuario.criar({ ...dados, permissao: 'SUPERVISOR' }).ehSupervisor()).toBe(true)
+        expect(Usuario.criar({ ...dados, permissao: 'MEMBRO' }).ehSupervisor()).toBe(false)
+    })
+
+    test('Deve informar se o usuário é ADMIN', () => {
         expect(Usuario.criar({ ...dados, permissao: 'ADMIN' }).ehAdmin()).toBe(true)
-        expect(Usuario.criar({ ...dados, permissao: 'MEMBRO' }).ehAdmin()).toBe(false)
+        expect(Usuario.criar({ ...dados, permissao: 'SUPERVISOR' }).ehAdmin()).toBe(false)
     })
 
-    test('Deve informar se o usuário é SUPER', () => {
-        expect(Usuario.criar({ ...dados, permissao: 'SUPER' }).ehSuper()).toBe(true)
-        expect(Usuario.criar({ ...dados, permissao: 'ADMIN' }).ehSuper()).toBe(false)
+    test('Deve tratar o usuário ADMIN como supervisor', () => {
+        expect(Usuario.criar({ ...dados, permissao: 'ADMIN' }).ehSupervisor()).toBe(true)
     })
 
-    test('Deve tratar o usuário SUPER como administrador', () => {
-        expect(Usuario.criar({ ...dados, permissao: 'SUPER' }).ehAdmin()).toBe(true)
+    test('Deve impedir que o usuário ADMIN seja rebaixado ou desativado', () => {
+        const admin = Usuario.criar({ ...dados, permissao: 'ADMIN' })
+        expect(() => admin.alterarPermissao('SUPERVISOR')).toThrow(expect.objectContaining({ codigo: Erros.ADMIN_PROTEGIDO }))
+        expect(() => admin.desativar(new Date('2026-12-16'))).toThrow(expect.objectContaining({ codigo: Erros.ADMIN_PROTEGIDO }))
     })
 
-    test('Deve impedir que o usuário SUPER seja rebaixado ou desativado', () => {
-        const superUsuario = Usuario.criar({ ...dados, permissao: 'SUPER' })
-        expect(() => superUsuario.alterarPermissao('ADMIN')).toThrow(expect.objectContaining({ codigo: Erros.SUPER_PROTEGIDO }))
-        expect(() => superUsuario.desativar(new Date('2026-12-16'))).toThrow(expect.objectContaining({ codigo: Erros.SUPER_PROTEGIDO }))
+    test('Deve permitir que o usuário ADMIN altere os próprios dados', () => {
+        const admin = Usuario.criar({ ...dados, permissao: 'ADMIN' })
+        expect(admin.alterarNomeCompleto('Maria Oliveira').nomeCompleto).toBe('Maria Oliveira')
+        expect(admin.alterarEmail('nova@example.com').email).toBe('nova@example.com')
     })
 
-    test('Deve permitir que o usuário SUPER altere os próprios dados', () => {
-        const superUsuario = Usuario.criar({ ...dados, permissao: 'SUPER' })
-        expect(superUsuario.alterarNomeCompleto('Maria Oliveira').nomeCompleto).toBe('Maria Oliveira')
-        expect(superUsuario.alterarEmail('nova@example.com').email).toBe('nova@example.com')
-    })
-
-    test('Deve impedir que a permissão SUPER seja atribuída a um usuário', () => {
-        expect(() => Usuario.criar(dados).alterarPermissao('SUPER')).toThrow(expect.objectContaining({ codigo: Erros.PERMISSAO_NAO_ATRIBUIVEL }))
+    test('Deve impedir que a permissão ADMIN seja atribuída a um usuário', () => {
+        expect(() => Usuario.criar(dados).alterarPermissao('ADMIN')).toThrow(expect.objectContaining({ codigo: Erros.PERMISSAO_NAO_ATRIBUIVEL }))
     })
 
     test('Deve informar se o usuário está ativo', () => {

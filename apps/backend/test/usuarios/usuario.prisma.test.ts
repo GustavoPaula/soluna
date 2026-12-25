@@ -43,7 +43,7 @@ describe('UsuarioPrisma: conversão de erros do banco', () => {
     })
 
     test('Deve repassar sem converter os demais erros do banco', async () => {
-        const outraRestricao = violacaoUnica('usuarios_permissao_super_key')
+        const outraRestricao = violacaoUnica('usuarios_permissao_admin_key')
         const falhaConexao = new Error('conexão recusada')
         banco.create.mockRejectedValueOnce(outraRestricao).mockRejectedValueOnce(falhaConexao)
 

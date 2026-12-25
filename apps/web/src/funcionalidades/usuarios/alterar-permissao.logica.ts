@@ -11,7 +11,7 @@ type DadosPermissao = { permissao: PermissaoAtribuivel }
 export function useAlterarPermissao(usuario: UsuarioListado | null, aoConcluir: () => void) {
   const notificar = useNotificar()
   const recarregar = useRecarregarUsuarios()
-  const atual: PermissaoAtribuivel = usuario?.permissao === 'ADMIN' ? 'ADMIN' : 'MEMBRO'
+  const atual: PermissaoAtribuivel = usuario?.permissao === 'SUPERVISOR' ? 'SUPERVISOR' : 'MEMBRO'
   const formulario = useForm<DadosPermissao>({ values: { permissao: atual } })
   const mutacao = useMutation({ mutationFn: (dados: DadosPermissao) => alterarPermissao(usuario?.id ?? '', dados.permissao) })
 

@@ -35,12 +35,12 @@ export class Usuario extends Entidade<Usuario, UsuarioPropriedades> {
         return new Usuario(propriedades)
     }
 
-    ehAdmin(): boolean {
-        return PermissaoUsuario.criar(this.permissao).ehAdmin()
+    ehSupervisor(): boolean {
+        return PermissaoUsuario.criar(this.permissao).ehSupervisor()
     }
 
-    ehSuper(): boolean {
-        return PermissaoUsuario.criar(this.permissao).ehSuper()
+    ehAdmin(): boolean {
+        return PermissaoUsuario.criar(this.permissao).ehAdmin()
     }
 
     estaAtivo(): boolean {
@@ -59,18 +59,18 @@ export class Usuario extends Entidade<Usuario, UsuarioPropriedades> {
         return this.clonar({ senha: senhaHash })
     }
 
-    /** O SUPER não muda de permissão, e a SUPER não pode ser atribuída pela aplicação. */
+    /** O ADMIN não muda de permissão, e a ADMIN não pode ser atribuída pela aplicação. */
     alterarPermissao(permissao: string): Usuario {
-        this.impedirAlteracaoDoSuper()
+        this.impedirAlteracaoDoAdmin()
         if (!PermissaoUsuario.criar(permissao).ehAtribuivel()) {
             throw new ErroRegraNegocio(Erros.PERMISSAO_NAO_ATRIBUIVEL, 'Esta permissão não pode ser atribuída')
         }
         return this.clonar({ permissao })
     }
 
-    /** O SUPER não pode ser desativado. */
+    /** O ADMIN não pode ser desativado. */
     desativar(agora: Date): Usuario {
-        this.impedirAlteracaoDoSuper()
+        this.impedirAlteracaoDoAdmin()
         if (!this.estaAtivo()) return this
         return this.clonar({ deletadoEm: agora })
     }
@@ -83,9 +83,9 @@ export class Usuario extends Entidade<Usuario, UsuarioPropriedades> {
         return this.#senha
     }
 
-    private impedirAlteracaoDoSuper(): void {
-        if (this.ehSuper()) {
-            throw new ErroRegraNegocio(Erros.SUPER_PROTEGIDO, 'O usuário SUPER não pode ser rebaixado nem desativado')
+    private impedirAlteracaoDoAdmin(): void {
+        if (this.ehAdmin()) {
+            throw new ErroRegraNegocio(Erros.ADMIN_PROTEGIDO, 'O usuário ADMIN não pode ser rebaixado nem desativado')
         }
     }
 

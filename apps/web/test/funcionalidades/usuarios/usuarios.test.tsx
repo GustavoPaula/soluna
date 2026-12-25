@@ -9,12 +9,12 @@ import { renderizarComProvedores } from '@/test/suporte/provedores-teste'
 import { erroApi, perfilAna, respostas } from '@/test/suporte/respostas-api'
 import { servidorApi } from '@/test/suporte/servidor-api'
 
-const ana: UsuarioListado = { id: perfilAna.id, nomeCompleto: perfilAna.nomeCompleto, email: perfilAna.email, permissao: 'ADMIN' }
-const superusuario: UsuarioListado = { id: 'id-super', nomeCompleto: 'Administrador Geral', email: 'admin@admin.com', permissao: 'SUPER' }
+const ana: UsuarioListado = { id: perfilAna.id, nomeCompleto: perfilAna.nomeCompleto, email: perfilAna.email, permissao: 'SUPERVISOR' }
+const admin: UsuarioListado = { id: 'id-admin', nomeCompleto: 'Administrador Geral', email: 'admin@admin.com', permissao: 'ADMIN' }
 const bruno: UsuarioListado = { id: 'id-bruno', nomeCompleto: 'Bruno Lima', email: 'bruno@exemplo.com', permissao: 'MEMBRO' }
 
 /** Servidor com usuários em memória, paginado de `porPagina` em `porPagina` com o índice como cursor. */
-function servidorUsuarios(iniciais: UsuarioListado[] = [superusuario, ana, bruno], porPagina = 20) {
+function servidorUsuarios(iniciais: UsuarioListado[] = [admin, ana, bruno], porPagina = 20) {
   // Cópia dos objetos: as alterações de um teste não podem vazar para o seguinte.
   const usuarios = iniciais.map((u) => ({ ...u }))
   const requisicoes: { metodo: string; url: string; corpo?: unknown }[] = []
@@ -70,11 +70,11 @@ async function abrirAcao(usuario: ReturnType<typeof userEvent.setup>, nome: stri
 }
 
 describe('Gestão de usuários', () => {
-  test('Deve listar os usuários com a permissão por extenso e sem ações para o SUPER e a própria conta', async () => {
+  test('Deve listar os usuários com a permissão por extenso e sem ações para o ADMIN e a própria conta', async () => {
     servidorUsuarios()
     await abrirUsuarios()
     expect(linha('Bruno Lima').getByText('Membro')).toBeInTheDocument()
-    expect(linha('Administrador Geral').getByText('Superusuário')).toBeInTheDocument()
+    expect(linha('Administrador Geral').getByText('Administrador')).toBeInTheDocument()
     expect(linha('Administrador Geral').getByText('Protegido')).toBeInTheDocument()
     expect(linha('Ana Souza').getByText('Você')).toBeInTheDocument()
     expect(linha('Ana Souza').getByText('Sua conta')).toBeInTheDocument()
@@ -82,7 +82,7 @@ describe('Gestão de usuários', () => {
   })
 
   test('Deve carregar a próxima página usando o cursor recebido', async () => {
-    const requisicoes = servidorUsuarios([superusuario, ana, bruno], 2)
+    const requisicoes = servidorUsuarios([admin, ana, bruno], 2)
     const usuario = await abrirUsuarios()
     expect(screen.queryByText('Bruno Lima')).not.toBeInTheDocument()
     await usuario.click(screen.getByRole('button', { name: 'Carregar mais' }))
@@ -92,12 +92,12 @@ describe('Gestão de usuários', () => {
     expect(screen.queryByRole('button', { name: 'Carregar mais' })).not.toBeInTheDocument()
   })
 
-  test('Deve oferecer só ADMIN e MEMBRO no cadastro, com MEMBRO já escolhido', async () => {
+  test('Deve oferecer só SUPERVISOR e MEMBRO no cadastro, com MEMBRO já escolhido', async () => {
     servidorUsuarios()
     const usuario = await abrirUsuarios()
     await usuario.click(screen.getByRole('button', { name: 'Novo usuário' }))
     const permissao = within(screen.getByRole('dialog')).getByLabelText('Permissão')
-    expect(within(permissao).getAllByRole('option').map((opcao) => opcao.textContent)).toEqual(['Administrador', 'Membro'])
+    expect(within(permissao).getAllByRole('option').map((opcao) => opcao.textContent)).toEqual(['Supervisor', 'Membro'])
     expect(permissao).toHaveValue('MEMBRO')
   })
 
@@ -109,11 +109,11 @@ describe('Gestão de usuários', () => {
     await usuario.type(modal.getByLabelText('Nome completo'), 'Carla Mendes')
     await usuario.type(modal.getByLabelText('E-mail'), 'carla@exemplo.com')
     await usuario.type(modal.getByLabelText('Senha inicial'), 'inicial1')
-    await usuario.selectOptions(modal.getByLabelText('Permissão'), 'ADMIN')
+    await usuario.selectOptions(modal.getByLabelText('Permissão'), 'SUPERVISOR')
     await usuario.click(modal.getByRole('button', { name: 'Cadastrar' }))
     expect(await screen.findByText('Carla Mendes')).toBeInTheDocument()
     expect(screen.queryByRole('dialog')).not.toBeInTheDocument()
-    expect(requisicoes.find((r) => r.metodo === 'POST')?.corpo).toEqual({ nomeCompleto: 'Carla Mendes', email: 'carla@exemplo.com', senha: 'inicial1', permissao: 'ADMIN' })
+    expect(requisicoes.find((r) => r.metodo === 'POST')?.corpo).toEqual({ nomeCompleto: 'Carla Mendes', email: 'carla@exemplo.com', senha: 'inicial1', permissao: 'SUPERVISOR' })
     expect(screen.getByText('Usuário cadastrado: Carla Mendes.')).toBeInTheDocument()
   })
 
@@ -153,10 +153,10 @@ describe('Gestão de usuários', () => {
     const modal = within(screen.getByRole('dialog', { name: 'Alterar permissão' }))
     const salvar = modal.getByRole('button', { name: 'Salvar' })
     expect(salvar).toBeDisabled()
-    await usuario.selectOptions(modal.getByLabelText('Permissão'), 'ADMIN')
+    await usuario.selectOptions(modal.getByLabelText('Permissão'), 'SUPERVISOR')
     await usuario.click(salvar)
-    await waitFor(() => expect(linha('Bruno Lima').getByText('Administrador')).toBeInTheDocument())
-    expect(requisicoes.find((r) => r.metodo === 'PATCH')).toEqual({ metodo: 'PATCH', url: '/usuarios/id-bruno/permissao', corpo: { novaPermissao: 'ADMIN' } })
+    await waitFor(() => expect(linha('Bruno Lima').getByText('Supervisor')).toBeInTheDocument())
+    expect(requisicoes.find((r) => r.metodo === 'PATCH')).toEqual({ metodo: 'PATCH', url: '/usuarios/id-bruno/permissao', corpo: { novaPermissao: 'SUPERVISOR' } })
   })
 
   test('Deve mostrar no modal o erro da API e recarregar a lista quando o usuário já foi desativado', async () => {
@@ -165,7 +165,7 @@ describe('Gestão de usuários', () => {
     const usuario = await abrirUsuarios()
     await abrirAcao(usuario, 'Bruno Lima', 'Alterar permissão')
     const modal = within(screen.getByRole('dialog', { name: 'Alterar permissão' }))
-    await usuario.selectOptions(modal.getByLabelText('Permissão'), 'ADMIN')
+    await usuario.selectOptions(modal.getByLabelText('Permissão'), 'SUPERVISOR')
     await usuario.click(modal.getByRole('button', { name: 'Salvar' }))
     expect(await modal.findByRole('alert')).toHaveTextContent('O usuário está desativado.')
     await waitFor(() => expect(requisicoes.filter((r) => r.metodo === 'GET')).toHaveLength(2))
@@ -196,9 +196,9 @@ describe('Gestão de usuários', () => {
     expect(await screen.findByText('Bruno Lima')).toBeInTheDocument()
   })
 
-  test('Deve permitir gerenciar só quem não é SUPER nem a própria conta', () => {
+  test('Deve permitir gerenciar só quem não é ADMIN nem a própria conta', () => {
     expect(podeGerenciar(bruno, ana.id)).toBe(true)
-    expect(podeGerenciar(superusuario, ana.id)).toBe(false)
+    expect(podeGerenciar(admin, ana.id)).toBe(false)
     expect(podeGerenciar(ana, ana.id)).toBe(false)
   })
 })

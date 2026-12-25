@@ -2,7 +2,7 @@ import { lazy, Suspense } from 'react'
 import { Route, Routes } from 'react-router-dom'
 import { LayoutAutenticacao } from '@/compartilhados/layouts/autenticacao/autenticacao.componente'
 import { LayoutPainel } from '@/compartilhados/layouts/painel/painel.componente'
-import { RotaAdministrador, RotaProtegida, RotaPublica } from '@/funcionalidades/autenticacao/rotas-sessao.componente'
+import { RotaProtegida, RotaPublica, RotaSupervisor } from '@/funcionalidades/autenticacao/rotas-sessao.componente'
 
 // Cada página vira um arquivo JS próprio, baixado só quando a rota é aberta. Os layouts e as guardas
 // ficam no pacote principal; o Suspense de cada layout mostra "Carregando página..." enquanto isso.
@@ -29,7 +29,7 @@ export function Rotas() {
         <Route element={<LayoutPainel />}>
           <Route index element={<PaginaInicio />} />
           <Route path="/perfil" element={<PaginaPerfil />} />
-          <Route element={<RotaAdministrador />}>
+          <Route element={<RotaSupervisor />}>
             <Route path="/usuarios" element={<PaginaUsuarios />} />
           </Route>
           <Route path="*" element={<PaginaNaoEncontrada />} />

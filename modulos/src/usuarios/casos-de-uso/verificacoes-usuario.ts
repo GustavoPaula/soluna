@@ -18,11 +18,11 @@ export async function buscarUsuarioAtivo(repositorio: UsuarioRepositorio, idUsua
     return usuario
 }
 
-/** Garante que o solicitante existe, está ativo e é administrador. */
-export async function exigirAdministrador(repositorio: UsuarioRepositorio, idSolicitante: string | undefined): Promise<Usuario> {
+/** Garante que o solicitante existe, está ativo e é supervisor. */
+export async function exigirSupervisor(repositorio: UsuarioRepositorio, idSolicitante: string | undefined): Promise<Usuario> {
     const solicitante = idSolicitante ? await repositorio.buscarPorId(idSolicitante) : null
-    if (!solicitante || !solicitante.estaAtivo() || !solicitante.ehAdmin()) {
-        throw new ErroNaoAutorizado(Erros.ACESSO_NEGADO, 'Somente administradores ativos podem realizar esta operação')
+    if (!solicitante || !solicitante.estaAtivo() || !solicitante.ehSupervisor()) {
+        throw new ErroNaoAutorizado(Erros.ACESSO_NEGADO, 'Somente supervisores e administradores ativos podem realizar esta operação')
     }
     return solicitante
 }

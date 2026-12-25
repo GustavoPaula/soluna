@@ -55,7 +55,7 @@ describe('Meu perfil', () => {
     const dados = cartao('Dados da conta')
     expect(dados.getByText('Ana Souza')).toBeInTheDocument()
     expect(dados.getByText('ana@exemplo.com')).toBeInTheDocument()
-    expect(dados.getByText('Administrador')).toBeInTheDocument()
+    expect(dados.getByText('Supervisor')).toBeInTheDocument()
   })
 
   test('Deve atualizar o nome exibido no cabeçalho após alterar', async () => {

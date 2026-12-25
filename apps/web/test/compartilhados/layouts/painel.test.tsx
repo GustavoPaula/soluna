@@ -15,7 +15,7 @@ describe('Layout do painel', () => {
     expect(iniciais('Carla')).toBe('C')
   })
 
-  test('Deve filtrar os itens do menu exclusivos de administradores', () => {
+  test('Deve filtrar os itens do menu exclusivos de supervisores', () => {
     expect(itensVisiveis(itensNavegacao, true).map((item) => item.rotulo)).toEqual(['Início', 'Usuários'])
     expect(itensVisiveis(itensNavegacao, false).map((item) => item.rotulo)).toEqual(['Início'])
   })

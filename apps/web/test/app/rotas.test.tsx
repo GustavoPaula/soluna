@@ -38,12 +38,12 @@ describe('Rotas', () => {
     expect(screen.getByRole('button', { name: 'Tentar novamente' })).toBeInTheDocument()
   })
 
-  test('Deve mostrar o menu de usuários a administradores e escondê-lo de quem é MEMBRO', async () => {
+  test('Deve mostrar o menu de usuários a supervisores e escondê-lo de quem é MEMBRO', async () => {
     comSessao(perfilAna)
-    const administrador = renderizar('/perfil')
-    const menuAdministrador = await screen.findByRole('navigation', { name: 'Menu principal' })
-    expect(within(menuAdministrador).getByRole('link', { name: 'Usuários' })).toBeInTheDocument()
-    administrador.unmount()
+    const supervisor = renderizar('/perfil')
+    const menuSupervisor = await screen.findByRole('navigation', { name: 'Menu principal' })
+    expect(within(menuSupervisor).getByRole('link', { name: 'Usuários' })).toBeInTheDocument()
+    supervisor.unmount()
 
     comSessao(perfilMembro)
     renderizar('/perfil')
@@ -52,13 +52,13 @@ describe('Rotas', () => {
     expect(within(menuMembro).queryByRole('link', { name: 'Usuários' })).not.toBeInTheDocument()
   })
 
-  test('Deve mostrar acesso negado a quem é MEMBRO em rota de administrador', async () => {
+  test('Deve mostrar acesso negado a quem é MEMBRO em rota de supervisor', async () => {
     comSessao(perfilMembro)
     renderizar('/usuarios')
     expect(await screen.findByRole('heading', { name: 'Acesso negado' })).toBeInTheDocument()
   })
 
-  test('Deve abrir a página de usuários para administradores', async () => {
+  test('Deve abrir a página de usuários para supervisores', async () => {
     comSessao(perfilAna)
     renderizar('/usuarios')
     expect(await screen.findByRole('heading', { name: 'Usuários' })).toBeInTheDocument()

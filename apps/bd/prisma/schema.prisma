@@ -8,13 +8,14 @@ datasource db {
   provider = "postgresql"
 }
 
-// SUPER: único usuário com essa permissão; não pode ser rebaixado nem desativado.
+// ADMIN: único usuário com essa permissão; não pode ser rebaixado nem desativado.
 // A unicidade e a regra de ativo ficam na migração 20261206000000_criar_tabela_usuarios
-// (índice único parcial e CHECK, que o schema do Prisma não representa).
+// (índice único parcial e CHECK, que o schema do Prisma não representa). Lá o ADMIN ainda se
+// chama SUPER; a migração 20261225000000_renomear_permissoes trocou os nomes.
 enum PermissaoUsuario {
-  SUPER  @map("SUPER")
-  ADMIN  @map("ADMIN")
-  MEMBRO @map("MEMBRO")
+  ADMIN      @map("ADMIN")
+  SUPERVISOR @map("SUPERVISOR")
+  MEMBRO     @map("MEMBRO")
 }
 
 model Usuario {

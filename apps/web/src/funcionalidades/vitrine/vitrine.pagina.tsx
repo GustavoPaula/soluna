@@ -2,7 +2,7 @@ import { Alerta, Botao, Campo, CampoSenha, Carregando, Cartao, Confirmacao, Menu
 import { estilosVitrine } from './vitrine.estilos'
 import { useVitrine, type Exemplo } from './vitrine.logica'
 
-const tomPermissao = { SUPER: 'marca', ADMIN: 'informacao', MEMBRO: 'neutro' } as const
+const tomPermissao = { ADMIN: 'marca', SUPERVISOR: 'informacao', MEMBRO: 'neutro' } as const
 
 const colunas: ColunaTabela<Exemplo>[] = [
   { chave: 'nome', titulo: 'Nome', celula: (u) => u.nome },
@@ -50,7 +50,7 @@ export default function PaginaVitrine() {
               <Selo tom="sucesso">Ativo</Selo>
               <Selo tom="alerta">Pendente</Selo>
               <Selo tom="perigo">Desativado</Selo>
-              <Selo tom="informacao">ADMIN</Selo>
+              <Selo tom="informacao">SUPERVISOR</Selo>
             </div>
             <div className={s.linha()}>
               <Carregando tamanho="sm" rotuloVisivel />
@@ -73,7 +73,7 @@ export default function PaginaVitrine() {
             <Campo rotulo="Nome completo" placeholder="Como você se chama?" ajuda="Aparece no menu e para outras pessoas." />
             <Campo rotulo="E-mail" type="email" defaultValue="ana@" erro="Informe um e-mail válido." />
             <CampoSenha rotulo="Senha" placeholder="Digite sua senha" />
-            <Selecao rotulo="Permissão" textoVazio="Selecione" defaultValue="" opcoes={[{ valor: 'ADMIN', rotulo: 'Administrador' }, { valor: 'MEMBRO', rotulo: 'Membro' }]} />
+            <Selecao rotulo="Permissão" textoVazio="Selecione" defaultValue="" opcoes={[{ valor: 'SUPERVISOR', rotulo: 'Supervisor' }, { valor: 'MEMBRO', rotulo: 'Membro' }]} />
             <Botao type="submit" larguraTotal>Salvar</Botao>
           </form>
         </Cartao>
