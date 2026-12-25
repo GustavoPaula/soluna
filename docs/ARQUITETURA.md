@@ -12,9 +12,9 @@ soluna/
 ├── apps/
 │   ├── backend/      @soluna/backend  – API HTTP (Fastify), adaptadores Prisma e bcrypt
 │   ├── bd/           @soluna/bd       – schema Prisma, migrações e cliente do PostgreSQL
-│   ├── web/          @soluna/web      – SPA React + Vite + Tailwind (base TailAdmin)
+│   ├── web/          @soluna/web      – SPA React + Vite + Tailwind (identidade do Soluna sobre o TailAdmin)
 │   └── mobile/       reservado (sem código)
-├── .claude/skills/   skills do Claude Code para gerar entidades, objetos de valor e casos de uso
+├── .claude/skills/   skills do Claude Code para gerar entidades, objetos de valor, casos de uso e páginas da web
 ├── docker-compose.yml PostgreSQL 16 para desenvolvimento
 ├── tsconfig.json     configuração TypeScript compartilhada (strict)
 └── turbo.json        pipeline de tarefas
@@ -276,7 +276,7 @@ O repositório Prisma converte as recusas do banco em erros do domínio: e-mail 
 
 ## Web — `apps/web`
 
-SPA React baseada no template TailAdmin. A reorganização da web segue o [plano do front-end](PLANO-FRONTEND.md), que descreve a arquitetura completa (lógica em `.logica.ts`, marcação em `.pagina.tsx`/`.componente.tsx`, estilo em `.estilos.ts`).
+SPA React com a identidade visual do Soluna sobre o layout do TailAdmin. Cobre tudo o que a API oferece hoje: login, sessão, perfil, gestão de usuários e página inicial. O [plano do front-end](PLANO-FRONTEND.md) registra as decisões e como cada parte foi feita (F1 a F11); para criar uma página nova, siga a skill [`pagina`](../.claude/skills/pagina/SKILL.md).
 
 Estrutura atual de `src/` (alias `@/`):
 
@@ -284,11 +284,11 @@ Estrutura atual de `src/` (alias `@/`):
 | --- | --- |
 | `app/` | `main.tsx` (entrada), `rotas.tsx` (tabela de rotas, páginas sob demanda), `provedores.tsx` (consultas, notificações e sessão) e `cliente-consultas.ts` (QueryClient) |
 | `funcionalidades/<contexto>/` | código de cada funcionalidade; hoje `autenticacao/` (API, sessão, guardas de rota e login), `perfil/`, `usuarios/`, `inicio/` (boas-vindas e atalhos), `erros/` (404, 403, servidor indisponível, falha inesperada) e `vitrine/` |
-| `compartilhados/` | código usado por mais de uma funcionalidade: `api/` (cliente HTTP, `ErroApi`, mensagens de erro), `componentes/` (UI base, exportada por `index.ts`), `layouts/` (`painel/` e `autenticacao/`) e `estilos/variantes.ts` (o `tv` do projeto) |
-| `estilos/` | `tema.css` (cores da marca em variáveis CSS, só tema claro por enquanto: único lugar com valores de cor) e `global.css` (Tailwind, fonte, CSS de bibliotecas) |
-| `recursos/` | fontes e ícones |
+| `compartilhados/` | código usado por mais de uma funcionalidade: `api/` (cliente HTTP, `ErroApi`, mensagens de erro), `componentes/` (UI base, exportada por `index.ts`), `layouts/` (`painel/` e `autenticacao/`), `formularios/` (erros da API nos campos), `validacao/` (regras do domínio) e `estilos/variantes.ts` (o `tv` do projeto) |
+| `estilos/` | `tema.css` (cores da marca em variáveis CSS, só tema claro por enquanto: único lugar com valores de cor) e `global.css` (Tailwind, fonte e movimento reduzido) |
+| `recursos/` | fontes (os ícones são SVG em `compartilhados/componentes/icone`) |
 
-- **Padrão de arquivos:** cada componente ou página separa marcação (`.componente.tsx` / `.pagina.tsx`), estilo (`.estilos.ts`, com o `tv` de `@/compartilhados/estilos/variantes`) e, quando tem comportamento, lógica (`.logica.ts`, hooks sem JSX). Exemplo completo em `compartilhados/componentes/modal/`.
+- **Padrão de arquivos:** cada componente ou página separa marcação (`.componente.tsx` / `.pagina.tsx`), estilo (`.estilos.ts`, com o `tv` de `@/compartilhados/estilos/variantes`), lógica quando tem comportamento (`.logica.ts`, hooks sem JSX) e chamadas à API (`.api.ts`, só com `requisitar`). Exemplos completos: `compartilhados/componentes/modal/` (componente), `funcionalidades/perfil/` (formulários) e `funcionalidades/usuarios/` (listagem, modais e confirmação).
 - **Vitrine:** em desenvolvimento, `/vitrine` mostra todos os componentes base; não entra no build.
 - **Cores:** o `tailwind.config.cjs` só tem tokens semânticos (`primaria`, `secundaria`, `destaque`, `suave`, `realce`, `fundo`, `superficie`, `borda`, `borda-controle`, `texto`, `texto-suave`, `sobre-*`, `sucesso`, `alerta`, `perigo`, `informacao`), ligados às variáveis de `tema.css`; a paleta e o uso de cada token estão na F2 do [plano do front-end](PLANO-FRONTEND.md). O Kiwi (`destaque`) não é usado como cor de texto. Testes impedem cor em hexadecimal fora de `tema.css` e conferem o contraste (4,5:1 para textos, 3:1 para o contorno dos campos).
 - **Tema:** só o claro, por enquanto. O tema escuro foi suspenso; os valores e como reativar estão na F2 do plano do front-end.
@@ -323,7 +323,7 @@ O `tsconfig.json` de cada pacote compila só `src`; o `tsconfig.test.json` esten
 - **Arquivos**: kebab-case com sufixo por papel — `.entidade.ts`, `.ov.ts` (objeto de valor), `.caso.de.uso.ts`, `.repositorio.ts`, `.provedor.ts`, `.controller.ts`, `.rota.ts`, `.prisma.ts`, `.middleware.ts`.
 - **Imports**: alias `@/` para o `src` do próprio pacote; `@soluna/<pacote>/...` entre pacotes.
 - **Commits**: Conventional Commits, ex.: `feat(usuarios): listar usuarios com paginacao por cursor`.
-- **Skills do Claude Code** (`.claude/skills/`): `entidade`, `objeto-valor` e `caso-de-uso` descrevem o passo a passo para criar cada tipo de artefato. Novas skills do projeto ficam em `.claude/skills/<nome>/SKILL.md`. O `CLAUDE.md` importa o `AGENTS.md`, então as regras do projeto valem também para o Claude Code.
+- **Skills do Claude Code** (`.claude/skills/`): `entidade`, `objeto-valor`, `caso-de-uso` e `pagina` descrevem o passo a passo para criar cada tipo de artefato. Novas skills do projeto ficam em `.claude/skills/<nome>/SKILL.md`. O `CLAUDE.md` importa o `AGENTS.md`, então as regras do projeto valem também para o Claude Code.
 - **Coleção Bruno**: a pasta `bruno/` fica só na máquina de cada pessoa e é ignorada pelo Git (`.gitignore`), porque costuma guardar tokens e senhas de teste.
 
 ## Como adicionar uma funcionalidade
@@ -331,7 +331,8 @@ O `tsconfig.json` de cada pacote compila só `src`; o `tsconfig.test.json` esten
 1. **Domínio**: crie ou reutilize objetos de valor em `modulos/src/<contexto>/modelo` (ou em `compartilhados`, se mais de um contexto os usar), a entidade em `modulos/src/<contexto>/modelo`, a interface de repositório em `provedores/` e o caso de uso em `casos-de-uso/` (com `DadosEntrada`; regras de comportamento ficam na entidade), com testes em `modulos/test/modulos/<contexto>`.
 2. **Banco**: altere `schema.prisma`, crie a migração em `apps/bd/prisma/migrations` e rode `npm run prisma:generate`.
 3. **API**: na pasta do contexto, implemente o repositório Prisma (e o crie em `servidor.ts`, incluindo-o em `Adaptadores`), um controller que valide a entrada com Zod e chame o caso de uso, e um plugin de rotas com os hooks `onRequest` adequados; ligue o controller em `montarDependencias` e registre o plugin em `construirApp`. Novos erros de domínio devem estender uma classe já mapeada em `tratador-erros.ts` (a subclasse herda o status).
-4. **Teste manual**: se usar o Bruno, adicione a requisição à sua coleção local.
+4. **Web**: crie a página em `apps/web/src/funcionalidades/<contexto>/` seguindo a skill [`pagina`](../.claude/skills/pagina/SKILL.md): `.api.ts`, `.logica.ts`, `.estilos.ts` e `.pagina.tsx`, rota em `rotas.tsx`, item de menu e atalho quando couber, e testes com o MSW.
+5. **Teste manual**: se usar o Bruno, adicione a requisição à sua coleção local.
 
 ## Pontos de atenção
 

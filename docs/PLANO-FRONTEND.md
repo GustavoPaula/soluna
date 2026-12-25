@@ -1,6 +1,6 @@
 # Plano de ação — front-end (`apps/web`)
 
-> **Status: em andamento.** F1 a F5 concluídas em 18/12/2026; F6 a F10 em 25/12/2026. Próxima: F11.
+> **Status: concluído.** F1 a F5 em 18/12/2026; F6 a F11 em 25/12/2026. O que ficou de fora está em "Perguntas em aberto", no fim deste documento.
 
 Objetivo: transformar o `apps/web` (hoje um protótipo com login e um dashboard de dados fictícios em um único `App.tsx`) na aplicação web do Soluna, usando o TailAdmin como base visual com a identidade do Soluna, cobrindo tudo o que a API já oferece (sessão, perfil e gestão de usuários) e separando **lógica**, **página (marcação)** e **estilo** em arquivos distintos.
 
@@ -360,6 +360,11 @@ F4 pode ser feita em paralelo com F2 e F3 (não toca em estilos). F7, F8 e F9 s�
 - Atualizar a seção "Web" do [ARQUITETURA.md](ARQUITETURA.md) e o README do `apps/web`; criar a skill `.claude/skills/pagina/SKILL.md` com o passo a passo para criar uma página no padrão pagina/logica/estilos.
 
 **Commit:** `docs(web): documentar arquitetura do front-end`
+
+**Como foi feito:**
+- Skill [`pagina`](../.claude/skills/pagina/SKILL.md): o que perguntar antes (rota, quem acessa, rotas da API, menu e atalhos), as funcionalidades de referência (`perfil/` e `usuarios/`), o papel de cada arquivo (`.api.ts`, `.logica.ts`, `.estilos.ts`, `.pagina.tsx`, `.componente.tsx`), onde registrar rota, menu e atalho, os cuidados de acessibilidade, como testar com o MSW e as checagens finais.
+- [ARQUITETURA.md](ARQUITETURA.md): seção "Web" sem as menções ao template provisório, com `formularios/` e `validacao/` na estrutura, o arquivo `.api.ts` no padrão e as funcionalidades de exemplo; o passo "Web" entrou em "Como adicionar uma funcionalidade" e a skill nova na lista de skills.
+- README do `apps/web`: como rodar, o que a aplicação tem, a organização das pastas, a vitrine, como criar uma página e como validar.
 
 ## Perguntas em aberto
 
