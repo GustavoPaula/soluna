@@ -18,3 +18,15 @@
     @apply relative z-1 bg-fundo font-satoshi text-base font-normal text-texto;
   }
 }
+
+/* Quem pediu ao sistema para reduzir movimento não vê animações nem transições (WCAG 2.3.3). */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

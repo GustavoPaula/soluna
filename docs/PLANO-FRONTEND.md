@@ -1,6 +1,6 @@
 # Plano de ação — front-end (`apps/web`)
 
-> **Status: em andamento.** F1 a F5 concluídas em 18/12/2026; F6 a F9 em 25/12/2026. Próxima: F10.
+> **Status: em andamento.** F1 a F5 concluídas em 18/12/2026; F6 a F10 em 25/12/2026. Próxima: F11.
 
 Objetivo: transformar o `apps/web` (hoje um protótipo com login e um dashboard de dados fictícios em um único `App.tsx`) na aplicação web do Soluna, usando o TailAdmin como base visual com a identidade do Soluna, cobrindo tudo o que a API já oferece (sessão, perfil e gestão de usuários) e separando **lógica**, **página (marcação)** e **estilo** em arquivos distintos.
 
@@ -177,10 +177,11 @@ F4 pode ser feita em paralelo com F2 e F3 (não toca em estilos). F7, F8 e F9 s�
   | `realce` | `#0F523C` | `#8BC34A` | texto de destaque, links, borda de foco (o Esmeralda some sobre a superfície escura) |
   | `fundo` | `#F8FAF9` | `#08291E` | fundo da página |
   | `superficie` | `#FFFFFF` | `#0D3528` | cards e blocos de dados |
-  | `borda` | `#DCE5E0` | `#1A4A3A` | bordas e divisórias |
+  | `borda` | `#DCE5E0` | `#1A4A3A` | bordas e divisórias (decorativas) |
+  | `borda-controle` | `#88938E` | — | contorno de campos e seleções (3:1, F10) |
   | `texto` / `texto-suave` | `#111815` / `#5C6B64` | `#E6F4EF` / `#9DB3A9` | texto principal / legendas e rótulos |
   | `sobre-*` | — | — | texto sobre `primaria`, `destaque` (sempre `#08291E`) e `suave` |
-  | `sucesso`, `alerta`, `perigo`, `informacao` | `#3B7D23`, `#B45309`, `#C0392B`, `#1F6FA8` | `#8BC34A`, `#F5B041`, `#F07167`, `#7DB9E8` | situações; todos com contraste de pelo menos 4,5:1 sobre a superfície |
+  | `sucesso`, `alerta`, `perigo`, `informacao` | `#397822`, `#AB4F09`, `#BE382B`, `#1F6EA6` | `#8BC34A`, `#F5B041`, `#F07167`, `#7DB9E8` | situações; pelo menos 4,5:1 sobre a superfície e sobre o próprio tom a 10% (selos e alertas). Escurecidas na F10 a partir de `#3B7D23`, `#B45309`, `#C0392B`, `#1F6FA8` |
 
   `borda`, o tema escuro e as cores de situação não vieram na paleta: foram derivados dela e podem ser ajustados só em `tema.css`.
 - As variáveis guardam canais RGB (`--cor-primaria: 8 41 30`), e o `tailwind.config` só aponta para elas, aceitando opacidade (`bg-destaque/90`). Com isso, as telas não precisam de `dark:` para cores.
@@ -338,6 +339,21 @@ F4 pode ser feita em paralelo com F2 e F3 (não toca em estilos). F7, F8 e F9 s�
 - Páginas 404, 403 e "servidor indisponível" (usando `GET /saude`), tela de carregamento inicial, título da aba por página, responsividade e revisão de acessibilidade (teclado, foco, contraste).
 
 **Commit:** `feat(web): adicionar paginas de erro e revisar acessibilidade`
+
+**Como foi feito:**
+- O que o plano pedia e já existia: 404 e 403 (F5), servidor indisponível (F5), tela "Verificando sua sessão..." (F5) e título da aba por página (F3 em diante). A F10 completou o resto.
+- **Falhas inesperadas:** `LimiteErro` (componente de classe, em `compartilhados/componentes`) segura erros de renderização. `LimitePagina` envolve a página nos dois layouts (o menu continua; trocar de endereço limpa o erro) e mostra "Algo deu errado" com "Tentar de novo" e "Voltar ao início". `LimiteAplicacao`, no `main.tsx`, é o último recurso e oferece só "Recarregar a página". Antes, qualquer erro deixava a tela em branco.
+- **Página que não baixa:** quando o arquivo de uma página carregada sob demanda falha (nova versão publicada ou conexão caiu), aparece "Não foi possível abrir a página" com "Recarregar a página". `ehFalhaAoCarregarPagina` reconhece as mensagens do Chrome, do Firefox e do Safari.
+- **Servidor indisponível com `GET /saude`:** a tela pergunta ao backend o que houve e diz se ele não respondeu, se está no ar com o banco fora, ou se respondeu e o problema foi a sessão. Enquanto ele está fora, verifica de novo a cada 10 segundos e restaura a sessão sozinha quando ele volta. Se o servidor já respondia ao abrir a tela, espera o clique, para não entrar em ciclo. `verificarSaude` usa o `fetch` direto, porque o cliente HTTP trata todo 503 sem `codigo` como "sem conexão".
+- **Carregamento inicial:** o `index.html` mostra "Soluna." e "Carregando..." até o JavaScript iniciar (antes era uma tela branca), com aviso em `<noscript>` e `theme-color`.
+- **Acessibilidade:**
+  - Ao trocar de página no painel, o foco vai para a área de conteúdo (`<main>`), e o leitor de tela anuncia a página nova; na primeira página aberta, não.
+  - `prefers-reduced-motion`: sem animações nem transições para quem pediu ao sistema.
+  - Contraste conferido por teste no tema: textos com 4,5:1 sobre os fundos em que aparecem, selos e alertas com 4,5:1 sobre o próprio tom a 10%, e contorno dos campos com 3:1. Dois problemas apareceram e foram corrigidos: a borda dos campos (`#DCE5E0`, 1,3:1) virou o token `borda-controle` (`#88938E`), e as cores de situação foram escurecidas um pouco (tabela acima).
+  - Conferido com o teclado no navegador: "Pular para o conteúdo" é o primeiro item, o menu é alcançável com Tab e abre com Enter, e o foco vai para o conteúdo.
+- **Responsividade:** já vinha das tarefas anteriores (gaveta no celular, tabela com rolagem horizontal, página inicial em uma coluna); conferida de novo no celular na F9.
+- Testes (13 novos): falha na página com nova tentativa, erro limpo ao trocar de endereço, página que não baixa, falha da aplicação inteira, mensagens dos navegadores, servidor sem resposta, banco fora, sessão restaurada sozinha quando o servidor volta, espera do clique quando o servidor já respondia, foco ao navegar e três de contraste.
+- Conferido no navegador com o backend desligado (tela explica que o servidor não respondeu) e, depois, com a API simulada na página: a sessão voltou sozinha em até 10 segundos.
 
 ## F11 — Documentação
 

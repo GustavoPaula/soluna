@@ -30,6 +30,7 @@ module.exports = {
       fundo: cor('fundo'),
       superficie: cor('superficie'),
       borda: cor('borda'),
+      'borda-controle': cor('borda-controle'),
       texto: cor('texto'),
       'texto-suave': cor('texto-suave'),
       sucesso: cor('sucesso'),

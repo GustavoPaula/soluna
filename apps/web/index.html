@@ -4,10 +4,23 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <meta name="theme-color" content="#08291E" />
     <title>Soluna</title>
+    <style>
+      /* Tela enquanto o JavaScript baixa; o React substitui o conteúdo de #root ao iniciar. */
+      .carregamento-inicial { display: flex; min-height: 100vh; flex-direction: column; align-items: center; justify-content: center; gap: 0.75rem; background: #f8faf9; color: #5c6b64; font-family: system-ui, sans-serif; }
+      .carregamento-inicial strong { color: #08291e; font-size: 2rem; font-weight: 700; }
+      .carregamento-inicial strong span { color: #8bc34a; }
+    </style>
   </head>
   <body>
-    <div id="root"></div>
+    <div id="root">
+      <div class="carregamento-inicial" role="status">
+        <strong>Soluna<span>.</span></strong>
+        <p>Carregando...</p>
+      </div>
+    </div>
+    <noscript>O Soluna precisa do JavaScript ativado no navegador.</noscript>
     <script type="module" src="/src/app/main.tsx"></script>
   </body>
 </html>

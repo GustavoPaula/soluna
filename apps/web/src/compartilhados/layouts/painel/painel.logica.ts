@@ -1,5 +1,5 @@
-import { useEffect, useState } from 'react'
-import { useNavigate } from 'react-router-dom'
+import { useEffect, useRef, useState } from 'react'
+import { useLocation, useNavigate } from 'react-router-dom'
 import { mensagemDeErro } from '@/compartilhados/api/mensagens-erro'
 import { useNotificar, type ItemMenu } from '@/compartilhados/componentes'
 import { useSessao } from '@/funcionalidades/autenticacao/sessao.logica'
@@ -13,12 +13,31 @@ export function iniciais(nomeCompleto: string) {
   return (primeira + ultima).toUpperCase()
 }
 
+/**
+ * Ao trocar de página, leva o foco para a área de conteúdo: quem usa teclado continua a partir dela, e o leitor de
+ * tela anuncia a página nova (sem isso, o foco ficaria no link do menu). Não age na primeira página aberta.
+ */
+function useFocoAoNavegar() {
+  const { pathname } = useLocation()
+  const refConteudo = useRef<HTMLElement>(null)
+  const primeira = useRef(true)
+  useEffect(() => {
+    if (primeira.current) {
+      primeira.current = false
+      return
+    }
+    refConteudo.current?.focus()
+  }, [pathname])
+  return refConteudo
+}
+
 export function useLayoutPainel() {
   const { usuario, ehAdministrador, sair } = useSessao()
   const notificar = useNotificar()
   const navegar = useNavigate()
   // Barra lateral no celular; em telas grandes ela fica sempre visível.
   const [barraAberta, setBarraAberta] = useState(false)
+  const refConteudo = useFocoAoNavegar()
 
   useEffect(() => {
     if (!barraAberta) return
@@ -43,6 +62,7 @@ export function useLayoutPainel() {
     iniciaisUsuario: usuario ? iniciais(usuario.nomeCompleto) : '',
     itens: itensVisiveis(itensNavegacao, ehAdministrador),
     acoesUsuario,
+    refConteudo,
     barraAberta,
     abrirBarra: () => setBarraAberta(true),
     fecharBarra: () => setBarraAberta(false),

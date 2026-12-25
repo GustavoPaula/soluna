@@ -1,5 +1,6 @@
 import { Suspense } from 'react'
 import { Link, NavLink, Outlet } from 'react-router-dom'
+import { LimitePagina } from '@/funcionalidades/erros/erros.componente'
 import { Carregando, Icone, MenuSuspenso } from '@/compartilhados/componentes'
 import { estilosPainel } from './painel.estilos'
 import { useLayoutPainel } from './painel.logica'
@@ -57,10 +58,12 @@ export function LayoutPainel() {
             itens={painel.acoesUsuario}
           />
         </header>
-        <main id="conteudo" tabIndex={-1} className={s.conteudo()}>
-          <Suspense fallback={<Carregando rotulo="Carregando página..." tamanho="lg" className="flex justify-center py-16" />}>
-            <Outlet />
-          </Suspense>
+        <main id="conteudo" ref={painel.refConteudo} tabIndex={-1} className={s.conteudo()}>
+          <LimitePagina>
+            <Suspense fallback={<Carregando rotulo="Carregando página..." tamanho="lg" className="flex justify-center py-16" />}>
+              <Outlet />
+            </Suspense>
+          </LimitePagina>
         </main>
       </div>
     </div>

@@ -1,5 +1,6 @@
 import { Suspense } from 'react'
 import { Outlet } from 'react-router-dom'
+import { LimitePagina } from '@/funcionalidades/erros/erros.componente'
 import { Carregando } from '@/compartilhados/componentes'
 import { estilosAutenticacao } from './autenticacao.estilos'
 
@@ -15,9 +16,11 @@ export function LayoutAutenticacao() {
           <p className={s.textoMarca()}>Acesse sua conta para acompanhar as informações da aplicação.</p>
         </div>
         <div className={s.conteudo()}>
-          <Suspense fallback={<Carregando rotulo="Carregando página..." tamanho="lg" className="flex justify-center py-16" />}>
-            <Outlet />
-          </Suspense>
+          <LimitePagina>
+            <Suspense fallback={<Carregando rotulo="Carregando página..." tamanho="lg" className="flex justify-center py-16" />}>
+              <Outlet />
+            </Suspense>
+          </LimitePagina>
         </div>
       </div>
     </main>

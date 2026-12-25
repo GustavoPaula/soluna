@@ -25,13 +25,14 @@
   /* Neutros */
   --cor-fundo: 248 250 249; /* #F8FAF9 */
   --cor-superficie: 255 255 255; /* #FFFFFF cards e blocos de dados */
-  --cor-borda: 220 229 224; /* #DCE5E0 */
+  --cor-borda: 220 229 224; /* #DCE5E0 divisórias de cards e tabelas (decorativas) */
+  --cor-borda-controle: 136 147 142; /* #88938E contorno de campos e seleções: 3:1 sobre o fundo (WCAG 1.4.11) */
   --cor-texto: 17 24 21; /* #111815 */
   --cor-texto-suave: 92 107 100; /* #5C6B64 legendas e rótulos */
 
-  /* Situações (contraste mínimo de 4,5:1 sobre a superfície) */
-  --cor-sucesso: 59 125 35; /* #3B7D23 */
-  --cor-alerta: 180 83 9; /* #B45309 */
-  --cor-perigo: 192 57 43; /* #C0392B */
-  --cor-informacao: 31 111 168; /* #1F6FA8 */
+  /* Situações (contraste mínimo de 4,5:1 sobre a superfície e sobre o próprio tom a 10%, usado nos selos e alertas) */
+  --cor-sucesso: 57 120 34; /* #397822 */
+  --cor-alerta: 171 79 9; /* #AB4F09 */
+  --cor-perigo: 190 56 43; /* #BE382B */
+  --cor-informacao: 31 110 166; /* #1F6EA6 */
 }
