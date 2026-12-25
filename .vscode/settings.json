@@ -1,6 +1,0 @@
-{
-    "editor.formatOnSave": true,
-    "prettier.printWidth": 180,
-    "typescript.preferences.importModuleSpecifier": "non-relative",
-    "javascript.preferences.importModuleSpecifier": "non-relative"
-}
