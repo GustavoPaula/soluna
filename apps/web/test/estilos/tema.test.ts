@@ -28,9 +28,8 @@ describe('Tema', () => {
   })
 
   test('Deve manter as cores em hexadecimal só no tema', () => {
-    // A demonstração do TailAdmin (gráficos e logotipos) é removida na F9.
     const comHexadecimal = arquivosDe(join(raiz, 'src'))
-      .filter((arquivo) => /\.(tsx?|jsx?|css)$/.test(arquivo) && !arquivo.endsWith('tema.css') && !arquivo.includes('demonstracao'))
+      .filter((arquivo) => /\.(tsx?|jsx?|css)$/.test(arquivo) && !arquivo.endsWith('tema.css'))
       .filter((arquivo) => /#[0-9a-f]{3,8}\b/i.test(readFileSync(arquivo, 'utf8')))
     expect(comHexadecimal).toEqual([])
   })

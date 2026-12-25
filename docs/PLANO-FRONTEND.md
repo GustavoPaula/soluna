@@ -1,6 +1,6 @@
 # Plano de ação — front-end (`apps/web`)
 
-> **Status: em andamento.** F1 a F5 concluídas em 18/12/2026; F6, F7 e F8 em 25/12/2026. Próxima: F9.
+> **Status: em andamento.** F1 a F5 concluídas em 18/12/2026; F6 a F9 em 25/12/2026. Próxima: F10.
 
 Objetivo: transformar o `apps/web` (hoje um protótipo com login e um dashboard de dados fictícios em um único `App.tsx`) na aplicação web do Soluna, usando o TailAdmin como base visual com a identidade do Soluna, cobrindo tudo o que a API já oferece (sessão, perfil e gestão de usuários) e separando **lógica**, **página (marcação)** e **estilo** em arquivos distintos.
 
@@ -323,6 +323,16 @@ F4 pode ser feita em paralelo com F2 e F3 (não toca em estilos). F7, F8 e F9 s�
 
 **Commit:** `feat(web): substituir dashboard de demonstracao pela pagina inicial`
 
+**Como foi feito:**
+- Sem dados de negócio na API, a página inicial é uma tela de boas-vindas: saudação pela hora e pelo primeiro nome ("Boa tarde, Ana") com a data por extenso, um cartão institucional "Boas-vindas ao Soluna", o cartão "Sua conta" (e-mail de acesso e permissão) e a lista "Atalhos".
+- `inicio.logica.ts`: `saudacao(hora)` (5h–11h bom dia, 12h–17h boa tarde, o resto boa noite), `primeiroNome`, `dataPorExtenso` (`Intl`, pt-BR, inicial maiúscula) e `atalhos`, filtrados como o menu (`somenteAdministrador`). Hoje: "Meu perfil" para todos e "Usuários" para ADMIN e SUPER; cada módulo novo entra aqui e no menu.
+- A aba continua "Início | Soluna": `CabecalhoPagina` ganhou `tituloDocumento`, para o título da aba ser diferente do título da página.
+- "Bem-vindo ao Soluna" virou "Boas-vindas ao Soluna" também na tela de login, para não presumir o gênero.
+- Saíram a pasta `inicio/demonstracao/` (cards, gráficos, mapa, tabela e logotipos fictícios), as dependências `apexcharts`, `react-apexcharts` e `jsvectormap`, o CSS delas no `global.css`, os espaçamentos e larguras do Tailwind que só a demonstração usava e a exceção da demonstração no teste de cores em hexadecimal.
+- No build, a página inicial virou um arquivo de 3 kB (antes carregava os gráficos e o mapa) e o aviso de pacote acima de 500 kB sumiu.
+- Testes (5 novos): saudação por faixa de hora, primeiro nome e data por extenso, saudação com e-mail, permissão e título da aba, atalho de usuários só para administradores e atalho do perfil para MEMBRO. Os testes de rotas e de login deixaram de simular a página inicial e usam a real.
+- Conferido no navegador com a API simulada na página, em tela grande e no celular (375 px, sem rolagem lateral).
+
 ## F10 — Erros e acabamento
 
 - Páginas 404, 403 e "servidor indisponível" (usando `GET /saude`), tela de carregamento inicial, título da aba por página, responsividade e revisão de acessibilidade (teclado, foco, contraste).
@@ -339,7 +349,7 @@ F4 pode ser feita em paralelo com F2 e F3 (não toca em estilos). F7, F8 e F9 s�
 
 1. ~~**Identidade visual**~~ — paleta definida (ver F2). Falta o **logotipo**; até lá, marca em texto e favicon provisório.
 2. ~~**Tema escuro**~~ — suspenso: por enquanto só o tema claro (ver F2).
-3. **Página inicial:** o que a pessoa vê depois de entrar? Não há dados de negócio na API ainda — uma tela de boas-vindas basta por enquanto, ou há indicadores planejados?
+3. ~~**Página inicial**~~ — resolvido na F9: tela de boas-vindas com a conta e atalhos, sem indicadores (a API ainda não tem dados de negócio).
 4. **Escopo de negócio:** além de perfil e usuários, quais módulos o Soluna terá (para prever menu e rotas)?
 5. ~~**Estilo (D1)**~~ — confirmado: `.estilos.ts` + `tailwind-variants`.
 6. ~~**Bibliotecas (D2/D3)**~~ — confirmado: TanStack Query, `react-hook-form` e objetos de valor do domínio na validação.

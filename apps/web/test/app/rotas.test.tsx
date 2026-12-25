@@ -1,15 +1,12 @@
 import { screen, within } from '@testing-library/react'
 import userEvent from '@testing-library/user-event'
 import { http, HttpResponse } from 'msw'
-import { describe, expect, test, vi } from 'vitest'
+import { describe, expect, test } from 'vitest'
 import { Rotas } from '@/app/rotas'
 import type { PerfilUsuario } from '@/funcionalidades/perfil/perfil.api'
 import { renderizarComProvedores } from '@/test/suporte/provedores-teste'
 import { perfilAna, respostas } from '@/test/suporte/respostas-api'
 import { servidorApi } from '@/test/suporte/servidor-api'
-
-// A página inicial ainda é a demonstração do TailAdmin (gráficos que não rodam no jsdom); a F9 a substitui.
-vi.mock('@/funcionalidades/inicio/inicio.pagina', () => ({ default: () => <h1>Início</h1> }))
 
 const perfilMembro: PerfilUsuario = { ...perfilAna, nomeCompleto: 'Bruno Lima', permissao: 'MEMBRO' }
 
@@ -31,7 +28,7 @@ describe('Rotas', () => {
   test('Deve levar ao início quem já tem sessão e abre o login', async () => {
     comSessao()
     renderizar('/login')
-    expect(await screen.findByRole('heading', { name: 'Início' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Boas-vindas ao Soluna' })).toBeInTheDocument()
   })
 
   test('Deve oferecer nova tentativa quando o servidor não responde ao restaurar a sessão', async () => {

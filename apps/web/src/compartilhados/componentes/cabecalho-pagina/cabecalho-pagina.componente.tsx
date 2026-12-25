@@ -7,11 +7,13 @@ type PropsCabecalhoPagina = {
   descricao?: string
   /** Botões da página (ex.: "Novo usuário"), à direita do título. */
   acoes?: ReactNode
+  /** Título da aba, quando deve ser diferente do `titulo` (ex.: "Início" para a saudação). */
+  tituloDocumento?: string
 }
 
 /** Título principal (`h1`) de uma página do painel; também define o título da aba. */
-export function CabecalhoPagina({ titulo, descricao, acoes }: PropsCabecalhoPagina) {
-  useTituloDocumento(titulo)
+export function CabecalhoPagina({ titulo, descricao, acoes, tituloDocumento }: PropsCabecalhoPagina) {
+  useTituloDocumento(tituloDocumento ?? titulo)
   const s = estilosCabecalhoPagina()
   return (
     <div className={s.base()}>

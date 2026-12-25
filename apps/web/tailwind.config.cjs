@@ -6,7 +6,7 @@ const cor = (nome) => `rgb(var(--cor-${nome}) / <alpha-value>)`
 /** @type {import('tailwindcss').Config} */
 module.exports = {
   content: ['./index.html', './src/**/*.{js,ts,jsx,tsx}'],
-  // Só tema claro por enquanto. 'class' (e nenhuma classe dark aplicada) impede que as classes dark: da demonstração sigam o sistema.
+  // Só tema claro por enquanto. 'class' (e nenhuma classe dark aplicada) impede que uma classe dark: siga o tema do sistema.
   darkMode: 'class',
   theme: {
     fontFamily: {
@@ -48,23 +48,6 @@ module.exports = {
         'titulo-lg': ['28px', '35px'],
         'titulo-md': ['24px', '30px'],
         'titulo-sm': ['20px', '26px'],
-      },
-      spacing: {
-        4.5: '1.125rem',
-        7.5: '1.875rem',
-        11.5: '2.875rem',
-        12.5: '3.125rem',
-        45: '11.25rem',
-        47.5: '11.875rem',
-        90: '22.5rem',
-        100: '25rem',
-      },
-      // max-w e min-w não usam a escala de spacing no Tailwind 3.
-      maxWidth: {
-        2.5: '0.625rem',
-        3: '0.75rem',
-        4: '1rem',
-        45: '11.25rem',
       },
       minWidth: {
         47.5: '11.875rem',

@@ -38,7 +38,7 @@ O domínio (`modulos`) não conhece o backend, o Prisma nem o Fastify. O backend
 | Domínio | TypeScript puro, `uuid` |
 | API | Fastify 5, `@fastify/jwt`, `@fastify/cookie`, `@fastify/rate-limit`, Zod 4, bcryptjs, dotenv |
 | Persistência | Prisma 7 com `@prisma/adapter-pg`, PostgreSQL 16 |
-| Web | React 19, React Router 7, Vite 8, Tailwind 3, `tailwind-variants`, ApexCharts (demonstração); testes com Testing Library, jsdom e MSW |
+| Web | React 19, React Router 7, Vite 8, Tailwind 3, `tailwind-variants`, testes com Testing Library, jsdom e MSW |
 | Testes | Vitest (cobertura V8 em `modulos`) |
 | Execução | dev: `tsx watch` (backend), Vite (web); produção: `node dist/servidor.js` (`npm run start:backend`) |
 
@@ -283,14 +283,14 @@ Estrutura atual de `src/` (alias `@/`):
 | Pasta | Conteúdo |
 | --- | --- |
 | `app/` | `main.tsx` (entrada), `rotas.tsx` (tabela de rotas, páginas sob demanda), `provedores.tsx` (consultas, notificações e sessão) e `cliente-consultas.ts` (QueryClient) |
-| `funcionalidades/<contexto>/` | código de cada funcionalidade; hoje `autenticacao/` (API, sessão, guardas de rota e login), `perfil/`, `usuarios/`, `inicio/` (com a `demonstracao/`), `erros/` (404, 403, servidor indisponível) e `vitrine/` |
+| `funcionalidades/<contexto>/` | código de cada funcionalidade; hoje `autenticacao/` (API, sessão, guardas de rota e login), `perfil/`, `usuarios/`, `inicio/` (boas-vindas e atalhos), `erros/` (404, 403, servidor indisponível) e `vitrine/` |
 | `compartilhados/` | código usado por mais de uma funcionalidade: `api/` (cliente HTTP, `ErroApi`, mensagens de erro), `componentes/` (UI base, exportada por `index.ts`), `layouts/` (`painel/` e `autenticacao/`) e `estilos/variantes.ts` (o `tv` do projeto) |
 | `estilos/` | `tema.css` (cores da marca em variáveis CSS, só tema claro por enquanto: único lugar com valores de cor) e `global.css` (Tailwind, fonte, CSS de bibliotecas) |
 | `recursos/` | fontes e ícones |
 
 - **Padrão de arquivos:** cada componente ou página separa marcação (`.componente.tsx` / `.pagina.tsx`), estilo (`.estilos.ts`, com o `tv` de `@/compartilhados/estilos/variantes`) e, quando tem comportamento, lógica (`.logica.ts`, hooks sem JSX). Exemplo completo em `compartilhados/componentes/modal/`.
 - **Vitrine:** em desenvolvimento, `/vitrine` mostra todos os componentes base; não entra no build.
-- **Cores:** o `tailwind.config.cjs` só tem tokens semânticos (`primaria`, `secundaria`, `destaque`, `suave`, `realce`, `fundo`, `superficie`, `borda`, `texto`, `texto-suave`, `sobre-*`, `sucesso`, `alerta`, `perigo`, `informacao`), ligados às variáveis de `tema.css`; a paleta e o uso de cada token estão na F2 do [plano do front-end](PLANO-FRONTEND.md). O Kiwi (`destaque`) não é usado como cor de texto. Um teste impede cor em hexadecimal fora de `tema.css` (exceto na demonstração).
+- **Cores:** o `tailwind.config.cjs` só tem tokens semânticos (`primaria`, `secundaria`, `destaque`, `suave`, `realce`, `fundo`, `superficie`, `borda`, `texto`, `texto-suave`, `sobre-*`, `sucesso`, `alerta`, `perigo`, `informacao`), ligados às variáveis de `tema.css`; a paleta e o uso de cada token estão na F2 do [plano do front-end](PLANO-FRONTEND.md). O Kiwi (`destaque`) não é usado como cor de texto. Um teste impede cor em hexadecimal fora de `tema.css`.
 - **Tema:** só o claro, por enquanto. O tema escuro foi suspenso; os valores e como reativar estão na F2 do plano do front-end.
 - [`cliente-http.ts`](../apps/web/src/compartilhados/api/cliente-http.ts): toda chamada à API passa por `requisitar()`, em `/api/...` com `credentials: 'same-origin'`. O **token de acesso fica só em memória** e vai em `Authorization: Bearer`; quando a API responde `401 TOKEN_INVALIDO`, o cliente renova com o cookie e repete a requisição uma vez. A renovação é deduplicada e serializada entre abas com `navigator.locks` (o servidor troca o cookie a cada renovação). Se a sessão não vale mais, `aoEncerrarSessao` avisa a sessão, que volta ao login.
 - Erros: `ErroApi` (`status`, `codigo`, `tentarEmSegundos`) e `mensagemDeErro()` em [`mensagens-erro.ts`](../apps/web/src/compartilhados/api/mensagens-erro.ts), o único lugar que transforma erro em texto de tela. Nos formulários, `aplicarErroApi` ([`erros-formulario.ts`](../apps/web/src/compartilhados/formularios/erros-formulario.ts)) põe o erro no campo a que ele se refere.
@@ -298,7 +298,7 @@ Estrutura atual de `src/` (alias `@/`):
 - Sessão: [`sessao.logica.ts`](../apps/web/src/funcionalidades/autenticacao/sessao.logica.ts) expõe `useSessao()` com `estado` (`verificando`, `autenticada`, `encerrada`, `indisponivel`), `usuario` (perfil de `GET /usuarios/perfil`, consulta `['sessao', 'perfil']` do TanStack Query), `ehAdministrador`, `entrar`, `sair` e `tentarNovamente`.
 - Rotas ([`rotas.tsx`](../apps/web/src/app/rotas.tsx)): `/login` (`RotaPublica` + `LayoutAutenticacao`); `/`, `/perfil` e `/usuarios` (`RotaProtegida` + `LayoutPainel`; `/usuarios` também em `RotaAdministrador`); qualquer outro endereço mostra 404 no painel. Em `/usuarios`, ADMIN e SUPER listam (paginação por cursor), cadastram, trocam a permissão e desativam usuários; o SUPER e a própria conta não têm ações na tela. Cada página é um `default export` carregado com `lazy`. Sem sessão, a `RotaProtegida` leva ao login guardando a página pedida no estado da navegação, e a `RotaPublica` volta a ela depois de entrar (`destinoAposLogin`, só caminhos internos); quem sai pelo menu não tem página guardada. Se a sessão cair durante o uso, o login avisa que ela expirou.
 - Menu do painel: [`itens-navegacao.ts`](../apps/web/src/compartilhados/layouts/painel/itens-navegacao.ts); item com `somenteAdministrador` aparece só para ADMIN e SUPER, e a rota correspondente fica dentro de `RotaAdministrador`. Esconder no front não protege nada: a API é quem recusa.
-- `src/funcionalidades/inicio/demonstracao/`: cards, gráficos, mapa e tabela do TailAdmin com **dados fictícios**, até a página inicial real (F9).
+- Página inicial ([`inicio.logica.ts`](../apps/web/src/funcionalidades/inicio/inicio.logica.ts)): saudação, conta e atalhos. A lista `atalhos` segue a mesma regra do menu (`somenteAdministrador`); um módulo novo entra nos dois.
 - Em desenvolvimento, o Vite faz proxy de `/api` para `http://127.0.0.1:${PORTA}`, removendo o prefixo. Em produção, o servidor web precisa fazer o mesmo e servir `index.html` nas rotas da SPA.
 
 ## Testes

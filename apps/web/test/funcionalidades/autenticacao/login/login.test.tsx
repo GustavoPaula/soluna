@@ -8,9 +8,6 @@ import { renderizarComProvedores } from '@/test/suporte/provedores-teste'
 import { erroApi, perfilAna, respostas } from '@/test/suporte/respostas-api'
 import { servidorApi } from '@/test/suporte/servidor-api'
 
-// A página inicial ainda é a demonstração do TailAdmin (gráficos que não rodam no jsdom); a F9 a substitui.
-vi.mock('@/funcionalidades/inicio/inicio.pagina', () => ({ default: () => <h1>Início</h1> }))
-
 async function preencherEEntrar(email = 'ana@exemplo.com', senha = 'segredo') {
   const usuario = userEvent.setup()
   const campoEmail = await screen.findByLabelText('E-mail')
@@ -52,7 +49,7 @@ describe('Login', () => {
     )
     renderizarComProvedores(<Rotas />, { rota: '/login' })
     await preencherEEntrar('  ana@exemplo.com  ', 'segredo')
-    await screen.findByRole('heading', { name: 'Início' })
+    await screen.findByRole('heading', { name: 'Boas-vindas ao Soluna' })
     expect(corpo).toEqual({ email: 'ana@exemplo.com', senha: 'segredo' })
   })
 
@@ -99,7 +96,7 @@ describe('Login', () => {
 
     servidorApi.use(respostas.loginAceito('token'))
     await preencherEEntrar()
-    expect(await screen.findByRole('heading', { name: 'Início' })).toBeInTheDocument()
+    expect(await screen.findByRole('heading', { name: 'Boas-vindas ao Soluna' })).toBeInTheDocument()
   })
 
   test('Deve avisar que a sessão expirou quando o servidor a encerra durante o uso', async () => {

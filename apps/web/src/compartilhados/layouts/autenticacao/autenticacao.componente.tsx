@@ -11,7 +11,7 @@ export function LayoutAutenticacao() {
       <div className={s.cartao()}>
         <div className={s.painelMarca()}>
           <span className={s.marca()}>Soluna<span className={s.ponto()}>.</span></span>
-          <p className={s.boasVindas()}>Bem-vindo ao Soluna</p>
+          <p className={s.boasVindas()}>Boas-vindas ao Soluna</p>
           <p className={s.textoMarca()}>Acesse sua conta para acompanhar as informações da aplicação.</p>
         </div>
         <div className={s.conteudo()}>
